@@ -1,0 +1,177 @@
+[
+ {
+  "emoji": "🎧",
+  "prompt": "2026'da en çok dinlediğin şarkıcı ya da grup?",
+  "card": "bu yıl en çok bunu dinledi:",
+  "examples": [
+   "Tarkan",
+   "Sezen Aksu",
+   "Mabel Matiz",
+   "Taylor Swift",
+   "Duman",
+   "Manifest",
+   "Coldplay",
+   "Barış Manço"
+  ]
+ },
+ {
+  "emoji": "✈️",
+  "prompt": "2026'da gittiğin en güzel yer?",
+  "card": "bu yılın en güzel yolculuğu:",
+  "examples": [
+   "Kapadokya",
+   "Roma",
+   "Kaş",
+   "Paris",
+   "Bodrum",
+   "Tokyo",
+   "Karadeniz",
+   "Amsterdam"
+  ]
+ },
+ {
+  "emoji": "📺",
+  "prompt": "2026'da izlediğin en iyi dizi ya da film?",
+  "card": "bu yıl izlediği en iyisi:",
+  "examples": [
+   "Kalamar Oyunu",
+   "Wednesday",
+   "Behzat Ç.",
+   "Dune",
+   "Kızıl Goncalar",
+   "Stranger Things"
+  ]
+ },
+ {
+  "emoji": "🍽️",
+  "prompt": "2026'da keşfettiğin en iyi yemek ya da mekan?",
+  "card": "bu yılın lezzet keşfi:",
+  "examples": [
+   "Ciğerci",
+   "Sushi",
+   "Mantı",
+   "Hünkar beğendi",
+   "Pizza",
+   "Kokoreç"
+  ]
+ },
+ {
+  "emoji": "📱",
+  "prompt": "2026'da en çok kullandığın uygulama?",
+  "card": "bu yıl en çok buna gömüldü:",
+  "examples": [
+   "Instagram",
+   "TikTok",
+   "WhatsApp",
+   "YouTube",
+   "Spotify",
+   "Getir"
+  ]
+ },
+ {
+  "emoji": "😅",
+  "prompt": "2026'da yaşadığın en komik ya da utandırıcı an? (kısa)",
+  "card": "bu yılın en komik anı:",
+  "examples": [
+   "Asansörde mahsur kaldım",
+   "Yanlış gruba mesaj attım",
+   "Toplantıda uyuyakaldım",
+   "Valizim kayboldu"
+  ]
+ },
+ {
+  "emoji": "🎯",
+  "prompt": "2026'da başardığın bir şey?",
+  "card": "bu yıl bunu başardı:",
+  "examples": [
+   "Spora başladım",
+   "Ehliyet aldım",
+   "Kitap okudum",
+   "Taşındım",
+   "Yeni iş buldum"
+  ]
+ },
+ {
+  "emoji": "🛒",
+  "prompt": "2026'da aldığın en gereksiz şey?",
+  "card": "bu yıl bunu aldı (neden?):",
+  "examples": [
+   "Air fryer",
+   "Kamp sandalyesi",
+   "Elektrikli scooter",
+   "Üçüncü kulaklık",
+   "Dev peluş"
+  ]
+ },
+ {
+  "emoji": "🔢",
+  "prompt": "2026'da kaç kitap okudun? (sayı)",
+  "card": "bu yıl bu kadar kitap okudu:",
+  "examples": [
+   "0",
+   "3",
+   "7",
+   "12",
+   "25"
+  ]
+ },
+ {
+  "emoji": "🌍",
+  "prompt": "2026'da kaç farklı şehir gezdin? (sayı)",
+  "card": "bu yıl bu kadar şehir gezdi:",
+  "examples": [
+   "1",
+   "3",
+   "5",
+   "8",
+   "12"
+  ]
+ },
+ {
+  "emoji": "☕",
+  "prompt": "Günde kaç bardak çay/kahve? (sayı)",
+  "card": "günde bu kadar çay/kahve:",
+  "examples": [
+   "2",
+   "4",
+   "6",
+   "10"
+  ]
+ },
+ {
+  "emoji": "✨",
+  "prompt": "2027 için tek kelimelik dileğin?",
+  "card": "2027 dileği:",
+  "examples": [
+   "Huzur",
+   "Tatil",
+   "Sağlık",
+   "Para",
+   "Aşk",
+   "Terfi"
+  ]
+ },
+ {
+  "emoji": "🙈",
+  "prompt": "Bu yıl kimsenin bilmediği gizli yeteneğin?",
+  "card": "gizli yeteneği:",
+  "examples": [
+   "Yemek yaparım",
+   "Rubik küpü çözerim",
+   "Taklit yaparım",
+   "Ters yazarım"
+  ]
+ },
+ {
+  "emoji": "🎤",
+  "prompt": "Karaokede kesin söyleyeceğin şarkı?",
+  "card": "karaoke şarkısı:",
+  "examples": [
+   "Şımarık",
+   "Bohemian Rhapsody",
+   "Firuze",
+   "Gülpembe",
+   "Despacito"
+  ]
+ }
+]

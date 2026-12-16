@@ -1,0 +1,167 @@
+/** Telefon, sunucu ve büyük ekran arasındaki tüm mesajlar burada tanımlıdır. */
+
+export interface StickState { x: number; y: number }
+
+/** Her mesaj girdinin TAM durumunu taşır; kaybolan mesaj takılı düğme bırakmaz. */
+export interface PlayerInput {
+  /** x: sağ +, y: yukarı + ; -1..1 */
+  stick: StickState;
+  buttons: Record<string, boolean>;
+  /** Kaydırıcı değerleri, 0..1 */
+  values?: Record<string, number>;
+  /** Yazı kutusu */
+  text?: string;
+}
+
+export const emptyInput = (): PlayerInput => ({ stick: { x: 0, y: 0 }, buttons: {} });
+
+export interface PlayerInfo {
+  id: string;
+  name: string;
+  colorIndex: number;
+  hat: number;
+  ready: boolean;
+  connected: boolean;
+  /** Yalnızca geliştirme: sahte telefon. Oyunda bot olarak sunulmaz. */
+  fake: boolean;
+}
+
+export interface ButtonSpec {
+  id: string;
+  label: string;
+  /** center: iki yanın arasında ayrı sütun (ör. SOL · ZIPLA · SAĞ) */
+  side: 'left' | 'right' | 'center';
+  color?: string;
+  /** card: beyaz cevap kartı görünümü (İnsanlığa Karşı Kartlar) */
+  variant?: 'card';
+}
+
+export interface SliderSpec {
+  id: string;
+  label: string;
+  /** başlangıç 0..1 */
+  value?: number;
+}
+
+/** Telefon kontrol düzeni mini oyundan veri olarak gelir. Yeni oyun için telefona kod yazılmaz. */
+export interface ControlLayout {
+  /** Aynı key'li düzen yeniden kurulursa kaydırıcı değerleri korunur */
+  key?: string;
+  stick?: boolean;
+  buttons: ButtonSpec[];
+  /** Düğmeleri 2x2 ızgara olarak diz (şıklar) */
+  grid?: boolean;
+  sliders?: SliderSpec[];
+  /** Kaydırıcılar h/s/b ise canlı renk önizlemesi */
+  colorPreview?: boolean;
+  /** Kaydırıcı "size" ise çerçeve içinde şekil önizlemesi */
+  sizePreview?: 'circle' | 'bar' | 'square';
+  text?: {
+    placeholder: string;
+    maxLength: number;
+    /** Sayı klavyesi */
+    numeric?: boolean;
+    /** Yazarken çıkan öneri listesi (telefonda süzülür) */
+    suggestions?: string[];
+  };
+  /** Kilitli ekranın tamamını bu renge boya (Renk Hafızası: hedef renk telefonda gösterilir) */
+  fill?: string;
+  /** Kilitli ekranda yan yana renk kutuları (ör. "Hedef" ve "Senin rengin") */
+  swatches?: { label: string; color: string }[];
+  /** Kontroller yerine mesaj (ör. "Cevabın alındı ✅") */
+  locked?: string;
+  /** Düğmelerin üstünde canlı arena (TV'den 'stream' ile gelen anlık görüntülerle çizilir) */
+  arena?: 'zoomies';
+}
+
+export type PhoneView =
+  | { screen: 'wait'; title: string; message?: string }
+  | { screen: 'controls'; title: string; hint?: string; layout: ControlLayout; practice?: boolean }
+  | { screen: 'spectate'; title: string; message?: string }
+  | { screen: 'result'; title: string; place: number | null; points: number; total: number }
+  | { screen: 'watch' }
+  | { screen: 'final'; title: string; place: number; total: number; lines?: string[] };
+
+export type Phase = 'lobby' | 'game';
+
+export interface NetAddress { name: string; ip: string; recommended: boolean }
+
+export type PhoneToServer =
+  | { type: 'hello'; playerId?: string; fake?: boolean }
+  | { type: 'profile'; name?: string; colorIndex?: number }
+  | { type: 'ready'; ready: boolean }
+  | { type: 'input'; seq: number; state: PlayerInput }
+  | { type: 'emoji'; emoji: string };
+
+export type ServerToPhone =
+  | { type: 'welcome'; playerId: string; resumed: boolean }
+  | { type: 'rejected'; reason: 'room_full'; message: string }
+  | { type: 'players'; players: PlayerInfo[]; phase: Phase }
+  | { type: 'view'; view: PhoneView | null }
+  /** Canlı oyun durumu (ör. Zoomies arenası); saklanmaz, yalnızca bağlı telefonlara iletilir */
+  | { type: 'stream'; data: unknown };
+
+export type HostToServer =
+  | { type: 'host_hello' }
+  | { type: 'phase'; phase: Phase }
+  | { type: 'view'; to: string; view: PhoneView }
+  | { type: 'view_all'; view: PhoneView }
+  | { type: 'stream'; data: unknown }
+  | { type: 'dev_add_fakes'; count: number }
+  | { type: 'dev_remove_fakes' }
+  | { type: 'save_scores'; data: unknown };
+
+export type ServerToHost =
+  | { type: 'host_welcome'; addresses: NetAddress[]; port: number; players: PlayerInfo[]; phase: Phase }
+  | { type: 'players'; players: PlayerInfo[] }
+  | { type: 'input'; playerId: string; state: PlayerInput }
+  | { type: 'emoji'; playerId: string; emoji: string };
+
+export const WS_PHONE_PATH = '/ws/phone';
+export const WS_HOST_PATH = '/ws/host';
+export const CLOSE_REPLACED = 4001;
+export const CLOSE_ROOM_FULL = 4002;
+
+const clamp1 = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0;
+
+/** Ağdan gelen girdiyi doğrular; bozuksa null. */
+export function sanitizeInput(raw: unknown): PlayerInput | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as { stick?: unknown; buttons?: unknown };
+  const stick = (r.stick && typeof r.stick === 'object' ? r.stick : {}) as Record<string, unknown>;
+  const buttons: Record<string, boolean> = {};
+  if (r.buttons && typeof r.buttons === 'object') {
+    let n = 0;
+    for (const [k, v] of Object.entries(r.buttons as Record<string, unknown>)) {
+      if (n++ >= 8 || k.length > 16) break;
+      buttons[k] = v === true;
+    }
+  }
+  const out: PlayerInput = { stick: { x: clamp1(stick.x), y: clamp1(stick.y) }, buttons };
+  const rv = (raw as { values?: unknown }).values;
+  if (rv && typeof rv === 'object') {
+    const values: Record<string, number> = {};
+    let n = 0;
+    for (const [k, v] of Object.entries(rv as Record<string, unknown>)) {
+      if (n++ >= 6 || k.length > 16) break;
+      if (typeof v === 'number' && Number.isFinite(v)) values[k] = Math.max(0, Math.min(1, v));
+    }
+    out.values = values;
+  }
+  const rt = (raw as { text?: unknown }).text;
+  if (typeof rt === 'string') out.text = rt.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 40);
+  return out;
+}
+
+export function parseJson(data: unknown): unknown {
+  try {
+    return JSON.parse(String(data));
+  } catch {
+    return null;
+  }
+}
+
+/** Boyut Hafızası: kaydırıcı (0..1) → çerçeveye oranla boyut. Telefon ve büyük ekran aynı formülü kullanır. */
+export const SIZE_MIN = 0.08;
+export const SIZE_SPAN = 0.84;

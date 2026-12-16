@@ -1,0 +1,137 @@
+import { PLAYER_COLORS } from '../shared/constants';
+import type { PhoneView, PlayerInfo } from '../shared/protocol';
+import { DebugPanel } from './debug';
+import { Flow } from './flow';
+import { Lobby } from './lobby';
+import { MemeManager } from './memes';
+import { HostNet } from './net';
+import { Sfx } from './sfx';
+import { Stage } from './stage';
+
+export class HostApp {
+  readonly net = new HostNet();
+  readonly sfx = new Sfx();
+  readonly stage: Stage;
+  readonly lobby: Lobby;
+  readonly memes: MemeManager;
+  private flow: Flow | null = null;
+  private playerMap = new Map<string, PlayerInfo>();
+  private debugPanel: DebugPanel | null = null;
+
+  constructor(readonly debug: boolean) {
+    this.stage = new Stage(document.getElementById('stage')!);
+    // Deneme videoları yalnızca test modunda kullanılır.
+    this.memes = new MemeManager(this.sfx, debug);
+    this.lobby = new Lobby(this);
+    if (debug) this.debugPanel = new DebugPanel(this);
+  }
+
+  players(): PlayerInfo[] {
+    return [...this.playerMap.values()];
+  }
+
+  boot() {
+    this.net.onReplaced = () => {
+      document.body.innerHTML = '<div class="banner"><h1>📺</h1><p>Büyük ekran başka bir sekmede açıldı.<br>Bu sekmeyi kapatabilirsin.</p></div>';
+    };
+    this.net.onMessage = (m) => {
+      switch (m.type) {
+        case 'host_welcome':
+          this.setPlayers(m.players);
+          this.lobby.setAddresses(m.addresses, m.port);
+          if (m.phase === 'game' && !this.flow) this.net.send({ type: 'phase', phase: 'lobby' });
+          break;
+        case 'players':
+          this.setPlayers(m.players);
+          break;
+        case 'input':
+          if (this.flow) this.flow.onInput(m.playerId, m.state);
+          else this.lobby.onInput(m.playerId, m.state);
+          break;
+        case 'emoji':
+          this.showEmoji(m.playerId, m.emoji);
+          break;
+      }
+    };
+    this.net.connect();
+    this.lobby.show();
+    void this.memes.refresh().then(() => this.debugPanel?.refresh());
+  }
+
+  private setPlayers(players: PlayerInfo[]) {
+    this.playerMap = new Map(players.map((p) => [p.id, p]));
+    if (this.flow) this.flow.onPlayers(players);
+    else this.lobby.setPlayers(players);
+    this.debugPanel?.refresh();
+  }
+
+  startGame(rounds: number, gameIds: string[]) {
+    if (this.flow || !gameIds.length) return;
+    this.lobby.hide();
+    this.flow = new Flow(this, rounds, gameIds);
+  }
+
+  /** keepChoice: aynı oyunun lobisine dön; değilse ana menü (oyun seçimi). */
+  toLobby(keepChoice = true) {
+    this.flow?.destroy();
+    this.flow = null;
+    this.net.send({ type: 'phase', phase: 'lobby' });
+    if (!keepChoice) this.lobby.choice = null;
+    this.lobby.show();
+    if (!keepChoice) this.lobby.setChoice(null);
+  }
+
+  devCrash() {
+    if (this.flow) this.flow.crashNext = true;
+  }
+
+  get inGame() {
+    return this.flow !== null;
+  }
+
+  view(to: string, view: PhoneView) {
+    this.net.send({ type: 'view', to, view });
+  }
+
+  viewAll(view: PhoneView) {
+    this.net.send({ type: 'view_all', view });
+  }
+
+  /** Olaylar meme sistemine (Aşama 3) gidecek. Şimdilik kayıt. */
+  emit(event: string, playerId?: string) {
+    const name = playerId ? this.playerMap.get(playerId)?.name ?? playerId : '';
+    this.log(`olay: ${event}${name ? ` (${name})` : ''}`);
+  }
+
+  log(msg: string) {
+    console.info('[oyun]', msg);
+    this.debugPanel?.log(msg);
+  }
+
+  toast(msg: string) {
+    const box = document.getElementById('toast')!;
+    const d = document.createElement('div');
+    d.textContent = msg;
+    box.append(d);
+    setTimeout(() => d.remove(), 3500);
+  }
+
+  showEmoji(playerId: string, emoji: string) {
+    const p = this.playerMap.get(playerId);
+    const layer = document.getElementById('emojis')!;
+    if (layer.childElementCount > 30) return;
+    const el = document.createElement('div');
+    el.className = 'flyemoji';
+    el.style.left = `${5 + Math.random() * 90}%`;
+    el.style.setProperty('--r', `${(Math.random() - 0.5) * 60}deg`);
+    el.textContent = emoji;
+    if (p) {
+      const s = document.createElement('small');
+      s.textContent = p.name;
+      s.style.color = PLAYER_COLORS[p.colorIndex]?.hex ?? '#fff';
+      el.append(s);
+    }
+    layer.append(el);
+    setTimeout(() => el.remove(), 3100);
+  }
+}

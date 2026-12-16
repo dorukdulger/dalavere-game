@@ -1,0 +1,1444 @@
+[
+{
+"tr": "Oyuncak Hikayesi",
+"en": "Toy Story",
+"aka": [
+"Toy Story 1",
+"Oyuncak Hikayesi 1"
+],
+"series": "toy-story"
+},
+{
+"tr": "Oyuncak Hikayesi 2",
+"en": "Toy Story 2",
+"series": "toy-story"
+},
+{
+"tr": "Oyuncak Hikayesi 3",
+"en": "Toy Story 3",
+"series": "toy-story"
+},
+{
+"tr": "Oyuncak Hikayesi 4",
+"en": "Toy Story 4",
+"series": "toy-story"
+},
+{
+"tr": "Arabalar",
+"en": "Cars",
+"aka": [
+"Cars 1",
+"Arabalar 1"
+],
+"series": "cars"
+},
+{
+"tr": "Arabalar 2",
+"en": "Cars 2",
+"series": "cars"
+},
+{
+"tr": "Arabalar 3",
+"en": "Cars 3",
+"series": "cars"
+},
+{
+"tr": "Kayıp Balık Nemo",
+"en": "Finding Nemo",
+"aka": [
+"Nemo"
+],
+"series": "nemo"
+},
+{
+"tr": "Kayıp Balık Dori",
+"en": "Finding Dory",
+"aka": [
+"Dori",
+"Dory"
+],
+"series": "nemo"
+},
+{
+"tr": "Canavarlar Şirketi",
+"en": "Monsters, Inc.",
+"aka": [
+"Monsters Inc"
+],
+"series": "monsters"
+},
+{
+"tr": "Canavarlar Üniversitesi",
+"en": "Monsters University",
+"series": "monsters"
+},
+{
+"tr": "İnanılmaz Aile",
+"en": "The Incredibles",
+"aka": [
+"Incredibles"
+],
+"series": "incredibles"
+},
+{
+"tr": "İnanılmaz Aile 2",
+"en": "Incredibles 2",
+"aka": [
+"The Incredibles 2"
+],
+"series": "incredibles"
+},
+{
+"tr": "Ratatuy",
+"en": "Ratatouille"
+},
+{
+"tr": "WALL-E",
+"aka": [
+"Wall E",
+"Walle"
+]
+},
+{
+"tr": "Yukarı Bak",
+"en": "Up"
+},
+{
+"tr": "Ters Yüz",
+"en": "Inside Out",
+"aka": [
+"Inside Out 1",
+"Ters Yüz 1"
+],
+"series": "inside-out"
+},
+{
+"tr": "Ters Yüz 2",
+"en": "Inside Out 2",
+"series": "inside-out"
+},
+{
+"tr": "Coco"
+},
+{
+"tr": "Luca"
+},
+{
+"tr": "Cesur",
+"en": "Brave"
+},
+{
+"tr": "Karlar Ülkesi",
+"en": "Frozen",
+"aka": [
+"Frozen 1",
+"Karlar Ülkesi 1"
+],
+"series": "frozen"
+},
+{
+"tr": "Karlar Ülkesi 2",
+"en": "Frozen II",
+"aka": [
+"Frozen 2"
+],
+"series": "frozen"
+},
+{
+"tr": "Moana",
+"aka": [
+"Moana 1"
+],
+"series": "moana"
+},
+{
+"tr": "Moana 2",
+"series": "moana"
+},
+{
+"tr": "Zootropolis",
+"en": "Zootopia"
+},
+{
+"tr": "Encanto"
+},
+{
+"tr": "Karmakarışık",
+"en": "Tangled",
+"aka": [
+"Rapunzel"
+]
+},
+{
+"tr": "Aslan Kral",
+"en": "The Lion King",
+"aka": [
+"Lion King"
+]
+},
+{
+"tr": "Alaaddin",
+"en": "Aladdin",
+"aka": [
+"Aladin"
+]
+},
+{
+"tr": "Küçük Deniz Kızı",
+"en": "The Little Mermaid",
+"aka": [
+"Little Mermaid"
+]
+},
+{
+"tr": "Güzel ve Çirkin",
+"en": "Beauty and the Beast"
+},
+{
+"tr": "Pamuk Prenses ve Yedi Cüceler",
+"en": "Snow White and the Seven Dwarfs",
+"aka": [
+"Pamuk Prenses",
+"Snow White"
+]
+},
+{
+"tr": "Külkedisi",
+"en": "Cinderella"
+},
+{
+"tr": "Pinokyo",
+"en": "Pinocchio"
+},
+{
+"tr": "Dumbo"
+},
+{
+"tr": "Bambi"
+},
+{
+"tr": "Herkül",
+"en": "Hercules"
+},
+{
+"tr": "Mulan"
+},
+{
+"tr": "Tarzan"
+},
+{
+"tr": "Pocahontas"
+},
+{
+"tr": "Shrek",
+"aka": [
+"Shrek 1"
+],
+"series": "shrek"
+},
+{
+"tr": "Shrek 2",
+"series": "shrek"
+},
+{
+"tr": "Shrek 3",
+"en": "Shrek the Third",
+"series": "shrek"
+},
+{
+"tr": "Shrek: Sonsuza Dek Mutlu",
+"en": "Shrek Forever After",
+"aka": [
+"Shrek 4"
+],
+"series": "shrek"
+},
+{
+"tr": "Çizmeli Kedi",
+"en": "Puss in Boots",
+"series": "shrek"
+},
+{
+"tr": "Madagaskar",
+"en": "Madagascar",
+"aka": [
+"Madagascar 1",
+"Madagaskar 1"
+],
+"series": "madagascar"
+},
+{
+"tr": "Madagaskar 2",
+"en": "Madagascar: Escape 2 Africa",
+"aka": [
+"Madagascar 2"
+],
+"series": "madagascar"
+},
+{
+"tr": "Madagaskar 3",
+"en": "Madagascar 3: Europe's Most Wanted",
+"aka": [
+"Madagascar 3"
+],
+"series": "madagascar"
+},
+{
+"tr": "Kung Fu Panda",
+"aka": [
+"Kung Fu Panda 1"
+],
+"series": "kung-fu-panda"
+},
+{
+"tr": "Kung Fu Panda 2",
+"series": "kung-fu-panda"
+},
+{
+"tr": "Kung Fu Panda 3",
+"series": "kung-fu-panda"
+},
+{
+"tr": "Kung Fu Panda 4",
+"series": "kung-fu-panda"
+},
+{
+"tr": "Ejderhanı Nasıl Eğitirsin",
+"en": "How to Train Your Dragon",
+"aka": [
+"Ejderhanı Nasıl Eğitirsin 1",
+"How to Train Your Dragon 1"
+],
+"series": "httyd"
+},
+{
+"tr": "Ejderhanı Nasıl Eğitirsin 2",
+"en": "How to Train Your Dragon 2",
+"series": "httyd"
+},
+{
+"tr": "Ejderhanı Nasıl Eğitirsin 3",
+"en": "How to Train Your Dragon: The Hidden World",
+"aka": [
+"How to Train Your Dragon 3"
+],
+"series": "httyd"
+},
+{
+"tr": "Çılgın Hırsız",
+"en": "Despicable Me",
+"aka": [
+"Despicable Me 1",
+"Çılgın Hırsız 1"
+],
+"series": "despicable"
+},
+{
+"tr": "Çılgın Hırsız 2",
+"en": "Despicable Me 2",
+"series": "despicable"
+},
+{
+"tr": "Çılgın Hırsız 3",
+"en": "Despicable Me 3",
+"series": "despicable"
+},
+{
+"tr": "Çılgın Hırsız 4",
+"en": "Despicable Me 4",
+"series": "despicable"
+},
+{
+"tr": "Minyonlar",
+"en": "Minions",
+"aka": [
+"Minions 1",
+"Minyonlar 1"
+],
+"series": "despicable"
+},
+{
+"tr": "Minyonlar 2: Gru'nun Yükselişi",
+"en": "Minions: The Rise of Gru",
+"aka": [
+"Minions 2"
+],
+"series": "despicable"
+},
+{
+"tr": "Buz Devri",
+"en": "Ice Age",
+"aka": [
+"Ice Age 1",
+"Buz Devri 1"
+],
+"series": "ice-age"
+},
+{
+"tr": "Buz Devri 2: Erime Başlıyor",
+"en": "Ice Age: The Meltdown",
+"aka": [
+"Ice Age 2"
+],
+"series": "ice-age"
+},
+{
+"tr": "Buz Devri 3: Dinozorların Şafağı",
+"en": "Ice Age: Dawn of the Dinosaurs",
+"aka": [
+"Ice Age 3"
+],
+"series": "ice-age"
+},
+{
+"tr": "Buz Devri 4: Kıtalar Ayrılıyor",
+"en": "Ice Age: Continental Drift",
+"aka": [
+"Ice Age 4"
+],
+"series": "ice-age"
+},
+{
+"tr": "Buz Devri 5: Büyük Çarpışma",
+"en": "Ice Age: Collision Course",
+"aka": [
+"Ice Age 5"
+],
+"series": "ice-age"
+},
+{
+"tr": "Harry Potter ve Felsefe Taşı",
+"en": "Harry Potter and the Philosopher's Stone",
+"aka": [
+"Harry Potter and the Sorcerer's Stone",
+"Harry Potter 1",
+"Felsefe Taşı"
+],
+"series": "harry-potter"
+},
+{
+"tr": "Harry Potter ve Sırlar Odası",
+"en": "Harry Potter and the Chamber of Secrets",
+"aka": [
+"Harry Potter 2",
+"Sırlar Odası",
+"Chamber of Secrets"
+],
+"series": "harry-potter"
+},
+{
+"tr": "Harry Potter ve Azkaban Tutsağı",
+"en": "Harry Potter and the Prisoner of Azkaban",
+"aka": [
+"Harry Potter 3",
+"Azkaban Tutsağı",
+"Prisoner of Azkaban"
+],
+"series": "harry-potter"
+},
+{
+"tr": "Harry Potter ve Ateş Kadehi",
+"en": "Harry Potter and the Goblet of Fire",
+"aka": [
+"Harry Potter 4",
+"Ateş Kadehi",
+"Goblet of Fire"
+],
+"series": "harry-potter"
+},
+{
+"tr": "Harry Potter ve Zümrüdüanka Yoldaşlığı",
+"en": "Harry Potter and the Order of the Phoenix",
+"aka": [
+"Harry Potter 5",
+"Zümrüdüanka Yoldaşlığı",
+"Order of the Phoenix"
+],
+"series": "harry-potter"
+},
+{
+"tr": "Harry Potter ve Melez Prens",
+"en": "Harry Potter and the Half-Blood Prince",
+"aka": [
+"Harry Potter 6",
+"Melez Prens",
+"Half-Blood Prince"
+],
+"series": "harry-potter"
+},
+{
+"tr": "Harry Potter ve Ölüm Yadigarları: Bölüm 1",
+"en": "Harry Potter and the Deathly Hallows – Part 1",
+"aka": [
+"Harry Potter 7"
+],
+"series": "harry-potter"
+},
+{
+"tr": "Harry Potter ve Ölüm Yadigarları: Bölüm 2",
+"en": "Harry Potter and the Deathly Hallows – Part 2",
+"aka": [
+"Harry Potter 8"
+],
+"series": "harry-potter"
+},
+{
+"tr": "Yüzüklerin Efendisi: Yüzük Kardeşliği",
+"en": "The Lord of the Rings: The Fellowship of the Ring",
+"aka": [
+"Yüzüklerin Efendisi 1",
+"Yüzük Kardeşliği",
+"The Fellowship of the Ring",
+"Lord of the Rings 1"
+],
+"series": "lotr"
+},
+{
+"tr": "Yüzüklerin Efendisi: İki Kule",
+"en": "The Lord of the Rings: The Two Towers",
+"aka": [
+"Yüzüklerin Efendisi 2",
+"İki Kule",
+"The Two Towers",
+"Lord of the Rings 2"
+],
+"series": "lotr"
+},
+{
+"tr": "Yüzüklerin Efendisi: Kralın Dönüşü",
+"en": "The Lord of the Rings: The Return of the King",
+"aka": [
+"Yüzüklerin Efendisi 3",
+"Kralın Dönüşü",
+"The Return of the King",
+"Lord of the Rings 3"
+],
+"series": "lotr"
+},
+{
+"tr": "Hobbit: Beklenmedik Yolculuk",
+"en": "The Hobbit: An Unexpected Journey",
+"aka": [
+"Hobbit 1",
+"An Unexpected Journey"
+],
+"series": "hobbit"
+},
+{
+"tr": "Hobbit: Smaug'un Çorak Toprakları",
+"en": "The Hobbit: The Desolation of Smaug",
+"aka": [
+"Hobbit 2",
+"The Desolation of Smaug"
+],
+"series": "hobbit"
+},
+{
+"tr": "Hobbit: Beş Ordunun Savaşı",
+"en": "The Hobbit: The Battle of the Five Armies",
+"aka": [
+"Hobbit 3",
+"The Battle of the Five Armies"
+],
+"series": "hobbit"
+},
+{
+"tr": "Matrix",
+"en": "The Matrix",
+"aka": [
+"Matrix 1"
+],
+"series": "matrix"
+},
+{
+"tr": "Matrix Reloaded",
+"en": "The Matrix Reloaded",
+"aka": [
+"Matrix 2"
+],
+"series": "matrix"
+},
+{
+"tr": "Matrix Revolutions",
+"en": "The Matrix Revolutions",
+"aka": [
+"Matrix 3"
+],
+"series": "matrix"
+},
+{
+"tr": "Matrix Resurrections",
+"en": "The Matrix Resurrections",
+"aka": [
+"Matrix 4"
+],
+"series": "matrix"
+},
+{
+"tr": "Terminatör",
+"en": "The Terminator",
+"aka": [
+"Terminator",
+"Terminatör 1",
+"Terminator 1"
+],
+"series": "terminator"
+},
+{
+"tr": "Terminatör 2: Kıyamet Günü",
+"en": "Terminator 2: Judgment Day",
+"aka": [
+"Terminator 2"
+],
+"series": "terminator"
+},
+{
+"tr": "Geleceğe Dönüş",
+"en": "Back to the Future",
+"aka": [
+"Geleceğe Dönüş 1",
+"Back to the Future 1"
+],
+"series": "bttf"
+},
+{
+"tr": "Geleceğe Dönüş 2",
+"en": "Back to the Future Part II",
+"aka": [
+"Back to the Future 2"
+],
+"series": "bttf"
+},
+{
+"tr": "Geleceğe Dönüş 3",
+"en": "Back to the Future Part III",
+"aka": [
+"Back to the Future 3"
+],
+"series": "bttf"
+},
+{
+"tr": "Jurassic Park",
+"aka": [
+"Jurassic Park 1"
+],
+"series": "jurassic"
+},
+{
+"tr": "Jurassic World",
+"series": "jurassic"
+},
+{
+"tr": "Evde Tek Başına",
+"en": "Home Alone",
+"aka": [
+"Home Alone 1",
+"Evde Tek Başına 1"
+],
+"series": "home-alone"
+},
+{
+"tr": "Evde Tek Başına 2",
+"en": "Home Alone 2: Lost in New York",
+"aka": [
+"Home Alone 2"
+],
+"series": "home-alone"
+},
+{
+"tr": "Karayip Korsanları: Siyah İnci'nin Laneti",
+"en": "Pirates of the Caribbean: The Curse of the Black Pearl",
+"aka": [
+"Karayip Korsanları 1",
+"Pirates of the Caribbean 1"
+],
+"series": "pirates"
+},
+{
+"tr": "Karayip Korsanları: Ölü Adamın Sandığı",
+"en": "Pirates of the Caribbean: Dead Man's Chest",
+"aka": [
+"Karayip Korsanları 2",
+"Pirates of the Caribbean 2"
+],
+"series": "pirates"
+},
+{
+"tr": "Karayip Korsanları: Dünyanın Sonu",
+"en": "Pirates of the Caribbean: At World's End",
+"aka": [
+"Karayip Korsanları 3",
+"Pirates of the Caribbean 3"
+],
+"series": "pirates"
+},
+{
+"tr": "Karayip Korsanları: Gizemli Denizlerde",
+"en": "Pirates of the Caribbean: On Stranger Tides",
+"aka": [
+"Karayip Korsanları 4",
+"Pirates of the Caribbean 4"
+],
+"series": "pirates"
+},
+{
+"tr": "Karayip Korsanları: Salazar'ın İntikamı",
+"en": "Pirates of the Caribbean: Dead Men Tell No Tales",
+"aka": [
+"Karayip Korsanları 5",
+"Pirates of the Caribbean 5"
+],
+"series": "pirates"
+},
+{
+"tr": "Örümcek Adam",
+"en": "Spider-Man",
+"aka": [
+"Spiderman",
+"Örümcek Adam 1",
+"Spider-Man 1"
+],
+"series": "spider-man"
+},
+{
+"tr": "Örümcek Adam 2",
+"en": "Spider-Man 2",
+"aka": [
+"Spiderman 2"
+],
+"series": "spider-man"
+},
+{
+"tr": "Örümcek Adam 3",
+"en": "Spider-Man 3",
+"aka": [
+"Spiderman 3"
+],
+"series": "spider-man"
+},
+{
+"tr": "Örümcek Adam: Eve Dönüş",
+"en": "Spider-Man: Homecoming",
+"aka": [
+"Homecoming"
+],
+"series": "spider-man"
+},
+{
+"tr": "Örümcek Adam: Evden Uzakta",
+"en": "Spider-Man: Far From Home",
+"aka": [
+"Far From Home"
+],
+"series": "spider-man"
+},
+{
+"tr": "Örümcek Adam: Eve Dönüş Yok",
+"en": "Spider-Man: No Way Home",
+"aka": [
+"No Way Home"
+],
+"series": "spider-man"
+},
+{
+"tr": "Batman Başlıyor",
+"en": "Batman Begins",
+"series": "batman"
+},
+{
+"tr": "Kara Şövalye",
+"en": "The Dark Knight",
+"aka": [
+"Dark Knight"
+],
+"series": "batman"
+},
+{
+"tr": "Kara Şövalye Yükseliyor",
+"en": "The Dark Knight Rises",
+"aka": [
+"Dark Knight Rises"
+],
+"series": "batman"
+},
+{
+"tr": "Yenilmezler",
+"en": "The Avengers",
+"aka": [
+"Avengers",
+"Avengers 1",
+"Yenilmezler 1"
+],
+"series": "avengers"
+},
+{
+"tr": "Yenilmezler: Ultron Çağı",
+"en": "Avengers: Age of Ultron",
+"aka": [
+"Avengers 2",
+"Yenilmezler 2"
+],
+"series": "avengers"
+},
+{
+"tr": "Avengers: Sonsuzluk Savaşı",
+"en": "Avengers: Infinity War",
+"aka": [
+"Avengers 3",
+"Infinity War",
+"Sonsuzluk Savaşı"
+],
+"series": "avengers"
+},
+{
+"tr": "Avengers: Endgame",
+"aka": [
+"Avengers 4",
+"Endgame",
+"Yenilmezler: Son Oyun"
+],
+"series": "avengers"
+},
+{
+"tr": "Demir Adam",
+"en": "Iron Man",
+"aka": [
+"Iron Man 1",
+"Demir Adam 1"
+],
+"series": "iron-man"
+},
+{
+"tr": "Demir Adam 2",
+"en": "Iron Man 2",
+"series": "iron-man"
+},
+{
+"tr": "Demir Adam 3",
+"en": "Iron Man 3",
+"series": "iron-man"
+},
+{
+"tr": "Titanik",
+"en": "Titanic"
+},
+{
+"tr": "Avatar",
+"aka": [
+"Avatar 1"
+],
+"series": "avatar"
+},
+{
+"tr": "Avatar: Suyun Yolu",
+"en": "Avatar: The Way of Water",
+"aka": [
+"Avatar 2"
+],
+"series": "avatar"
+},
+{
+"tr": "Yıldızlararası",
+"en": "Interstellar"
+},
+{
+"tr": "Başlangıç",
+"en": "Inception"
+},
+{
+"tr": "Esaretin Bedeli",
+"en": "The Shawshank Redemption",
+"aka": [
+"Shawshank Redemption"
+]
+},
+{
+"tr": "Baba",
+"en": "The Godfather",
+"aka": [
+"Godfather",
+"Baba 1",
+"The Godfather 1"
+],
+"series": "godfather"
+},
+{
+"tr": "Baba 2",
+"en": "The Godfather Part II",
+"aka": [
+"The Godfather 2",
+"Godfather 2"
+],
+"series": "godfather"
+},
+{
+"tr": "Forrest Gump"
+},
+{
+"tr": "Yeşil Yol",
+"en": "The Green Mile",
+"aka": [
+"Green Mile"
+]
+},
+{
+"tr": "Kuzuların Sessizliği",
+"en": "The Silence of the Lambs",
+"aka": [
+"Silence of the Lambs"
+]
+},
+{
+"tr": "Dövüş Kulübü",
+"en": "Fight Club"
+},
+{
+"tr": "Ucuz Roman",
+"en": "Pulp Fiction"
+},
+{
+"tr": "Gladyatör",
+"en": "Gladiator",
+"aka": [
+"Gladyatör 1",
+"Gladiator 1"
+],
+"series": "gladiator"
+},
+{
+"tr": "Gladyatör 2",
+"en": "Gladiator II",
+"aka": [
+"Gladiator 2"
+],
+"series": "gladiator"
+},
+{
+"tr": "Joker",
+"aka": [
+"Joker 1"
+],
+"series": "joker"
+},
+{
+"tr": "Joker: İkili Delilik",
+"en": "Joker: Folie à Deux",
+"aka": [
+"Joker 2"
+],
+"series": "joker"
+},
+{
+"tr": "Barbie"
+},
+{
+"tr": "Oppenheimer"
+},
+{
+"tr": "Marslı",
+"en": "The Martian",
+"aka": [
+"Martian"
+]
+},
+{
+"tr": "Yerçekimi",
+"en": "Gravity"
+},
+{
+"tr": "Aşıklar Şehri",
+"en": "La La Land"
+},
+{
+"tr": "Mamma Mia!",
+"aka": [
+"Mamma Mia"
+]
+},
+{
+"tr": "E.T.",
+"en": "E.T. the Extra-Terrestrial",
+"aka": [
+"ET"
+]
+},
+{
+"tr": "Jaws",
+"aka": [
+"Denizin Dişleri"
+]
+},
+{
+"tr": "Hayalet Avcıları",
+"en": "Ghostbusters",
+"aka": [
+"Hayalet Avcıları 1",
+"Ghostbusters 1"
+],
+"series": "ghostbusters"
+},
+{
+"tr": "Hayalet Avcıları 2",
+"en": "Ghostbusters II",
+"aka": [
+"Ghostbusters 2"
+],
+"series": "ghostbusters"
+},
+{
+"tr": "Ninja Kaplumbağalar",
+"en": "Teenage Mutant Ninja Turtles",
+"aka": [
+"Ninja Turtles"
+]
+},
+{
+"tr": "Rocky",
+"aka": [
+"Rocky 1"
+],
+"series": "rocky"
+},
+{
+"tr": "Rocky 2",
+"en": "Rocky II",
+"series": "rocky"
+},
+{
+"tr": "Rocky 3",
+"en": "Rocky III",
+"series": "rocky"
+},
+{
+"tr": "Rocky 4",
+"en": "Rocky IV",
+"series": "rocky"
+},
+{
+"tr": "Rambo",
+"en": "First Blood",
+"aka": [
+"Rambo 1"
+]
+},
+{
+"tr": "G.O.R.A.",
+"series": "cem-yilmaz-uzay"
+},
+{
+"tr": "A.R.O.G.",
+"series": "cem-yilmaz-uzay"
+},
+{
+"tr": "Arif V 216",
+"aka": [
+"Arif v216"
+],
+"series": "cem-yilmaz-uzay"
+},
+{
+"tr": "Hokkabaz",
+"en": "The Magician"
+},
+{
+"tr": "Yahşi Batı",
+"en": "The Ottoman Republic"
+},
+{
+"tr": "Pek Yakında"
+},
+{
+"tr": "Ali Baba ve 7 Cüceler"
+},
+{
+"tr": "Karakomik Filmler"
+},
+{
+"tr": "Vizontele",
+"aka": [
+"Vizontele 1"
+],
+"series": "vizontele"
+},
+{
+"tr": "Vizontele Tuuba",
+"aka": [
+"Vizontele 2"
+],
+"series": "vizontele"
+},
+{
+"tr": "Organize İşler",
+"aka": [
+"Organize İşler 1"
+],
+"series": "organize"
+},
+{
+"tr": "Organize İşler: Sazan Sarmalı",
+"aka": [
+"Organize İşler 2",
+"Sazan Sarmalı"
+],
+"series": "organize"
+},
+{
+"tr": "Eşkıya",
+"en": "The Bandit"
+},
+{
+"tr": "Babam ve Oğlum",
+"en": "My Father and My Son"
+},
+{
+"tr": "Ayla",
+"en": "Ayla: The Daughter of War"
+},
+{
+"tr": "Kelebeğin Rüyası",
+"en": "The Butterfly's Dream"
+},
+{
+"tr": "Müslüm"
+},
+{
+"tr": "Mucize",
+"en": "The Miracle",
+"aka": [
+"Mucize 1"
+],
+"series": "mucize"
+},
+{
+"tr": "Mucize 2: Aşk",
+"aka": [
+"Mucize 2"
+],
+"series": "mucize"
+},
+{
+"tr": "Eyvah Eyvah",
+"aka": [
+"Eyvah Eyvah 1"
+],
+"series": "eyvah"
+},
+{
+"tr": "Eyvah Eyvah 2",
+"series": "eyvah"
+},
+{
+"tr": "Eyvah Eyvah 3",
+"series": "eyvah"
+},
+{
+"tr": "Düğün Dernek",
+"aka": [
+"Düğün Dernek 1"
+],
+"series": "dugun"
+},
+{
+"tr": "Düğün Dernek 2: Sünnet",
+"aka": [
+"Düğün Dernek 2"
+],
+"series": "dugun"
+},
+{
+"tr": "Recep İvedik",
+"aka": [
+"Recep İvedik 1"
+],
+"series": "recep"
+},
+{
+"tr": "Recep İvedik 2",
+"series": "recep"
+},
+{
+"tr": "Recep İvedik 3",
+"series": "recep"
+},
+{
+"tr": "Recep İvedik 4",
+"series": "recep"
+},
+{
+"tr": "Recep İvedik 5",
+"series": "recep"
+},
+{
+"tr": "Recep İvedik 6",
+"series": "recep"
+},
+{
+"tr": "Recep İvedik 7",
+"series": "recep"
+},
+{
+"tr": "Hababam Sınıfı",
+"series": "hababam"
+},
+{
+"tr": "Hababam Sınıfı Sınıfta Kaldı",
+"series": "hababam"
+},
+{
+"tr": "Hababam Sınıfı Uyanıyor",
+"series": "hababam"
+},
+{
+"tr": "Hababam Sınıfı Tatilde",
+"series": "hababam"
+},
+{
+"tr": "Hababam Sınıfı Merhaba",
+"series": "hababam"
+},
+{
+"tr": "Kurtlar Vadisi: Irak",
+"en": "Valley of the Wolves: Iraq",
+"series": "kurtlar"
+},
+{
+"tr": "Kurtlar Vadisi: Filistin",
+"en": "Valley of the Wolves: Palestine",
+"series": "kurtlar"
+},
+{
+"tr": "Çalgı Çengi",
+"aka": [
+"Çalgı Çengi 1"
+],
+"series": "calgi"
+},
+{
+"tr": "Çalgı Çengi İkimiz",
+"aka": [
+"Çalgı Çengi 2"
+],
+"series": "calgi"
+},
+{
+"tr": "Kolpaçino",
+"aka": [
+"Kolpaçino 1"
+],
+"series": "kolpacino"
+},
+{
+"tr": "Kolpaçino: Bomba",
+"aka": [
+"Kolpaçino 2"
+],
+"series": "kolpacino"
+},
+{
+"tr": "Tosun Paşa"
+},
+{
+"tr": "Süt Kardeşler"
+},
+{
+"tr": "Şabaniye"
+},
+{
+"tr": "Kibar Feyzo"
+},
+{
+"tr": "Selvi Boylum Al Yazmalım"
+},
+{
+"tr": "Züğürt Ağa"
+},
+{
+"tr": "Neşeli Günler"
+},
+{
+"tr": "Bizim Aile"
+},
+{
+"tr": "Kurtlar Vadisi",
+"en": "Valley of the Wolves",
+"series": "kurtlar"
+},
+{
+"tr": "Ezel"
+},
+{
+"tr": "Avrupa Yakası"
+},
+{
+"tr": "Behzat Ç.",
+"aka": [
+"Behzat Ç"
+]
+},
+{
+"tr": "Leyla ile Mecnun"
+},
+{
+"tr": "Muhteşem Yüzyıl",
+"en": "Magnificent Century"
+},
+{
+"tr": "Diriliş: Ertuğrul",
+"en": "Resurrection: Ertuğrul",
+"aka": [
+"Diriliş Ertuğrul",
+"Ertuğrul"
+]
+},
+{
+"tr": "Kuruluş: Osman",
+"aka": [
+"Kuruluş Osman"
+]
+},
+{
+"tr": "Çukur"
+},
+{
+"tr": "Gibi"
+},
+{
+"tr": "Yaprak Dökümü"
+},
+{
+"tr": "Aşk-ı Memnu",
+"en": "Forbidden Love",
+"aka": [
+"Aşkı Memnu"
+]
+},
+{
+"tr": "Kardeş Payı"
+},
+{
+"tr": "Bizimkiler"
+},
+{
+"tr": "Çocuklar Duymasın"
+},
+{
+"tr": "Yalan Dünya"
+},
+{
+"tr": "Arka Sokaklar"
+},
+{
+"tr": "Ekmek Teknesi"
+},
+{
+"tr": "Bir Zamanlar Çukurova"
+},
+{
+"tr": "Taht Oyunları",
+"en": "Game of Thrones",
+"aka": [
+"GOT"
+]
+},
+{
+"tr": "Breaking Bad"
+},
+{
+"tr": "La Casa de Papel",
+"en": "Money Heist",
+"aka": [
+"Para Soygunu"
+]
+},
+{
+"tr": "Kalamar Oyunu",
+"en": "Squid Game"
+},
+{
+"tr": "Stranger Things"
+},
+{
+"tr": "Friends"
+},
+{
+"tr": "Dark"
+},
+{
+"tr": "Prison Break"
+},
+{
+"tr": "The Office"
+},
+{
+"tr": "Sherlock"
+},
+{
+"tr": "Lost"
+},
+{
+"tr": "Wednesday"
+},
+{
+"tr": "Diriliş",
+"en": "The Revenant",
+"aka": [
+"Revenant"
+]
+},
+{
+"tr": "Charlie'nin Çikolata Fabrikası",
+"en": "Charlie and the Chocolate Factory",
+"aka": [
+"Çikolata Fabrikası"
+]
+},
+{
+"tr": "Yıldız Savaşları",
+"en": "Star Wars",
+"series": "star-wars",
+"isSeries": true
+},
+{
+"tr": "Harry Potter",
+"en": "Harry Potter",
+"series": "harry-potter",
+"isSeries": true
+},
+{
+"tr": "Yüzüklerin Efendisi",
+"en": "The Lord of the Rings",
+"aka": [
+"Lord of the Rings",
+"LOTR"
+],
+"series": "lotr",
+"isSeries": true
+},
+{
+"tr": "Hobbit",
+"en": "The Hobbit",
+"series": "hobbit",
+"isSeries": true
+},
+{
+"tr": "Karayip Korsanları",
+"en": "Pirates of the Caribbean",
+"series": "pirates",
+"isSeries": true
+},
+{
+"tr": "Batman",
+"en": "Batman",
+"aka": [
+"Kara Şövalye üçlemesi"
+],
+"series": "batman",
+"isSeries": true
+},
+{
+"tr": "Örümcek Adam serisi",
+"en": "Spider-Man series",
+"series": "spider-man",
+"isSeries": true
+}
+]

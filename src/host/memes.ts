@@ -1,0 +1,409 @@
+import { IMAGE_SECONDS, MAX_CLIP_SECONDS, MAX_IMAGE_SECONDS, MAX_INSTANT_SECONDS, MUSIC_PREFIX, isPlayedSituation } from '../shared/memes';
+import type { Sfx } from './sfx';
+
+/** seconds: görselin ekranda kalma süresi (memes.txt aralığından) */
+interface Clip { name: string; url: string; kind: 'video' | 'image'; test: boolean; title?: string; thumb?: string; seconds?: number }
+
+/** Meme Kartları için: kütüphanedeki bir klip */
+export interface MediaClip { situation: string; name: string; url: string; kind: 'video' | 'image'; title: string; thumb?: string; seconds?: number }
+
+const MUSIC_VOLUME = 0.55;
+interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<string, Omit<Clip, 'test'>[]> }
+
+/** Anlık memeler arası en az süre (sn) */
+const INSTANT_GAP = 10;
+/** Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken bu kadar sonra tekrar çalar (sn) */
+const INSTANT_REPEAT_GAP = 90;
+/** Bu orandan daha dikey görseller (uzun yazı ekran görüntüleri) yukarıdan aşağı kayar */
+const SCROLL_ASPECT = 1.7;
+
+/**
+ * Meme oynatıcı.
+ * - Gece boyunca önce GÖRÜLMEMİŞ klip seçilir (aynı dosya başka durumda çaldıysa da görülmüş sayılır).
+ * - Hepsi görüldüyse: aynı klip, o durumun havuzu bitmeden tekrar oynamaz.
+ * - Klip yoksa false döner; ASLA hata fırlatmaz.
+ * - Deneme videoları yalnızca test modunda ve o durumun gerçek klibi yoksa kullanılır.
+ */
+export class MemeManager {
+  private lib: Record<string, Clip[]> = {};
+  private bags = new Map<string, Clip[]>();
+  private lastPlayed = new Map<string, string>();
+  /** Bu gece ekranda görünen klipler (dosya adı) */
+  private seen = new Set<string>();
+  /** Anlık durum → en son çaldığı an (sn) */
+  private lastBySituation = new Map<string, number>();
+  private lastInstant = -Infinity;
+  private instantBusy = false;
+  private current: { finish: () => void; video: HTMLVideoElement | null } | null = null;
+  private preloaded = new Map<string, HTMLVideoElement>();
+  private normalVolume = 0.5;
+  private real: MediaClip[] = [];
+  private music: HTMLVideoElement | null = null;
+
+  constructor(private sfx: Sfx, private useTestClips: boolean) {}
+
+  async refresh(): Promise<void> {
+    try {
+      const res = await fetch('/api/memes', { cache: 'no-store' });
+      const data = (await res.json()) as Library;
+      const lib: Record<string, Clip[]> = {};
+      for (const [sit, clips] of Object.entries(data.real ?? {})) lib[sit] = clips.map((c) => ({ ...c, test: false }));
+      if (this.useTestClips) {
+        for (const [sit, clips] of Object.entries(data.test ?? {})) {
+          if (!lib[sit]?.length) lib[sit] = clips.map((c) => ({ ...c, test: true }));
+        }
+      }
+      this.lib = lib;
+      // Kart oyunu için gerçek klipler (müzik hariç), aynı dosya bir kez
+      const seen = new Set<string>();
+      this.real = [];
+      for (const [sit, clips] of Object.entries(data.real ?? {})) {
+        if (sit.startsWith(MUSIC_PREFIX)) continue;
+        for (const c of clips) {
+          if (seen.has(c.name)) continue;
+          seen.add(c.name);
+          this.real.push({ situation: sit, name: c.name, url: c.url, kind: c.kind, title: c.title ?? c.name, thumb: c.thumb, seconds: c.seconds });
+        }
+      }
+      for (const [sit, bag] of this.bags) {
+        const urls = new Set((lib[sit] ?? []).map((c) => c.url));
+        this.bags.set(sit, bag.filter((c) => urls.has(c.url)));
+      }
+    } catch (err) {
+      console.warn('Meme listesi alınamadı, memesiz devam', err);
+    }
+  }
+
+  has(situation: string): boolean {
+    return (this.lib[situation]?.length ?? 0) > 0;
+  }
+
+  /** Yeni gece: görülen klipler ve torbalar sıfırlanır */
+  newNight() {
+    this.seen.clear();
+    this.bags.clear();
+    this.lastBySituation.clear();
+    this.lastInstant = -Infinity;
+  }
+
+  /** O durumda bu gece henüz görülmemiş (istenen türden) klip var mı? */
+  hasUnseen(situation: string, kind?: Clip['kind']): boolean {
+    return this.lib[situation]?.some((c) => (!kind || c.kind === kind) && !this.seen.has(c.name)) ?? false;
+  }
+
+  /** Bu gece görülmemiş gerçek klipler (müzik ve çalmayan durumlar hariç, aynı dosya bir kez) */
+  unseen(): MediaClip[] {
+    const out: MediaClip[] = [];
+    const names = new Set<string>();
+    for (const [sit, clips] of Object.entries(this.lib)) {
+      if (sit.startsWith(MUSIC_PREFIX) || !isPlayedSituation(sit)) continue;
+      for (const c of clips) {
+        if (c.test || this.seen.has(c.name) || names.has(c.name)) continue;
+        names.add(c.name);
+        out.push({ situation: sit, name: c.name, url: c.url, kind: c.kind, title: c.title ?? c.name, thumb: c.thumb, seconds: c.seconds });
+      }
+    }
+    return out;
+  }
+
+  summary(): { situations: number; clips: number; test: number } {
+    const all = Object.values(this.lib).flat();
+    return { situations: Object.keys(this.lib).length, clips: all.length, test: all.filter((c) => c.test).length };
+  }
+
+  get playing(): boolean {
+    return this.current !== null;
+  }
+
+  private fill(situation: string): Clip[] {
+    let bag = this.bags.get(situation);
+    if (!bag || !bag.length) {
+      bag = [...(this.lib[situation] ?? [])];
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j]!, bag[i]!];
+      }
+      // Havuz yeniden dolunca az önce çalanı başa koyma
+      if (bag.length > 1 && bag[0]!.url === this.lastPlayed.get(situation)) bag.push(bag.shift()!);
+      this.bags.set(situation, bag);
+    }
+    return bag;
+  }
+
+  /** O durumda bu türden (video/görsel) klip var mı? */
+  hasKind(situation: string, kind: Clip['kind']): boolean {
+    return this.lib[situation]?.some((c) => c.kind === kind) ?? false;
+  }
+
+  /**
+   * Torbadaki sıradaki klip: önce bu gece görülmemiş olan, yoksa torbanın sıradaki (havuz bitince yeniden dolar).
+   * kind verilirse yalnızca o türden. remove=false: yalnızca bakar (önden yükleme için).
+   */
+  private pick(situation: string, kind: Clip['kind'] | undefined, remove: boolean): Clip | null {
+    const ok = (c: Clip) => !kind || c.kind === kind;
+    if (!this.lib[situation]?.some(ok)) return null;
+    const fresh = (c: Clip) => ok(c) && !this.seen.has(c.name);
+    let bag = this.fill(situation);
+    let idx = bag.findIndex(fresh);
+    if (idx < 0 && this.hasUnseen(situation, kind)) {
+      this.bags.delete(situation); // görülmemiş klip bu torbada yok (liste yenilendi): torbayı yeniden doldur
+      bag = this.fill(situation);
+      idx = bag.findIndex(fresh);
+    }
+    if (idx < 0) idx = bag.findIndex(ok);
+    if (idx < 0) {
+      this.bags.delete(situation);
+      bag = this.fill(situation);
+      idx = bag.findIndex(ok);
+    }
+    if (idx < 0) return null;
+    if (!remove) return bag[idx]!;
+    const clip = bag.splice(idx, 1)[0]!;
+    this.lastPlayed.set(situation, clip.url);
+    this.seen.add(clip.name);
+    return clip;
+  }
+
+  private take(situation: string, kind?: Clip['kind']): Clip | null {
+    return this.pick(situation, kind, true);
+  }
+
+  /** Sıradaki olası klipleri önceden yükler. */
+  preload(situations: readonly string[]) {
+    for (const s of situations) {
+      const next = this.pick(s, undefined, false) ?? undefined;
+      if (!next || next.kind !== 'video' || this.preloaded.has(next.url)) continue;
+      const v = document.createElement('video');
+      v.preload = 'auto';
+      v.playsInline = true;
+      v.src = next.url;
+      this.preloaded.set(next.url, v);
+      if (this.preloaded.size > 12) {
+        const first = this.preloaded.keys().next().value as string;
+        this.preloaded.get(first)?.removeAttribute('src');
+        this.preloaded.delete(first);
+      }
+    }
+  }
+
+  private makeMedia(clip: Clip): { el: HTMLVideoElement | HTMLImageElement; video: HTMLVideoElement | null } {
+    if (clip.kind === 'image') {
+      const img = document.createElement('img');
+      img.src = clip.url;
+      return { el: img, video: null };
+    }
+    const v = this.preloaded.get(clip.url) ?? document.createElement('video');
+    this.preloaded.delete(clip.url);
+    v.src = v.src || clip.url;
+    v.playsInline = true;
+    v.currentTime = 0;
+    return { el: v, video: v };
+  }
+
+  private startVideo(v: HTMLVideoElement) {
+    v.muted = false;
+    v.play().catch(() => {
+      v.muted = true; // otomatik oynatma engellenirse sessiz dene
+      v.play().catch(() => undefined);
+    });
+  }
+
+  /** Tam ekran klip. Bittiğinde (ya da geçilince / hata olunca) çözülür. Klip yoksa hemen false. */
+  playFull(situation: string, opts: { caption?: string; maxSeconds?: number; kind?: Clip['kind'] } = {}): Promise<boolean> {
+    const clip = this.take(situation, opts.kind);
+    if (!clip) return Promise.resolve(false);
+    return this.showFull(clip, opts, situation);
+  }
+
+  /** Kütüphaneden belirli bir klibi tam ekran oynat (Meme Kartları) */
+  playClip(c: MediaClip, opts: { caption?: string; maxSeconds?: number; imageSeconds?: number } = {}): Promise<boolean> {
+    this.seen.add(c.name);
+    return this.showFull({ name: c.name, url: c.url, kind: c.kind, test: false, seconds: c.seconds }, opts, c.situation);
+  }
+
+  /** Kart oyunu için gerçek klipler */
+  mediaClips(): MediaClip[] {
+    return [...this.real];
+  }
+
+  // ------------------------------------------------------------ oyun sırasında müzik
+  /** muzik-<oyun> klibini arkada döngüde çal. Yoksa false. */
+  startMusic(situation: string): boolean {
+    this.stopMusic();
+    const clip = this.take(situation, 'video');
+    if (!clip) return false;
+    const v = document.createElement('video');
+    v.src = clip.url;
+    v.loop = true;
+    v.playsInline = true;
+    v.volume = MUSIC_VOLUME;
+    v.style.display = 'none';
+    document.body.append(v);
+    this.music = v;
+    this.startVideo(v);
+    return true;
+  }
+
+  stopMusic() {
+    if (!this.music) return;
+    this.music.pause();
+    this.music.remove();
+    this.music = null;
+  }
+
+  get musicPlaying(): boolean {
+    return !!this.music && !this.music.paused;
+  }
+
+  private showFull(clip: Clip, opts: { caption?: string; maxSeconds?: number; imageSeconds?: number }, situation: string): Promise<boolean> {
+    this.current?.finish();
+    this.music?.pause(); // tam ekran klipte müzik durur
+    return new Promise((resolve) => {
+      const wrap = document.createElement('div');
+      wrap.className = clip.kind === 'image' ? 'meme-full img' : 'meme-full';
+      const { el, video } = this.makeMedia(clip);
+      wrap.append(el);
+      const imageTime = Math.min(opts.imageSeconds ?? clip.seconds ?? IMAGE_SECONDS, MAX_IMAGE_SECONDS);
+      if (el instanceof HTMLImageElement) {
+        const scroll = () => this.scrollTall(wrap, el, imageTime);
+        if (el.complete && el.naturalWidth) scroll();
+        else el.addEventListener('load', scroll, { once: true });
+      }
+      const cap = document.createElement('div');
+      cap.className = 'meme-cap';
+      cap.textContent = opts.caption ?? '';
+      if (clip.test) cap.textContent += `  [deneme: ${situation}]`;
+      if (cap.textContent) wrap.append(cap);
+      const skip = document.createElement('div');
+      skip.className = 'meme-skip';
+      skip.textContent = 'Boşluk: geç';
+      wrap.append(skip);
+      document.body.append(wrap);
+      this.sfx.setVolume(0.06); // tam ekran klipte oyun sesi kısılır
+      let done = false;
+      const max = Math.min(opts.maxSeconds ?? MAX_CLIP_SECONDS, MAX_CLIP_SECONDS);
+      const timer = window.setTimeout(() => finish(), (clip.kind === 'image' ? imageTime : max) * 1000);
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        video?.pause();
+        wrap.classList.add('out');
+        setTimeout(() => wrap.remove(), 250);
+        this.sfx.setVolume(this.normalVolume);
+        if (this.current?.finish === finish) this.current = null;
+        if (this.music) void this.music.play().catch(() => undefined);
+        resolve(true);
+      };
+      this.current = { finish, video };
+      if (video) {
+        video.onended = finish;
+        video.onerror = finish; // bozuk klip: sessizce geç
+        this.startVideo(video);
+      }
+    });
+  }
+
+  /**
+   * Dikey uzun görsel (uzun yazının ekran görüntüleri): ekran genişliğinin ~%60'ına sığdırılıp
+   * yukarıdan aşağı kayar. Başta 4 sn, sonda 3 sn bekler.
+   */
+  private scrollTall(wrap: HTMLElement, img: HTMLImageElement, seconds: number) {
+    const aspect = img.naturalHeight / Math.max(1, img.naturalWidth);
+    if (aspect < SCROLL_ASPECT) return;
+    const view = window.innerHeight - 16 - 88; // üst boşluk + yazı şeridi
+    const width = Math.min(window.innerWidth * 0.62, view / 0.55);
+    const height = width * aspect;
+    if (height <= view * 1.1) return;
+    wrap.classList.add('scroll');
+    img.style.width = `${Math.round(width)}px`;
+    img.style.height = `${Math.round(height)}px`;
+    const total = seconds * 1000;
+    const hold = Math.min(4000, total * 0.15);
+    const tail = Math.min(3000, total * 0.1);
+    const end = `translate(-50%, ${-Math.round(height - view)}px)`;
+    img.animate(
+      [
+        { transform: 'translate(-50%, 0)', offset: 0 },
+        { transform: 'translate(-50%, 0)', offset: hold / total },
+        { transform: end, offset: 1 - tail / total },
+        { transform: end, offset: 1 },
+      ],
+      { duration: total, fill: 'forwards', easing: 'linear' },
+    );
+  }
+
+  /** Köşede küçük anlık meme (en fazla 12 sn). Aynı anda 1, aralarında en az 10 sn. */
+  instant(situation: string, caption?: string): boolean {
+    const now = performance.now() / 1000;
+    // Köşeye yalnızca video: görseller okunacak kadar büyük değil (tur sonunda tam ekran gösterilir)
+    if (this.instantBusy || this.current || now - this.lastInstant < INSTANT_GAP || !this.hasKind(situation, 'video')) return false;
+    // Bütün klipleri görülmüş durum sık tekrar etmesin
+    if (!this.hasUnseen(situation, 'video') && now - (this.lastBySituation.get(situation) ?? -Infinity) < INSTANT_REPEAT_GAP) return false;
+    const clip = this.take(situation, 'video');
+    if (!clip) return false;
+    this.lastBySituation.set(situation, now);
+    this.instantBusy = true;
+    if (this.music) this.music.volume = 0.15; // köşe klibi duyulsun
+    this.lastInstant = now;
+    const wrap = document.createElement('div');
+    wrap.className = 'meme-corner';
+    const { el, video } = this.makeMedia(clip);
+    wrap.append(el);
+    if (caption) {
+      const c = document.createElement('div');
+      c.className = 'meme-corner-cap';
+      c.textContent = caption;
+      wrap.append(c);
+    }
+    document.body.append(wrap);
+    // Kutuyu videonun oranına göre boyutla: yükseklik ekranın %40'ı, genişlik ona göre (en fazla %46)
+    const fit = (w: number, h: number) => {
+      if (!w || !h) return;
+      const aspect = w / h;
+      let bh = window.innerHeight * 0.4;
+      let bw = bh * aspect;
+      const maxW = window.innerWidth * 0.46;
+      if (bw > maxW) {
+        bw = maxW;
+        bh = bw / aspect;
+      }
+      wrap.style.width = `${Math.round(bw)}px`;
+      wrap.style.height = `${Math.round(bh)}px`;
+    };
+    if (video) {
+      if (video.videoWidth) fit(video.videoWidth, video.videoHeight);
+      else video.addEventListener('loadedmetadata', () => fit(video.videoWidth, video.videoHeight), { once: true });
+    } else if (el instanceof HTMLImageElement) {
+      el.addEventListener('load', () => fit(el.naturalWidth, el.naturalHeight), { once: true });
+    }
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      video?.pause();
+      wrap.classList.add('out');
+      setTimeout(() => wrap.remove(), 300);
+      this.instantBusy = false;
+      if (this.music) this.music.volume = MUSIC_VOLUME;
+    };
+    window.setTimeout(finish, (clip.kind === 'image' ? 2 : MAX_INSTANT_SECONDS) * 1000);
+    if (video) {
+      video.onended = finish;
+      video.onerror = finish;
+      this.startVideo(video);
+    }
+    return true;
+  }
+
+  skip() {
+    this.current?.finish();
+  }
+
+  setPaused(paused: boolean) {
+    const v = this.current?.video;
+    if (!v) return;
+    if (paused) v.pause();
+    else void v.play().catch(() => undefined);
+  }
+}

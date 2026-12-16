@@ -1,0 +1,32 @@
+{
+  "name": "yilbasi-parti",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/server/main.ts",
+    "start": "tsx src/server/main.ts --prod",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "phones": "tsx tools/fake-phones.ts",
+    "memes": "tsx tools/memes.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0",
+    "tsx": "^4.23.16",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

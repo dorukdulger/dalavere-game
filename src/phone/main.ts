@@ -1,0 +1,319 @@
+import './style.css';
+import { EMOJIS, HAT_NAMES, NAME_MAX_LENGTH, PLAYER_COLORS } from '../shared/constants';
+import type { ControlLayout, Phase, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
+import { preloadArena } from './arena';
+import { mountControls, type Controls } from './controls';
+import { PhoneNet, type NetStatus } from './net';
+
+const app = document.getElementById('app')!;
+const net = new PhoneNet();
+
+let players: PlayerInfo[] = [];
+let phase: Phase = 'lobby';
+let view: PhoneView | null = null;
+let controls: Controls | null = null;
+let seq = 0;
+let renderedKey = '';
+let nameTimer = 0;
+
+const LOBBY_TEST_LAYOUT: ControlLayout = {
+  stick: true,
+  buttons: [{ id: 'jump', label: 'ZIPLA', side: 'right', color: '#ff3fa4' }],
+};
+
+const me = () => players.find((p) => p.id === net.playerId);
+const sendInput = (state: PlayerInput) => net.send({ type: 'input', seq: ++seq, state });
+
+// iOS çift dokunma yakınlaştırmasını ve hareketle yakınlaştırmayı engelle.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+let lastTouch = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouch < 300 && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+  lastTouch = now;
+}, { passive: false });
+
+net.onStatus = (s) => {
+  renderOverlay(s);
+  if (s === 'full' || s === 'replaced') render(true);
+};
+net.onMessage = (msg) => {
+  switch (msg.type) {
+    case 'welcome':
+      break;
+    case 'rejected':
+      rejectedMessage = msg.message;
+      break;
+    case 'players': {
+      players = msg.players;
+      const phaseChanged = phase !== msg.phase;
+      phase = msg.phase;
+      if (phaseChanged) render(true);
+      else if (phase === 'lobby' && !view) updateLobby();
+      else updateBar();
+      break;
+    }
+    case 'view':
+      view = msg.view;
+      render(true);
+      break;
+    case 'stream':
+      controls?.stream?.(msg.data);
+      break;
+  }
+};
+
+let rejectedMessage = 'Oda dolu.';
+
+function clear() {
+  controls?.destroy();
+  controls = null;
+  app.innerHTML = '';
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function bar(): HTMLElement {
+  const b = el('div', 'bar');
+  b.id = 'bar';
+  b.append(el('div', 'avatar'), el('div', 'who'), el('div', 'dot'));
+  return b;
+}
+
+function updateBar() {
+  const p = me();
+  const b = document.getElementById('bar');
+  if (!b || !p) return;
+  (b.querySelector('.avatar') as HTMLElement).style.background = PLAYER_COLORS[p.colorIndex]?.hex ?? '#888';
+  (b.querySelector('.who') as HTMLElement).textContent = `${p.name} · ${HAT_NAMES[p.hat] ?? ''} şapkası`;
+  b.querySelector('.dot')!.classList.toggle('off', net.status !== 'online');
+}
+
+let controlsKey = '';
+function render(force = false) {
+  // Yalnızca ipucu değiştiyse kontrolleri yeniden kurma (kaydırıcı/parmak takibi bozulmasın)
+  if (view && view.screen === 'controls' && phase !== 'lobby' && net.status === 'online') {
+    const k = JSON.stringify({ t: view.title, l: view.layout, p: view.practice });
+    const hint = document.getElementById('hint');
+    if (k === controlsKey && hint && controls) {
+      hint.textContent = view.hint ?? '';
+      renderedKey = JSON.stringify(view);
+      return;
+    }
+    controlsKey = k;
+  } else controlsKey = '';
+  const key = net.status === 'full' || net.status === 'replaced' ? net.status : phase === 'lobby' && !view ? 'lobby' : JSON.stringify(view);
+  if (!force && key === renderedKey) return;
+  renderedKey = key;
+  clear();
+  app.classList.toggle('controls-screen', !!view && view.screen === 'controls' && !(phase === 'lobby' && !view));
+  if (net.status === 'full') return renderMessage('🚪', 'Oda dolu', rejectedMessage, 'Tekrar dene');
+  if (net.status === 'replaced') {
+    return renderMessage('📱', 'Başka sekmede açıldı', 'Bu oyuncu başka bir sekmede ya da tarayıcıda açık.', 'Burada devam et');
+  }
+  if (phase === 'lobby' && !view) return renderLobby();
+  if (!view) return renderMessage('⏳', 'Bekle', 'Ekran hazırlanıyor…');
+  app.append(bar());
+  switch (view.screen) {
+    case 'wait':
+      appendCenter('⏳', view.title, view.message);
+      break;
+    case 'watch': {
+      app.classList.add('watch');
+      appendCenter('📺', 'Ekrana bak!', 'Telefonu bırak, olay büyük ekranda.', 'pulse');
+      break;
+    }
+    case 'controls': {
+      const full = el('div', 'full');
+      const head = el('div', 'head');
+      head.append(el('h1', undefined, view.title));
+      const hint = el('p', 'hint', view.hint ?? '');
+      hint.id = 'hint';
+      head.append(hint);
+      if (view.practice) head.append(el('span', 'practice', 'Deneme: şimdi basabilirsin, sayılmaz'));
+      const wrap = el('div', 'pad-wrap');
+      wrap.style.flex = '1';
+      full.append(head, wrap);
+      app.append(full);
+      controls = mountControls(wrap, view.layout, sendInput, net.playerId);
+      break;
+    }
+    case 'spectate': {
+      const c = appendCenter('👀', view.title, view.message ?? 'Ekrana tepki gönder:');
+      const row = el('div', 'emoji-row');
+      for (const e of EMOJIS) {
+        const b = el('button', undefined, e);
+        b.onclick = () => net.send({ type: 'emoji', emoji: e });
+        row.append(b);
+      }
+      c.append(row);
+      break;
+    }
+    case 'result': {
+      const c = appendCenter(view.place === 1 ? '🏆' : view.place === null ? '🫥' : '🎯', view.title);
+      if (view.place !== null) c.append(el('div', 'place', `${view.place}.`));
+      c.append(el('p', undefined, `Bu tur +${view.points} · Toplam ${view.total}`));
+      break;
+    }
+    case 'final': {
+      if (view.lines?.length) {
+        // Kişisel Wrapped: renkli kartlar sırayla gelir
+        app.classList.remove('watch');
+        const box = el('div', 'pwrapped');
+        box.append(el('div', 'pw-k', 'Yılbaşı Partisi · 2026'), el('h1', undefined, view.title));
+        view.lines.forEach((line, k) => {
+          const card = el('div', `pw-card c${k % 5}`, line);
+          card.style.animationDelay = `${0.3 + k * 0.35}s`;
+          box.append(card);
+        });
+        app.append(box);
+        break;
+      }
+      const c = appendCenter(view.place === 1 ? '👑' : view.place <= 3 ? '🎉' : '🎄', view.title);
+      c.append(el('div', 'place', `${view.place}.`));
+      c.append(el('p', undefined, `Toplam ${view.total} puan`));
+      break;
+    }
+  }
+  updateBar();
+}
+
+function appendCenter(emoji: string, title: string, text?: string, emojiCls = ''): HTMLElement {
+  app.classList.remove('watch');
+  const c = el('div', 'big-center');
+  c.append(el('div', `emoji ${emojiCls}`, emoji), el('h1', undefined, title));
+  if (text) c.append(el('p', undefined, text));
+  app.append(c);
+  return c;
+}
+
+function renderMessage(emoji: string, title: string, text: string, button?: string) {
+  app.classList.remove('watch');
+  const c = appendCenter(emoji, title, text);
+  if (button) {
+    const b = el('button', 'primary', button);
+    b.onclick = () => net.connectNow();
+    c.append(b);
+  }
+}
+
+// ---------------- Lobi ----------------
+function renderLobby() {
+  app.classList.remove('watch');
+  app.append(bar());
+  const scroll = el('div', 'scroll');
+
+  const nameCard = el('div', 'card');
+  nameCard.append(el('h3', undefined, 'İsmin'));
+  const input = el('input', 'name-input');
+  input.id = 'name';
+  input.maxLength = NAME_MAX_LENGTH;
+  input.autocomplete = 'off';
+  input.enterKeyHint = 'done';
+  input.value = me()?.name ?? '';
+  const pushName = () => {
+    clearTimeout(nameTimer);
+    const name = input.value.trim();
+    if (name) net.send({ type: 'profile', name });
+  };
+  input.oninput = () => {
+    clearTimeout(nameTimer);
+    nameTimer = window.setTimeout(pushName, 500);
+  };
+  input.onchange = pushName;
+  // DİKKAT: on* işleyicisi false döndürürse tuş iptal olur. Hiçbir şey döndürme.
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') input.blur();
+  });
+  input.addEventListener('focus', () => input.select()); // dokununca eski isim seçilsin, yazınca üstüne yazılsın
+  input.addEventListener('blur', pushName);
+  nameCard.append(input);
+
+  const colorCard = el('div', 'card');
+  colorCard.append(el('h3', undefined, 'Rengin'));
+  const grid = el('div', 'colors');
+  grid.id = 'colors';
+  PLAYER_COLORS.forEach((c, i) => {
+    const s = el('button', 'swatch');
+    s.style.background = c.hex;
+    s.title = c.name;
+    s.onclick = () => net.send({ type: 'profile', colorIndex: i });
+    grid.append(s);
+  });
+  colorCard.append(grid);
+
+  const readyBtn = el('button', 'ready');
+  readyBtn.id = 'ready';
+  readyBtn.onclick = () => net.send({ type: 'ready', ready: !me()?.ready });
+
+  const testCard = el('div', 'card');
+  testCard.append(el('h3', undefined, 'Kontrolü dene · ekrandaki karakterin sensin'));
+  const wrap = el('div', 'pad-wrap');
+  testCard.append(wrap);
+
+  const tip = el('div', 'tip');
+  tip.innerHTML = '💡 Oyun boyunca ekran kapanmasın: <b>Ayarlar → Ekran → Otomatik kilit</b> süresini uzat ya da kapat. Kapanırsa sorun değil, açınca aynı oyuncu olarak dönersin.';
+
+  scroll.append(nameCard, colorCard, readyBtn, testCard, tip);
+  const nav = navigator as Navigator & { standalone?: boolean };
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = nav.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  if (!standalone) {
+    const inst = el('div', 'install');
+    inst.innerHTML = ios
+      ? '📲 <b>Tam ekran için:</b> Safari’de alttaki <b>Paylaş ⬆️</b> → <b>Ana Ekrana Ekle</b>. Sonra ana ekrandaki 🎄 simgesinden aç. Üstteki sekme çubuğu kaybolur.'
+      : '📲 <b>Tam ekran için:</b> tarayıcı menüsü (⋮) → <b>Ana ekrana ekle</b>, sonra oradan aç.';
+    scroll.insertBefore(inst, testCard);
+  }
+  app.append(scroll);
+  controls = mountControls(wrap, LOBBY_TEST_LAYOUT, sendInput);
+  updateLobby();
+}
+
+function updateLobby() {
+  updateBar();
+  const p = me();
+  const input = document.getElementById('name') as HTMLInputElement | null;
+  if (input && p && document.activeElement !== input) input.value = p.name;
+  const grid = document.getElementById('colors');
+  if (grid) {
+    [...grid.children].forEach((s, i) => {
+      s.classList.toggle('mine', p?.colorIndex === i);
+      s.classList.toggle('taken', players.some((o) => o.id !== p?.id && o.colorIndex === i));
+    });
+  }
+  const ready = document.getElementById('ready');
+  if (ready) {
+    ready.classList.toggle('on', !!p?.ready);
+    ready.textContent = p?.ready ? '✅ Hazırım!' : 'Hazırım';
+  }
+}
+
+// ---------------- Bağlantı katmanı ----------------
+const overlay = el('div', 'overlay');
+overlay.style.display = 'none';
+document.body.append(overlay);
+let overlayTimer = 0;
+function renderOverlay(s: NetStatus) {
+  clearTimeout(overlayTimer);
+  updateBar();
+  if (s === 'online' || s === 'full' || s === 'replaced') {
+    overlay.style.display = 'none';
+    return;
+  }
+  // Kısa kopmalarda ekranı titretme.
+  overlayTimer = window.setTimeout(() => {
+    overlay.innerHTML = '<div><div class="spin"></div>Bağlanıyor…<br><small style="color:#9aa3d0">Aynı Wi-Fi\'da mısın?</small></div>';
+    overlay.style.display = 'grid';
+  }, 900);
+}
+
+net.connectNow();
+render(true);
+// Zoomies'in 3B görüntüsü (three.js) boşta inip hazır beklesin
+window.setTimeout(preloadArena, 6000);

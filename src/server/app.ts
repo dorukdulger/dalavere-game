@@ -1,0 +1,362 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import QRCode from 'qrcode';
+import { WebSocketServer, type WebSocket } from 'ws';
+import {
+  CLOSE_REPLACED, CLOSE_ROOM_FULL, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
+  type HostToServer, type PhoneToServer, type PhoneView, type ServerToHost, type ServerToPhone,
+} from '../shared/protocol';
+import { EMOJIS, MAX_PLAYERS } from '../shared/constants';
+import { parseMemesTxt } from '../shared/memes';
+import { listAddresses } from './network';
+import { scanClips, serveMedia } from './media';
+import { Room } from './room';
+
+export interface AppOptions {
+  port: number;
+  host?: string;
+  mode: 'dev' | 'prod' | 'api-only';
+  root?: string;
+  heartbeatMs?: number;
+  log?: (msg: string) => void;
+}
+
+export interface App {
+  server: Server;
+  room: Room;
+  port: number;
+  close(): Promise<void>;
+}
+
+interface Tagged extends WebSocket {
+  alive?: boolean;
+  playerId?: string;
+}
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4',
+  '.webm': 'video/webm', '.json': 'application/json', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
+};
+
+export async function createApp(opts: AppOptions): Promise<App> {
+  const root = resolve(opts.root ?? process.cwd());
+  const log = opts.log ?? ((m: string) => console.log(m));
+  const room = new Room();
+  const phones = new Map<string, Tagged>();
+  let host: Tagged | null = null;
+
+  // Telefon yeniden bağlanınca son ekranı geri alsın diye saklanır.
+  let viewCounter = 0;
+  let broadcastView: { n: number; view: PhoneView } | null = null;
+  const personalViews = new Map<string, { n: number; view: PhoneView }>();
+
+  const server = createServer();
+  let vite: { middlewares: (req: IncomingMessage, res: ServerResponse, next: () => void) => void; close(): Promise<void> } | null = null;
+
+  if (opts.mode === 'dev') {
+    const { createServer: createVite } = await import('vite');
+    vite = await createVite({
+      root,
+      appType: 'mpa',
+      server: { middlewareMode: true, hmr: { server } },
+    });
+  }
+
+  const sendPhone = (ws: WebSocket, msg: ServerToPhone) => {
+    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
+  };
+  const sendHost = (msg: ServerToHost) => {
+    if (host && host.readyState === host.OPEN) host.send(JSON.stringify(msg));
+  };
+  const broadcastPlayers = () => {
+    const players = room.list();
+    sendHost({ type: 'players', players });
+    for (const ws of phones.values()) sendPhone(ws, { type: 'players', players, phase: room.phase });
+  };
+  const latestViewFor = (id: string): PhoneView | null => {
+    const p = personalViews.get(id);
+    if (p && (!broadcastView || p.n > broadcastView.n)) return p.view;
+    return broadcastView?.view ?? null;
+  };
+
+  // ---------- HTTP ----------
+  server.on('request', (req, res) => {
+    void handleHttp(req, res).catch((err) => {
+      log(`HTTP hatası: ${String(err)}`);
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    });
+  });
+
+  async function handleHttp(req: IncomingMessage, res: ServerResponse) {
+    const url = new URL(req.url ?? '/', 'http://x');
+    if (url.pathname === '/api/info') {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ addresses: listAddresses(), port: app.port }));
+      return;
+    }
+    if (url.pathname === '/api/memes') {
+      const titles: Record<string, string> = {};
+      const spans: Record<string, number> = {};
+      try {
+        for (const e of parseMemesTxt(await readFile(join(root, 'content', 'memes.txt'), 'utf8')).entries) {
+          titles[`${e.situation}/${e.name}`] = e.title;
+          if (e.span) spans[`${e.situation}/${e.name}`] = e.span;
+        }
+      } catch {
+        /* liste yoksa başlıklar addan üretilir */
+      }
+      const [real, test] = await Promise.all([scanClips(root, 'memes', titles, spans), scanClips(root, 'memes-test')]);
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ real, test }));
+      return;
+    }
+    if (await serveMedia(root, url.pathname, req, res)) return;
+    const content = /^\/content\/([a-z0-9-]+)\.json$/.exec(url.pathname);
+    if (content) {
+      try {
+        const body = await readFile(join(root, 'content', `${content[1]}.json`));
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(body);
+      } catch {
+        res.writeHead(404);
+        res.end();
+      }
+      return;
+    }
+    if (url.pathname === '/api/qr') {
+      const text = (url.searchParams.get('text') ?? '').slice(0, 300);
+      const svg = await QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+      res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' });
+      res.end(svg);
+      return;
+    }
+    if (url.pathname === '/play' || url.pathname === '/play/') {
+      req.url = '/play.html' + url.search;
+    }
+    if (vite) {
+      vite.middlewares(req, res, () => {
+        res.writeHead(404);
+        res.end('Bulunamadı');
+      });
+      return;
+    }
+    if (opts.mode === 'api-only') {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    await serveStatic(new URL(req.url ?? '/', 'http://x').pathname, res);
+  }
+
+  async function serveStatic(pathname: string, res: ServerResponse) {
+    const dist = join(root, 'dist');
+    let rel = decodeURIComponent(pathname);
+    if (rel === '/' || rel === '') rel = '/index.html';
+    const file = normalize(join(dist, rel));
+    if (!file.startsWith(dist + sep)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    try {
+      const body = await readFile(file);
+      const cache = rel.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+      res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': cache });
+      res.end(body);
+    } catch {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Bulunamadı. Önce "npm run build" çalıştırdın mı?');
+    }
+  }
+
+  // ---------- WebSocket ----------
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  server.on('upgrade', (req, socket, head) => {
+    const path = new URL(req.url ?? '/', 'http://x').pathname;
+    if (path !== WS_PHONE_PATH && path !== WS_HOST_PATH) return; // Vite HMR kendi işini yapar
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      const t = ws as Tagged;
+      t.alive = true;
+      t.on('pong', () => (t.alive = true));
+      if (path === WS_HOST_PATH) onHost(t);
+      else onPhone(t);
+    });
+  });
+
+  const heartbeat = setInterval(() => {
+    for (const client of wss.clients) {
+      const t = client as Tagged;
+      if (t.alive === false) {
+        t.terminate();
+        continue;
+      }
+      t.alive = false;
+      t.ping();
+    }
+  }, opts.heartbeatMs ?? 5000);
+
+  const pruneTimer = setInterval(() => {
+    if (room.prune(Date.now()).length) broadcastPlayers();
+  }, 10_000);
+
+  function onPhone(ws: Tagged) {
+    const helloTimeout = setTimeout(() => ws.close(), 5000);
+    ws.on('message', (data) => {
+      const msg = parseJson(data) as PhoneToServer | null;
+      if (!msg || typeof msg !== 'object') return;
+      if (!ws.playerId) {
+        if (msg.type !== 'hello') return;
+        clearTimeout(helloTimeout);
+        const result = room.join(typeof msg.playerId === 'string' ? msg.playerId : undefined, Date.now(), msg.fake === true);
+        if (!result.ok) {
+          sendPhone(ws, { type: 'rejected', reason: result.reason, message: result.message });
+          ws.close(CLOSE_ROOM_FULL, 'room_full');
+          return;
+        }
+        const id = result.player.id;
+        const old = phones.get(id);
+        if (old && old !== ws) {
+          old.playerId = undefined; // eski soketin kapanışı oyuncuyu koparmasın
+          old.close(CLOSE_REPLACED, 'replaced');
+        }
+        ws.playerId = id;
+        phones.set(id, ws);
+        sendPhone(ws, { type: 'welcome', playerId: id, resumed: result.resumed });
+        sendPhone(ws, { type: 'view', view: latestViewFor(id) });
+        broadcastPlayers();
+        log(`${result.resumed ? 'Geri döndü' : 'Katıldı'}: ${result.player.name} (${room.size}/${MAX_PLAYERS})`);
+        return;
+      }
+      const id = ws.playerId;
+      switch (msg.type) {
+        case 'input': {
+          const state = sanitizeInput(msg.state);
+          if (state) sendHost({ type: 'input', playerId: id, state });
+          break;
+        }
+        case 'profile':
+          if (room.setProfile(id, msg)) broadcastPlayers();
+          break;
+        case 'ready':
+          if (room.setReady(id, msg.ready === true)) broadcastPlayers();
+          break;
+        case 'emoji':
+          if (EMOJIS.includes(msg.emoji)) sendHost({ type: 'emoji', playerId: id, emoji: msg.emoji });
+          break;
+      }
+    });
+    ws.on('close', () => {
+      clearTimeout(helloTimeout);
+      const id = ws.playerId;
+      if (!id || phones.get(id) !== ws) return;
+      phones.delete(id);
+      room.disconnect(id, Date.now());
+      // Bağlantı kopunca girdi sıfırlanır: büyük ekranda takılı düğme kalmaz.
+      sendHost({ type: 'input', playerId: id, state: emptyInput() });
+      broadcastPlayers();
+      log(`Koptu: ${room.get(id)?.name ?? id}`);
+    });
+    ws.on('error', () => undefined);
+  }
+
+  function onHost(ws: Tagged) {
+    ws.on('message', (data) => {
+      const msg = parseJson(data) as HostToServer | null;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'host_hello') {
+        if (host && host !== ws) host.close(CLOSE_REPLACED, 'replaced');
+        host = ws;
+        const players = room.list();
+        sendHost({ type: 'host_welcome', addresses: listAddresses(), port: app.port, players, phase: room.phase });
+        // Ekran açıldığında bağlı telefonlar için girdiyi sıfırla.
+        for (const p of players) sendHost({ type: 'input', playerId: p.id, state: emptyInput() });
+        return;
+      }
+      if (ws !== host) return;
+      switch (msg.type) {
+        case 'phase':
+          room.phase = msg.phase === 'game' ? 'game' : 'lobby';
+          broadcastView = null;
+          personalViews.clear();
+          for (const [pid, pws] of phones) {
+            sendPhone(pws, { type: 'view', view: null });
+            void pid;
+          }
+          broadcastPlayers();
+          break;
+        case 'view': {
+          const entry = { n: ++viewCounter, view: msg.view };
+          personalViews.set(msg.to, entry);
+          const pws = phones.get(msg.to);
+          if (pws) sendPhone(pws, { type: 'view', view: msg.view });
+          break;
+        }
+        case 'stream': {
+          // Tek kez serileştir; yavaş telefonda kuyruk birikirse o kareyi atla
+          const raw = JSON.stringify({ type: 'stream', data: msg.data } satisfies ServerToPhone);
+          for (const pws of phones.values()) if (pws.readyState === pws.OPEN && pws.bufferedAmount < 128 * 1024) pws.send(raw);
+          break;
+        }
+        case 'view_all':
+          broadcastView = { n: ++viewCounter, view: msg.view };
+          for (const pws of phones.values()) sendPhone(pws, { type: 'view', view: msg.view });
+          break;
+        case 'dev_add_fakes': {
+          const count = Math.max(0, Math.min(MAX_PLAYERS, Number(msg.count) || 0));
+          for (let i = 0; i < count; i++) if (!room.join(undefined, Date.now(), true).ok) break;
+          broadcastPlayers();
+          break;
+        }
+        case 'dev_remove_fakes':
+          for (const id of room.fakeIds()) {
+            const pws = phones.get(id);
+            if (pws) {
+              pws.playerId = undefined;
+              phones.delete(id);
+              pws.close();
+            }
+            room.remove(id);
+          }
+          broadcastPlayers();
+          break;
+        case 'save_scores':
+          void saveScores(msg.data);
+          break;
+      }
+    });
+    ws.on('close', () => {
+      if (host === ws) host = null;
+    });
+    ws.on('error', () => undefined);
+  }
+
+  async function saveScores(data: unknown) {
+    try {
+      const dir = join(root, 'data');
+      await mkdir(dir, { recursive: true });
+      await writeFile(join(dir, 'last-game.json'), JSON.stringify({ savedAt: new Date().toISOString(), data }, null, 2));
+    } catch (err) {
+      log(`Skor kaydedilemedi: ${String(err)}`);
+    }
+  }
+
+  await new Promise<void>((res) => server.listen(opts.port, opts.host ?? '0.0.0.0', res));
+  const addr = server.address();
+  const app: App = {
+    server,
+    room,
+    port: typeof addr === 'object' && addr ? addr.port : opts.port,
+    async close() {
+      clearInterval(heartbeat);
+      clearInterval(pruneTimer);
+      for (const c of wss.clients) c.terminate();
+      wss.close();
+      await vite?.close();
+      await new Promise<void>((res) => server.close(() => res()));
+    },
+  };
+  return app;
+}

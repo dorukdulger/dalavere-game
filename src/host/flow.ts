@@ -1,0 +1,771 @@
+import { MIN_PLAYERS, PLAYER_COLORS } from '../shared/constants';
+import { MAX_INTRO_SECONDS, RESULT_SITUATIONS } from '../shared/memes';
+import type { ControlLayout, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
+import type { HostApp } from './app';
+import { FinalScene } from './final';
+import { gameById } from './minigames/registry';
+import type { GameContext, MiniGame } from './minigames/types';
+import { makeRng } from './rng';
+import {
+  applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, scoreboard, standings,
+} from './scoring';
+import { freshMemory, markPlayed, pickSituations, type SituationPick } from './situations';
+import { nightSummary, playSlides, type RoundRecord } from './wrapped';
+
+type Step = 'waiting' | 'announce' | 'clip' | 'intro' | 'play' | 'result' | 'scoreboard' | 'wrapped' | 'final';
+
+const DUR = { announce: 4, intro: 8, result: 5, scoreboard: 6, failed: 4 };
+
+/** Mini oyun olayı → anlık meme durumu */
+const INSTANT_FOR_EVENT: Record<string, string> = {
+  shortcut_found: 'kestirme',
+  purna: 'purna',
+  'birini-dusurme': 'birini-dusurme',
+  'bocek-isirdi': 'bocek-isirdi',
+  'yanlis-top': 'yanlis-top',
+  kacin: 'kacin',
+  'kendi-izine': 'kendi-izine',
+  'son-iki': 'son-iki',
+  daralma: 'daralma',
+  fuze: 'fuze',
+  cevapsiz: 'cevapsiz',
+  'son-saniye': 'son-saniye',
+  mukemmel: 'mukemmel',
+  berbat: 'berbat',
+  'kart-kazandi': 'kart-kazandi',
+};
+
+/**
+ * Kesilen sahneler: bu kadar turluk gecelerde, Wrapped'den sonra hâlâ görülmemiş klipler kısa kısa gösterilir.
+ * Kapatmak için minRounds'u çok büyük yap.
+ */
+const OUTTAKES = { minRounds: 10, maxClips: 15, maxSeconds: 8, imageSeconds: 6, longImage: 12 };
+/** Köşe doluyken gelen anlık olay en fazla bu kadar bekler */
+const PENDING_INSTANT_SECONDS = 8;
+
+interface ClipReq { id: string; caption?: string; max?: number; encore?: boolean }
+
+/** Akış yöneticisi: Tanıtım → Mini oyun → Sonuç → Meme → Puan tablosu, N tur, sonra Final. */
+export class Flow {
+  private step: Step = 'waiting';
+  private timer = 0;
+  private paused = false;
+  private round = 0;
+  private scores = emptyScores();
+  private prevTotals: Record<string, number> = {};
+  private lastPoints: Record<string, number> = {};
+  private bag: string[] = [];
+  private lastGameId: string | null = null;
+  private game: MiniGame | null = null;
+  private participants: string[] = [];
+  private done = new Set<string>();
+  private hints = new Map<string, string>();
+  private layouts = new Map<string, ControlLayout>();
+  private playStarted = 0;
+  private initDone = false;
+  private announcedLast3 = false;
+  private announcedLast = false;
+  /** Kesilen sahneler oynuyor (Escape hepsini geçer) */
+  private outtakes = false;
+  private seenIntro = new Set<string>();
+  private memory = freshMemory();
+  private maxPossible = 0;
+  private pendingPicks: SituationPick[] = [];
+  /** Oyun sırasında olan ve görseli (foto) bulunan anlık olay: tur sonunda tam ekran gösterilir */
+  private eventImage: { situation: string; pid?: string } | null = null;
+  private history: RoundRecord[] = [];
+  private slides: { skip(): void; stop(): void } | null = null;
+  private everyone = new Map<string, PlayerInfo>();
+  private known = new Set<string>();
+  private screen: HTMLElement;
+  private hud: HTMLElement;
+  private pausedEl: HTMLElement | null = null;
+  private stopTicker: () => void;
+  private finalScene: FinalScene | null = null;
+  private clipToken = 0;
+  private destroyed = false;
+  private rng = makeRng(Date.now() & 0xffffffff);
+  private onKey = (e: KeyboardEvent) => this.key(e);
+  /** Test paneli: bir sonraki karede mini oyun hata fırlatmış gibi davran. */
+  crashNext = false;
+
+  constructor(private app: HostApp, private totalRounds: number, private gameIds: string[]) {
+    this.screen = document.createElement('div');
+    document.getElementById('overlay')!.append(this.screen);
+    this.hud = document.getElementById('hud')!;
+    for (const p of app.players()) {
+      this.everyone.set(p.id, p);
+      this.known.add(p.id);
+    }
+    this.stopTicker = app.stage.addTicker((dt) => this.tick(dt));
+    window.addEventListener('keydown', this.onKey);
+    app.net.send({ type: 'phase', phase: 'game' });
+    app.memes.newNight();
+    void app.memes.refresh().then(() => app.memes.preload([...RESULT_SITUATIONS, ...gameIds.map((g) => `tanitim-${g}`)]));
+    this.beginRound();
+  }
+
+  destroy() {
+    this.destroyed = true;
+    this.slides?.stop();
+    this.clipToken++;
+    this.app.memes.skip();
+    this.disposeGame();
+    this.finalScene?.dispose();
+    this.finalScene = null;
+    this.stopTicker();
+    window.removeEventListener('keydown', this.onKey);
+    this.screen.remove();
+    this.pausedEl?.remove();
+  }
+
+  // ------------------------------------------------------------ dış olaylar
+  onPlayers(players: PlayerInfo[]) {
+    for (const p of players) {
+      this.everyone.set(p.id, p);
+      if (!this.known.has(p.id)) {
+        // Sonradan gelen: bir sonraki turda 0 puanla katılır.
+        this.known.add(p.id);
+        this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:' });
+      }
+    }
+  }
+
+  onInput(id: string, input: PlayerInput) {
+    if (this.step !== 'play' || !this.game || this.paused) return;
+    if (this.everyone.get(id)?.fake) return; // sahte telefonu otopilot sürer
+    try {
+      this.game.onInput(id, input);
+    } catch (err) {
+      this.fail(err);
+    }
+  }
+
+  // ------------------------------------------------------------ döngü
+  private tick(dt: number) {
+    if (this.paused) return;
+    if (this.step === 'waiting') {
+      if (this.connectedIds().length >= MIN_PLAYERS) this.beginRound();
+      return;
+    }
+    if (this.step === 'play' && this.game) {
+      try {
+        if (this.crashNext) {
+          this.crashNext = false;
+          throw new Error('Test: yapay mini oyun hatası');
+        }
+        if (this.game.devAutopilot) {
+          for (const id of this.participants) {
+            if (this.everyone.get(id)?.fake) this.game.onInput(id, this.game.devAutopilot(id, dt));
+          }
+        }
+        this.game.update(dt);
+        this.retryInstant(dt);
+        if (this.game.isFinished()) this.finishGame();
+      } catch (err) {
+        this.fail(err);
+      }
+      return;
+    }
+    if (this.step === 'final' || this.step === 'clip' || this.step === 'wrapped') return;
+    if (this.step === 'intro' && !this.initDone) return;
+    this.timer -= dt;
+    if (this.timer <= 0) this.advance();
+  }
+
+  private advance() {
+    switch (this.step) {
+      case 'announce':
+        this.prepareGame();
+        break;
+      case 'intro':
+        this.startGame();
+        break;
+      case 'result':
+        this.playResultMeme();
+        break;
+      case 'scoreboard':
+        this.app.net.send({ type: 'save_scores', data: { round: this.round + 1, totalRounds: this.totalRounds, scores: this.scores, players: [...this.everyone.values()].map((p) => ({ id: p.id, name: p.name })) } });
+        this.disposeGame();
+        this.round++;
+        this.beginRound();
+        break;
+      default:
+        break;
+    }
+  }
+
+  private key(e: KeyboardEvent) {
+    if (e.key === 'p' || e.key === 'P') {
+      this.paused = !this.paused;
+      this.app.memes.setPaused(this.paused);
+      if (this.paused) {
+        this.pausedEl = document.createElement('div');
+        this.pausedEl.className = 'paused';
+        this.pausedEl.textContent = '⏸ Duraklatıldı (P)';
+        document.body.append(this.pausedEl);
+      } else {
+        this.pausedEl?.remove();
+        this.pausedEl = null;
+      }
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      if (this.step === 'clip' || (this.step === 'play' && this.app.memes.playing)) this.app.memes.skip();
+      else if (this.step === 'wrapped') this.slides?.skip();
+      else if (['announce', 'result', 'scoreboard'].includes(this.step) || (this.step === 'intro' && this.initDone)) this.timer = 0;
+    } else if (e.key === 'Escape') {
+      if (this.outtakes) {
+        this.outtakes = false;
+        this.app.memes.skip();
+        return;
+      }
+      if ((this.step === 'play' || this.step === 'intro') && confirm('Bu turu iptal edip puansız geçelim mi?')) {
+        this.skipRound('Tur iptal edildi, puansız geçiyoruz');
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ klipler
+  /** Listeden oynatılacak durum: bu gece görülmemiş klibi olan ilki, yoksa klibi olan ilki. */
+  private chooseClip<T extends { id: string }>(list: T[]): T | undefined {
+    return list.find((c) => this.app.memes.hasUnseen(c.id)) ?? list.find((c) => this.app.memes.has(c.id));
+  }
+
+  /** Listeden bir durumu (görülmemiş klibi olan önce) oynatır; hiçbirinin klibi yoksa false (aşama atlanır). */
+  private playClips(list: ClipReq[], then: () => void): boolean {
+    const req = this.chooseClip(list);
+    if (!req) return false;
+    this.step = 'clip';
+    this.app.viewAll({ screen: 'watch' });
+    const token = ++this.clipToken;
+    void this.app.memes.playFull(req.id, { caption: req.caption, maxSeconds: req.max }).then(() => {
+      if (token !== this.clipToken || this.destroyed) return;
+      then();
+    });
+    return true;
+  }
+
+  // ------------------------------------------------------------ tur adımları
+  private connectedIds(): string[] {
+    return [...this.everyone.values()].filter((p) => p.connected).map((p) => p.id);
+  }
+
+  private openingPlayed = false;
+
+  private beginRound() {
+    if (this.round >= this.totalRounds) return this.showFinal();
+    // Gecenin açılışı: ilk turdan önce bir kez (klip yoksa atlanır)
+    if (!this.openingPlayed) {
+      this.openingPlayed = true;
+      if (this.playClips([{ id: 'tanitim-genel', caption: '🎄 Yılbaşı Partisi başlıyor!', max: MAX_INTRO_SECONDS }], () => this.beginRound())) return;
+    }
+    if (this.connectedIds().length < MIN_PLAYERS) {
+      this.step = 'waiting';
+      this.setScreen(`<div class="banner dim"><h1>⏳</h1><p>En az ${MIN_PLAYERS} kişi gerekli.<br>Kopan telefonlar geri gelince devam ediyoruz.</p></div>`);
+      this.app.viewAll({ screen: 'wait', title: `En az ${MIN_PLAYERS} kişi gerekli`, message: 'Birileri geri bağlanınca devam ediyoruz.' });
+      return;
+    }
+    if (!this.announcedLast3 && this.totalRounds > 3 && this.round === this.totalRounds - 3) {
+      this.announcedLast3 = true;
+      this.app.emit('son-3-tur');
+      this.app.sfx.fanfare();
+      this.setScreen('<div class="banner dim"><h1>🔥 SON 3 TUR 🔥</h1><p>Puanlar artık <b style="color:#ffd84a">2 KAT!</b></p></div>');
+      this.app.viewAll({ screen: 'watch' });
+      const played = this.playClips([{ id: 'son-3-tur', caption: '🔥 SON 3 TUR · Puanlar 2 kat!' }], () => this.prepareGame());
+      if (!played) {
+        this.step = 'announce';
+        this.timer = DUR.announce;
+      }
+      return;
+    }
+    // Son tura girerken (klip varsa)
+    if (!this.announcedLast && this.totalRounds >= 3 && this.round === this.totalRounds - 1 && this.app.memes.has('son-tur')) {
+      this.announcedLast = true;
+      this.app.emit('son-tur');
+      this.app.sfx.fanfare();
+      this.setScreen('<div class="banner dim"><h1>🏁 SON TUR 🏁</h1><p>Her şey bu turda belli olacak</p></div>');
+      if (this.playClips([{ id: 'son-tur', caption: '🏁 SON TUR' }], () => this.prepareGame())) return;
+    }
+    this.prepareGame();
+  }
+
+  private nextGameId(): string {
+    const ids = this.gameIds.filter((id) => gameById(id));
+    if (ids.length === 1) return ids[0]!;
+    if (!this.bag.length) {
+      this.bag = this.rng.shuffle([...ids]);
+      // Torba sınırında aynı oyun art arda gelmesin.
+      if (this.bag.length > 1 && this.bag[0] === this.lastGameId) this.bag.push(this.bag.shift()!);
+    }
+    return this.bag.shift()!;
+  }
+
+  private prepareGame() {
+    this.participants = this.connectedIds();
+    const players = this.participants.map((id) => this.everyone.get(id)!);
+    const entry = gameById(this.nextGameId());
+    if (!entry) return this.skipRound('Uygun mini oyun yok');
+    let game: MiniGame;
+    try {
+      game = entry.make();
+      if (!game.isAvailable({ players })) return this.skipRound(`${entry.title} şu an oynanamıyor`);
+    } catch (err) {
+      return this.fail(err);
+    }
+    this.lastGameId = entry.id;
+    this.game = game;
+    this.pendingInstant = null;
+    this.done.clear();
+    this.hints.clear();
+    this.layouts.clear();
+    this.eventImage = null;
+    this.initDone = false;
+    this.hud.innerHTML = '';
+    const hudEl = document.createElement('div');
+    this.hud.append(hudEl);
+    const ctx: GameContext = {
+      players,
+      seed: Math.floor(this.rng.next() * 2 ** 31),
+      stage: this.app.stage,
+      sfx: this.app.sfx,
+      hud: hudEl,
+      isConnected: (pid) => this.everyone.get(pid)?.connected === true,
+      emit: (event, pid) => this.onGameEvent(event, pid),
+      media: {
+        clips: () => this.app.memes.mediaClips(),
+        play: (clip, opts) => this.app.memes.playClip(clip, opts),
+        skip: () => this.app.memes.skip(),
+      },
+      setHint: (pid, hint) => {
+        if (this.done.has(pid) || this.game !== game) return;
+        this.hints.set(pid, hint);
+        if (this.step === 'intro' || this.step === 'play') this.app.view(pid, this.controlsView(game, hint, this.step === 'intro', pid));
+      },
+      setControls: (pid, layout, hint) => {
+        if (this.done.has(pid) || this.game !== game) return;
+        this.layouts.set(pid, layout);
+        if (hint !== undefined) this.hints.set(pid, hint);
+        if (this.step === 'play') this.app.view(pid, this.controlsView(game, this.hints.get(pid), false, pid));
+      },
+      stream: (data) => {
+        if (this.game === game && (this.step === 'intro' || this.step === 'play')) this.app.net.send({ type: 'stream', data });
+      },
+      markDone: (pid, title) => {
+        this.done.add(pid);
+        this.app.view(pid, { screen: 'spectate', title, message: 'Diğerleri bitirene kadar tepki gönder:' });
+      },
+    };
+    // Sahne tanıtım klibi/ekranı sırasında yüklenir.
+    game.init(ctx).then(
+      () => {
+        if (this.game === game) this.initDone = true;
+      },
+      (err) => {
+        if (this.game === game) this.fail(err);
+      },
+    );
+    // Tanıtım: oyunun ilk gelişinde, ve tanıtım klipleri arasında görülmemiş kaldıkça (ör. 2 tanıtımı olan oyun ikinci gelişinde ötekini)
+    const introSit = `tanitim-${game.id}`;
+    if (!this.seenIntro.has(game.id) || this.app.memes.hasUnseen(introSit)) {
+      this.seenIntro.add(game.id);
+      this.app.emit(introSit);
+      if (this.playClips([{ id: `tanitim-${game.id}`, caption: `${entry.icon} ${game.title}`, max: MAX_INTRO_SECONDS }], () => this.showIntro(game))) return;
+    }
+    this.showIntro(game);
+  }
+
+  private showIntro(game: MiniGame) {
+    if (this.game !== game) return;
+    this.step = 'intro';
+    this.timer = DUR.intro;
+    const mult = multiplierFor(this.round, this.totalRounds);
+    const legend = game.controlsLegend.map((c) => `<div>${escapeHtml(c)}</div>`).join('');
+    this.setScreen(`
+      <div class="intro">
+        <div class="num">TUR ${this.round + 1} / ${this.totalRounds}</div>
+        <h1>${escapeHtml(game.title)}</h1>
+        <div class="rule">${escapeHtml(game.rule)}</div>
+        <div class="ctrl">${legend}</div>
+        ${mult > 1 ? '<div class="double">🔥 PUANLAR 2 KAT 🔥</div>' : ''}
+        <div class="bar"><i style="animation-duration:${DUR.intro}s"></i></div>
+      </div>`);
+    for (const pid of this.known) {
+      if (this.participants.includes(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), true));
+      else this.app.view(pid, { screen: 'spectate', title: 'Bu turu izliyorsun', message: 'Bir sonraki turda katılacaksın. Tepki gönder:' });
+    }
+  }
+
+  /** Köşe dolu olduğu için çalamayan son anlık olay: birkaç saniye içinde köşe boşalırsa çalar */
+  private pendingInstant: { sit: string; caption?: string; left: number } | null = null;
+
+  private retryInstant(dt: number) {
+    const p = this.pendingInstant;
+    if (!p) return;
+    p.left -= dt;
+    if (p.left <= 0) this.pendingInstant = null;
+    else if (this.app.memes.instant(p.sit, p.caption)) this.pendingInstant = null;
+  }
+
+  private onGameEvent(event: string, pid?: string) {
+    this.app.emit(event, pid);
+    const sit = INSTANT_FOR_EVENT[event];
+    if (!sit || this.step !== 'play') return;
+    const caption = pid ? this.name(pid) : undefined;
+    if (!this.app.memes.instant(sit, caption) && this.app.memes.hasKind(sit, 'video')) {
+      this.pendingInstant = { sit, caption, left: PENDING_INSTANT_SECONDS };
+    }
+    // Okunması gereken foto köşeye sığmaz: tur sonunda ortada, tam ekran
+    if (!this.eventImage && this.app.memes.hasKind(sit, 'image')) this.eventImage = { situation: sit, pid };
+  }
+
+  private controlsView(game: MiniGame, hint: string | undefined, practice: boolean, pid?: string): PhoneView {
+    // Tanıtımda oyunun genel düzeni (deneme), oyun sırasında oyuncuya özel düzen varsa o
+    const layout = (!practice && pid && this.layouts.get(pid)) || game.layout;
+    return { screen: 'controls', title: game.title, layout, hint, practice };
+  }
+
+  private startGame() {
+    const game = this.game;
+    if (!game) return;
+    try {
+      game.start();
+    } catch (err) {
+      return this.fail(err);
+    }
+    this.step = 'play';
+    this.playStarted = performance.now();
+    this.setScreen('');
+    // Oyunun müziği varsa (muzik-<oyun>) arkada çalar
+    if (this.app.memes.startMusic(`muzik-${game.id}`)) this.app.log(`müzik: muzik-${game.id}`);
+    for (const pid of this.participants) {
+      if (!this.done.has(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), false, pid));
+    }
+  }
+
+  private finishGame() {
+    const game = this.game!;
+    this.app.memes.stopMusic();
+    const result = game.getResult();
+    const ranking = normalizeRanking(result.ranking, this.participants);
+    const mult = multiplierFor(this.round, this.totalRounds);
+    this.prevTotals = { ...this.scores.totals };
+    const pts = applyRound(this.scores, ranking, mult);
+    this.lastPoints = pts;
+    this.maxPossible += Math.max(0, this.participants.length - 1) * mult;
+    const places = placesFromRanking(ranking);
+    this.history.push({ gameId: game.id, title: game.title, icon: gameById(game.id)?.icon ?? '🎮', ranking, places, performance: result.performance, points: pts });
+    this.hud.innerHTML = ''; // oyun göstergeleri sonuç ekranını kalabalıklaştırmasın
+
+    // Meme durumu (4.1)
+    const picked = pickSituations(
+      {
+        round: this.round + 1,
+        ranking,
+        performance: result.performance,
+        marginSeconds: result.marginSeconds,
+        totalsBefore: this.prevTotals,
+        totalsAfter: { ...this.scores.totals },
+        players: [...this.known],
+        maxPossible: this.maxPossible,
+      },
+      this.memory,
+    );
+    this.memory = picked.memory;
+    this.pendingPicks = picked.picks;
+    this.app.log(`süre ${((performance.now() - this.playStarted) / 1000).toFixed(1)} sn · sonuç: ${ranking.map((g) => g.map((id) => this.name(id)).join('=')).join(' > ')}${result.marginSeconds !== undefined ? ` · fark ${result.marginSeconds}s` : ''}`);
+    this.app.log(`uyan durumlar: ${picked.picks.map((p) => p.id).join(', ')}`);
+    this.app.memes.preload(picked.picks.map((p) => p.id));
+
+    this.step = 'result';
+    this.timer = DUR.result;
+    this.app.sfx.fanfare();
+    const rows = ranking.flatMap((group) => group.map((id) => ({ id, place: places[id]!, gain: pts[id] ?? 0 })));
+    this.setScreen(`
+      <div class="board"><h2>Tur Sonucu${mult > 1 ? '<small>🔥 2 kat puan</small>' : ''}</h2>
+      <div class="rows" style="${rowsStyle(rows.length)}">
+        ${rows.map((r, i) => this.rowHtml(r.id, r.place, `+${r.gain}`, String(this.scores.totals[r.id] ?? 0), i, r.place === 1, this.barPct(this.scores.totals[r.id] ?? 0))).join('')}
+      </div></div>`);
+    for (const id of this.known) {
+      const total = this.scores.totals[id] ?? 0;
+      if (this.participants.includes(id)) {
+        const place = places[id]!;
+        const title = place === 1 ? 'Turu kazandın!' : place === this.participants.length ? 'Bu sefer olmadı 😅' : 'İyi iş!';
+        this.app.view(id, { screen: 'result', title, place, points: pts[id] ?? 0, total });
+      } else {
+        this.app.view(id, { screen: 'result', title: 'Bu turda yoktun', place: null, points: 0, total });
+      }
+    }
+  }
+
+  /** Tur başına en fazla 1 sonuç klibi. Klibi olmayan durum atlanır, hiçbiri yoksa aşama atlanır. */
+  private playResultMeme() {
+    // Tur başına en fazla 1 klip: oyun sırasında fotolu bir olay olduysa o öncelikli
+    const img = this.eventImage;
+    if (img) {
+      this.eventImage = null;
+      this.app.log(`meme (foto): ${img.situation}`);
+      this.step = 'clip';
+      this.app.viewAll({ screen: 'watch' });
+      const token = ++this.clipToken;
+      void this.app.memes.playFull(img.situation, { caption: img.pid ? `😈 ${this.name(img.pid)}` : undefined, kind: 'image' }).then(() => {
+        if (token === this.clipToken && !this.destroyed) this.showScoreboard();
+      });
+      return;
+    }
+    // Uyan durumlar öncelik sırasıyla; bu gece görülmemiş klibi olan ilk durum seçilir (hepsi görüldüyse klibi olan ilk)
+    const chosen = this.chooseClip(this.pendingPicks);
+    if (!chosen) {
+      this.app.log('meme: klip yok, atlandı');
+      return this.showScoreboard();
+    }
+    this.memory = markPlayed(this.memory, chosen.id, chosen.subject);
+    this.app.log(`meme: ${chosen.id}`);
+    const caption = captionFor(chosen.id, chosen.subject ? this.name(chosen.subject) : '', chosen.subject2 ? this.name(chosen.subject2) : '');
+    if (!this.playClips([{ id: chosen.id, caption }], () => this.showScoreboard())) this.showScoreboard();
+  }
+
+  private showScoreboard() {
+    this.step = 'scoreboard';
+    this.timer = DUR.scoreboard;
+    const ids = [...this.known];
+    const prev = scoreboard({ totals: this.prevTotals, places: {} }, ids);
+    const next = scoreboard(this.scores, ids);
+    const prevIndex = new Map(prev.map((r, i) => [r.id, i]));
+    const prevPlace = new Map(prev.map((r) => [r.id, r.place]));
+    const rows = next.map((r) => {
+      const move = (prevPlace.get(r.id) ?? r.place) - r.place;
+      const arrow = this.round > 0 && move > 0 ? `<b class="up">▲${move}</b>` : this.round > 0 && move < 0 ? `<b class="down">▼${-move}</b>` : '';
+      return this.rowHtml(r.id, r.place, this.lastPoints[r.id] ? `+${this.lastPoints[r.id]}` : '', String(this.prevTotals[r.id] ?? 0), prevIndex.get(r.id) ?? 0, r.place === 1, this.barPct(this.prevTotals[r.id] ?? 0), arrow);
+    });
+    const left = this.totalRounds - this.round - 1;
+    this.setScreen(`
+      <div class="board"><h2>Puan Tablosu<small>${left > 0 ? `${left} tur kaldı` : 'Final geliyor!'}</small></h2>
+      <div class="rows" style="${rowsStyle(rows.length)}">${rows.join('')}</div></div>`);
+    const els = [...this.screen.querySelectorAll<HTMLElement>('.rows .r')];
+    setTimeout(() => {
+      els.forEach((el, i) => {
+        el.style.transform = `translateY(calc(var(--rh) * ${i}))`;
+        const id = next[i]!.id;
+        const bar = el.querySelector<HTMLElement>('.bar');
+        if (bar) bar.style.width = `${this.barPct(this.scores.totals[id] ?? 0)}%`;
+        el.querySelector('.arrow')?.classList.add('show');
+        countUp(el.querySelector('.tot') as HTMLElement, this.prevTotals[id] ?? 0, this.scores.totals[id] ?? 0);
+      });
+      this.app.sfx.tick();
+    }, 900);
+    for (const id of this.known) {
+      const row = next.find((r) => r.id === id);
+      this.app.view(id, { screen: 'result', title: 'Puan tablosu', place: row?.place ?? null, points: this.lastPoints[id] ?? 0, total: this.scores.totals[id] ?? 0 });
+    }
+  }
+
+  /** Kahoot gibi: puan çubuğu, en yüksek toplam = %100 */
+  private barPct(total: number) {
+    const max = Math.max(1, ...Object.values(this.scores.totals));
+    return Math.max(2, Math.round((total / max) * 100));
+  }
+
+  private rowHtml(id: string, place: number, gain: string, total: string, index: number, first: boolean, bar = 0, arrow = '') {
+    const p = this.everyone.get(id);
+    const color = PLAYER_COLORS[p?.colorIndex ?? 0]?.hex ?? '#fff';
+    return `<div class="r${first ? ' first' : ''}" style="transform:translateY(calc(var(--rh) * ${index}))">
+      <i class="bar" style="width:${bar}%;background:${color}"></i>
+      <span class="pl">${place}.</span><span class="sw" style="background:${color}"></span>
+      <span class="nm">${escapeHtml(p?.name ?? '?')}${p && !p.connected ? ' 📴' : ''}</span>
+      <span class="arrow">${arrow}</span>
+      <span class="gain">${gain}</span><span class="tot">${total}</span></div>`;
+  }
+
+  private showFinal() {
+    this.disposeGame();
+    const ids = [...this.known];
+    const table = standings(this.scores, ids);
+    // Final klipleri: sonuncu, sondan ikinci, en çok ikinci, şampiyon
+    const last = table[table.length - 1];
+    const seconds = [...table].sort((a, b) => b.seconds - a.seconds)[0];
+    const champ = table[0];
+    const clips: ClipReq[] = [];
+    if (last && table.length > 1) clips.push({ id: 'final-sonuncu', caption: `Sonuncu: ${this.name(last.id)} 🫡` });
+    const secondLast = table.length > 2 ? table[table.length - 2] : undefined;
+    if (secondLast) clips.push({ id: 'final-sondan-ikinci', caption: `Sondan ikinci: ${this.name(secondLast.id)} 😬` });
+    if (seconds && seconds.seconds > 0 && seconds.id !== champ?.id) clips.push({ id: 'final-cok-ikinci', caption: `Hep ikinci: ${this.name(seconds.id)} 🥈` });
+    if (champ) {
+      clips.push({ id: 'final-birinci', caption: `ŞAMPİYON: ${this.name(champ.id)} 👑` });
+      // Şampiyona ikinci kutlama: yalnızca görülmemiş klip kaldıysa (aşağıda kontrol edilir)
+      clips.push({ id: 'final-birinci', caption: `👑 ${this.name(champ.id)} 👑`, encore: true });
+    }
+    const playable = clips.filter((c) => this.app.memes.has(c.id));
+    const next = (i: number) => {
+      if (this.destroyed) return;
+      if (i >= playable.length) return this.showWrapped();
+      const c = playable[i]!;
+      if (c.encore && !this.app.memes.hasUnseen(c.id)) return next(i + 1);
+      this.playClips([c], () => next(i + 1));
+    };
+    next(0);
+  }
+
+  /** Gecenin Özeti: TV'de Wrapped slaytları, her telefonda kişisel özet. */
+  private showWrapped() {
+    this.step = 'wrapped';
+    const table = standings(this.scores, [...this.known]);
+    const players = [...this.known].map((id) => ({ id, name: this.name(id), color: PLAYER_COLORS[this.everyone.get(id)?.colorIndex ?? 0]?.hex ?? '#fff' }));
+    const summary = nightSummary(this.history, players, table);
+    // Jenerik klibi yoksa yazılı jenerik slaytı
+    if (!this.app.memes.has('jenerik-yapimcilar')) {
+      summary.slides.push({ kicker: 'Jenerik', big: '🛠️ Oyunu yaparken: Claude ve ben', sub: `🎮 Oyunu oynayanlar: ${players.map((p) => p.name).join(', ')}`, theme: 5 });
+    }
+    this.personal = summary.personal;
+    for (const r of table) this.app.view(r.id, { screen: 'final', title: 'Gecenin özetin', place: r.place, total: r.total, lines: summary.personal[r.id] });
+    this.app.sfx.fanfare();
+    this.slides = playSlides(this.screen, summary.slides, () => {
+      this.slides = null;
+      if (!this.destroyed) this.playOuttakes();
+    });
+  }
+
+  /**
+   * Kesilen sahneler: uzun gecelerde, gece boyunca hiç görülmemiş klipler kısa kısa (jenerikten önce).
+   * Boşluk: sıradaki · Escape: hepsini geç.
+   */
+  private playOuttakes() {
+    const list = this.totalRounds < OUTTAKES.minRounds ? [] : this.rng.shuffle(
+      this.app.memes.unseen().filter((c) => !c.situation.startsWith('jenerik-') && !(c.kind === 'image' && (c.seconds ?? 0) > OUTTAKES.longImage)),
+    ).slice(0, OUTTAKES.maxClips);
+    if (!list.length) return this.playCredits();
+    this.app.log(`kesilen sahneler: ${list.length} klip`);
+    this.outtakes = true;
+    this.step = 'clip';
+    this.app.viewAll({ screen: 'watch' });
+    this.setScreen('<div class="banner dim"><h1>🎬 Kesilen Sahneler</h1><p>Bu gece göremediklerimiz, kısa kısa</p></div>');
+    const token = ++this.clipToken;
+    const next = (i: number) => {
+      if (token !== this.clipToken || this.destroyed) return;
+      if (i >= list.length || !this.outtakes) {
+        this.outtakes = false;
+        this.setScreen('');
+        return this.playCredits();
+      }
+      const c = list[i]!;
+      void this.app.memes.playClip(c, { caption: `🎬 ${c.title}`, maxSeconds: OUTTAKES.maxSeconds, imageSeconds: OUTTAKES.imageSeconds }).then(() => next(i + 1));
+    };
+    window.setTimeout(() => next(0), 2500);
+  }
+
+  private personal: Record<string, string[]> = {};
+
+  /** Jenerik: yapımcılar ve oyuncular (klipleri varsa), sonra kürsü */
+  private playCredits() {
+    const players = [...this.known].map((id) => this.name(id));
+    const list: ClipReq[] = [
+      { id: 'jenerik-yapimcilar', caption: '🛠️ Oyunu yaparken: Claude ve ben' },
+      { id: 'jenerik-oyuncular', caption: `🎮 Oyunu oynayanlar: ${players.join(' · ')}` },
+      { id: 'jenerik-kapanis', caption: '🦁 Mutlu son' },
+    ].filter((c) => this.app.memes.has(c.id));
+    const next = (i: number) => {
+      if (this.destroyed) return;
+      if (i >= list.length) return this.showPodium();
+      this.playClips([list[i]!], () => next(i + 1));
+    };
+    next(0);
+  }
+
+  private showPodium() {
+    this.step = 'final';
+    const ids = [...this.known];
+    const table = standings(this.scores, ids);
+    const champs = table.filter((r) => r.place === 1).map((r) => this.name(r.id));
+    this.app.emit('final');
+    this.app.sfx.fanfare();
+    this.finalScene = new FinalScene(this.app, table.map((r) => ({ info: this.everyone.get(r.id)!, place: r.place, total: r.total })));
+    this.setScreen(`
+      <div class="final">
+        <h1>👑 ${escapeHtml(champs.join(' & '))} 👑</h1>
+        <div class="mini">${table.map((r) => `<div><span>${r.place}. ${escapeHtml(this.name(r.id))}</span><b>${r.total}</b></div>`).join('')}</div>
+        <div class="final-btns"><button class="again">🔁 Tekrar oyna</button><button class="menu">🏠 Ana menü</button></div>
+      </div>`);
+    this.screen.querySelector<HTMLButtonElement>('.again')!.onclick = () => this.app.toLobby(true);
+    this.screen.querySelector<HTMLButtonElement>('.menu')!.onclick = () => this.app.toLobby(false);
+    for (const r of table) {
+      const title = r.place === 1 ? 'ŞAMPİYON!' : r.place === table.length ? 'Sonuncu ama gönüllerin birincisi' : 'Oyun bitti!';
+      this.app.view(r.id, { screen: 'final', title, place: r.place, total: r.total, lines: this.personal[r.id] });
+    }
+  }
+
+  // ------------------------------------------------------------ hata yönetimi
+  /** Mini oyun hata fırlatırsa tur puansız geçer, gece devam eder. */
+  private fail(err: unknown) {
+    console.error('Mini oyun hatası:', err);
+    this.app.log(`HATA: ${err instanceof Error ? err.message : String(err)}`);
+    this.skipRound('Mini oyun bozuldu 😬 Tur puansız geçiliyor');
+  }
+
+  private skipRound(message: string) {
+    this.clipToken++;
+    this.app.memes.skip();
+    this.disposeGame();
+    this.app.toast(message);
+    this.lastPoints = {};
+    this.prevTotals = { ...this.scores.totals };
+    this.showScoreboard();
+    this.timer = DUR.failed;
+  }
+
+  private disposeGame() {
+    const g = this.game;
+    this.game = null;
+    if (g) {
+      try {
+        g.dispose();
+      } catch (err) {
+        console.error('dispose hatası', err);
+      }
+    }
+    this.hud.innerHTML = '';
+    this.app.sfx.engine(false);
+    this.app.memes.stopMusic();
+  }
+
+  private setScreen(html: string) {
+    this.screen.innerHTML = html;
+  }
+
+  private name(id: string) {
+    return this.everyone.get(id)?.name ?? '?';
+  }
+}
+
+function captionFor(id: string, name: string, name2 = ''): string {
+  switch (id) {
+    case 'ust-uste-sonuncu': return `${name} 3 turdur sonuncu 😭`;
+    case 'lider-devrildi': return `👑 Yeni lider: ${name}!`;
+    case 'siralamada-dusus': return `📉 ${name} sıralamada çakıldı`;
+    case 'uyanis': return `☀️ Günaydın ${name}! Sonunculuktan birinciliğe`;
+    case 'orta-sirada': return `😐 ${name} kaç turdur ortalarda mahsur`;
+    case 'ezici-galibiyet': return `💪 ${name} ezip geçti`;
+    case 'son-anda': return `😱 Kıl payı! ${name}`;
+    case 'basabas-zirve': return `🤨 Zirvede başa baş: ${name} ve ${name2}`;
+    case 'acik-ara-sonuncu': return `🐢 ${name} açık ara sonuncu`;
+    case 'puan-ucurumu': return `🏔️ ${name} uçtu gidiyor`;
+    default: return `🏆 ${name} kazandı`;
+  }
+}
+
+/** Satır yüksekliği oyuncu sayısına ve ekran yüksekliğine göre küçülür. */
+function rowsStyle(count: number) {
+  return `--rh: min(3.9rem, calc((100vh - 10rem) / ${Math.max(1, count)})); height: calc(var(--rh) * ${count})`;
+}
+
+function countUp(el: HTMLElement, from: number, to: number) {
+  const t0 = performance.now();
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / 900);
+    el.textContent = String(Math.round(from + (to - from) * k));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+}

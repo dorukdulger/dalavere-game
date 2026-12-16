@@ -1,0 +1,106 @@
+/**
+ * Puanlama (saf fonksiyonlar).
+ * - Bir turda kesin olarak geçtiğin her kişi için 1 puan. Beraberlikte iki taraf birbirinden puan almaz.
+ * - Son 3 turda puanlar iki katıdır.
+ * - Final eşitliği: tur birinciliği sayısı, sonra tur ikinciliği sayısı; hâlâ eşitse paylaşılır.
+ */
+
+export type Ranking = string[][];
+
+export function multiplierFor(roundIndex: number, totalRounds: number): number {
+  return roundIndex >= totalRounds - 3 ? 2 : 1;
+}
+
+/** Tura katılan herkes sıralamada olmalı; olmayanlar 0 alır (sonuçta hiç görünmez). */
+export function roundPoints(ranking: Ranking, multiplier = 1): Record<string, number> {
+  const out: Record<string, number> = {};
+  let below = ranking.reduce((n, g) => n + g.length, 0);
+  for (const group of ranking) {
+    below -= group.length;
+    for (const id of group) out[id] = below * multiplier;
+  }
+  return out;
+}
+
+/** Standart yarışma sıralaması: [["a"],["b","c"],["d"]] → a:1, b:2, c:2, d:4 */
+export function placesFromRanking(ranking: Ranking): Record<string, number> {
+  const out: Record<string, number> = {};
+  let place = 1;
+  for (const group of ranking) {
+    for (const id of group) out[id] = place;
+    place += group.length;
+  }
+  return out;
+}
+
+/** Mini oyundan gelen sıralamayı doğrular: bilinmeyen ve tekrar eden kimlikleri atar, eksik katılımcıları sona koyar. */
+export function normalizeRanking(ranking: Ranking, participants: string[]): Ranking {
+  const allowed = new Set(participants);
+  const seen = new Set<string>();
+  const out: Ranking = [];
+  for (const group of ranking) {
+    const g = group.filter((id) => allowed.has(id) && !seen.has(id));
+    g.forEach((id) => seen.add(id));
+    if (g.length) out.push(g);
+  }
+  const missing = participants.filter((id) => !seen.has(id));
+  if (missing.length) out.push(missing);
+  return out;
+}
+
+export interface Standing {
+  id: string;
+  total: number;
+  firsts: number;
+  seconds: number;
+  place: number;
+}
+
+export interface ScoreState {
+  totals: Record<string, number>;
+  /** Her oyuncunun turlardaki yerleri */
+  places: Record<string, number[]>;
+}
+
+export function emptyScores(): ScoreState {
+  return { totals: {}, places: {} };
+}
+
+export function applyRound(state: ScoreState, ranking: Ranking, multiplier: number): Record<string, number> {
+  const pts = roundPoints(ranking, multiplier);
+  const places = placesFromRanking(ranking);
+  for (const [id, p] of Object.entries(pts)) state.totals[id] = (state.totals[id] ?? 0) + p;
+  for (const [id, pl] of Object.entries(places)) (state.places[id] ??= []).push(pl);
+  return pts;
+}
+
+export function standings(state: ScoreState, ids: string[]): Standing[] {
+  const rows = ids.map((id) => {
+    const pl = state.places[id] ?? [];
+    return {
+      id,
+      total: state.totals[id] ?? 0,
+      firsts: pl.filter((p) => p === 1).length,
+      seconds: pl.filter((p) => p === 2).length,
+      place: 0,
+    };
+  });
+  const cmp = (a: Standing, b: Standing) => b.total - a.total || b.firsts - a.firsts || b.seconds - a.seconds;
+  rows.sort(cmp);
+  rows.forEach((r, i) => {
+    const prev = rows[i - 1];
+    r.place = prev && cmp(prev, r) === 0 ? prev.place : i + 1;
+  });
+  return rows;
+}
+
+/** Ara puan tablosu: yalnızca puana göre (eşit puan aynı sıra). */
+export function scoreboard(state: ScoreState, ids: string[]): { id: string; total: number; place: number }[] {
+  const rows = ids.map((id) => ({ id, total: state.totals[id] ?? 0, place: 0 }));
+  rows.sort((a, b) => b.total - a.total);
+  rows.forEach((r, i) => {
+    const prev = rows[i - 1];
+    r.place = prev && prev.total === r.total ? prev.place : i + 1;
+  });
+  return rows;
+}

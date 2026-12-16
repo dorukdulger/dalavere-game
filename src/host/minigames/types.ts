@@ -1,0 +1,63 @@
+import type { ControlLayout, PlayerInfo, PlayerInput } from '../../shared/protocol';
+import type { Sfx } from '../sfx';
+import type { MediaClip } from '../memes';
+import type { Stage } from '../stage';
+
+export interface GameContext {
+  /** Bu tura katılanlar (tur başında bağlı olanlar). */
+  players: PlayerInfo[];
+  seed: number;
+  stage: Stage;
+  sfx: Sfx;
+  /** Mini oyunun kendi DOM katmanı (HUD). dispose'da temizlenir. */
+  hud: HTMLElement;
+  isConnected(playerId: string): boolean;
+  /** Olay yayar. Mini oyun puan ve meme bilmez. Örn: emit("shortcut_found", id) */
+  emit(event: string, playerId?: string): void;
+  /** Telefondaki ipucu satırını günceller. */
+  setHint(playerId: string, hint: string): void;
+  /** Oyuncunun telefon kontrollerini değiştirir (ör. her soruda yeni şıklar). */
+  setControls(playerId: string, layout: ControlLayout, hint?: string): void;
+  /** Meme kütüphanesi (Meme Kartları): klipleri listele ve tam ekran oynat */
+  media: {
+    clips(): MediaClip[];
+    play(clip: MediaClip, opts?: { caption?: string; maxSeconds?: number; imageSeconds?: number }): Promise<boolean>;
+    skip(): void;
+  };
+  /** Canlı durumu tüm telefonlara yayınla (ör. Zoomies arenası). Saklanmaz; sık çağrılabilir. */
+  stream(data: unknown): void;
+  /** Oyuncunun işi bitti: telefonu seyirci/emoji ekranına geçer. */
+  markDone(playerId: string, title: string): void;
+}
+
+export interface MiniGameResult {
+  /** [["a"], ["b","c"], ["d"]] = b ve c berabere */
+  ranking: string[][];
+  /** 0-100 */
+  performance: Record<string, number>;
+  /** yalnızca yarış: 1. ve 2. arası saniye */
+  marginSeconds?: number;
+}
+
+export interface MiniGame {
+  id: string;
+  title: string;
+  /** tek cümle */
+  rule: string;
+  layout: ControlLayout;
+  /** Tanıtım ekranında gösterilecek kontrol özeti */
+  controlsLegend: string[];
+  isAvailable(ctx: Pick<GameContext, 'players'>): boolean;
+  init(ctx: GameContext): Promise<void>;
+  start(): void;
+  onInput(playerId: string, input: PlayerInput): void;
+  update(dt: number): void;
+  isFinished(): boolean;
+  getResult(): MiniGameResult;
+  /** sahne, dinleyici ve GPU kaynakları temizlenir */
+  dispose(): void;
+  /** YALNIZCA GELİŞTİRME: sahte telefonlar için otomatik pilot. Oyunda bot olarak sunulmaz. */
+  devAutopilot?(playerId: string, dt: number): PlayerInput;
+}
+
+export type MiniGameFactory = () => MiniGame;

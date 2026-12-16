@@ -1,0 +1,160 @@
+/** Meme sistemi: durum kimlikleri ve memes.txt okuma (saf, test edilebilir). */
+
+export const RESULT_SITUATIONS = [
+  'ust-uste-sonuncu',
+  'lider-devrildi',
+  'siralamada-dusus',
+  /** Bir önceki turun tek sonuncusu bu turu kazandı */
+  'uyanis',
+  'ezici-galibiyet',
+  'son-anda',
+  /** Genel sıralamada 1. ile 2. puan olarak başa baş (Aralık 17) */
+  'basabas-zirve',
+  'acik-ara-sonuncu',
+  'puan-ucurumu',
+  /** Biri 4 tur üst üste genel sıralamanın ortasında (kişi başı gecede 1 kez) */
+  'orta-sirada',
+  'normal-galibiyet',
+] as const;
+
+/**
+ * Oyun sürerken köşede çalan anlık klipler.
+ * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
+ * kendi-izine / son-iki / daralma: Zoomies · fuze: Pahalı Araba kartopu isabeti ·
+ * cevapsiz / son-saniye: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Kartlar
+ */
+export const INSTANT_SITUATIONS = [
+  'kestirme', 'purna', 'birini-dusurme', 'yanlis-top', 'bocek-isirdi', 'kacin',
+  'kendi-izine', 'son-iki', 'daralma', 'fuze', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
+] as const;
+/** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce */
+export const EVENT_SITUATIONS = [
+  'tanitim-genel', 'son-3-tur', 'son-tur', 'final-sonuncu', 'final-sondan-ikinci', 'final-cok-ikinci', 'final-birinci',
+  'jenerik-yapimcilar', 'jenerik-oyuncular', 'jenerik-kapanis',
+] as const;
+
+/** Oyunda AÇIK mini oyunlar (registry.ts ile aynı olmalı; test denetler) */
+export const ACTIVE_GAME_IDS = [
+  'expensive-car', 'reverse-escalator', 'bug-invasion', 'zoomies', 'color-memory', 'quick-math',
+  'emoji-film', 'trivia', 'rare-answer', 'year-wrapped', 'cards-against',
+] as const;
+/** Dokümanda adı geçen ama henüz yazılmamış oyunlar (tanıtım klibi beklenebilir) */
+export const PLANNED_GAME_IDS = ['helicopter', 'ice-cream', 'dance', 'finish-the-line'] as const;
+export const KNOWN_GAME_IDS = [...ACTIVE_GAME_IDS, ...PLANNED_GAME_IDS] as const;
+
+export const MUSIC_PREFIX = 'muzik-';
+
+export const ALL_SITUATIONS: string[] = [
+  ...RESULT_SITUATIONS,
+  ...INSTANT_SITUATIONS,
+  ...EVENT_SITUATIONS,
+  ...KNOWN_GAME_IDS.map((g) => `tanitim-${g}`),
+  ...ACTIVE_GAME_IDS.map((g) => `${MUSIC_PREFIX}${g}`),
+];
+
+/** Bu durumdaki klip oyunda gerçekten çalar mı? (yazılmamış oyunların tanıtımı çalmaz) */
+export function isPlayedSituation(s: string): boolean {
+  if ((RESULT_SITUATIONS as readonly string[]).includes(s)) return true;
+  if ((INSTANT_SITUATIONS as readonly string[]).includes(s)) return true;
+  if ((EVENT_SITUATIONS as readonly string[]).includes(s)) return true;
+  const game = s.startsWith('tanitim-') ? s.slice(8) : s.startsWith(MUSIC_PREFIX) ? s.slice(MUSIC_PREFIX.length) : null;
+  return game !== null && (ACTIVE_GAME_IDS as readonly string[]).includes(game);
+}
+
+/** Aralık boşsa alınan süre */
+export const DEFAULT_CLIP_SECONDS = 30;
+/** Kullanıcı kararı (Aralık 17): Kuytul klibi için 30 → 35 */
+export const MAX_CLIP_SECONDS = 35;
+/** Oyun sırasında döngüde çalan müzik */
+export const MAX_MUSIC_SECONDS = 180;
+/** Kullanıcı kararları: 3 sn anlaşılmıyordu → 8 (Aralık 16); lo siento yarıda kesiliyordu → 12 (Aralık 16) */
+export const MAX_INSTANT_SECONDS = 12;
+/** Kullanıcı kararı: tanıtım klipleri en fazla 15 sn (memes.txt) */
+export const MAX_INTRO_SECONDS = 15;
+/** Görseller (okunması gereken fotolar) bu kadar ekranda kalır */
+export const IMAGE_SECONDS = 10;
+/** memes.txt'de görsele aralık yazılırsa (uzun yazı) en fazla bu kadar */
+export const MAX_IMAGE_SECONDS = 120;
+
+export interface MemeLine {
+  line: number;
+  situation: string;
+  name: string;
+  link: string | null;
+  start: number;
+  end: number;
+  /** Meme Kartları'nda görünen ad */
+  title: string;
+  /** Yazılan aralığın kırpılmamış uzunluğu (sn); aralık boşsa null. Görsellerde ekranda kalma süresi. */
+  span: number | null;
+  raw: string;
+}
+
+export interface ParseResult {
+  entries: MemeLine[];
+  errors: { line: number; message: string }[];
+}
+
+/** "1:05" → 65, "12" → 12, "0:03.5" → 3.5 */
+export function parseTime(t: string): number | null {
+  const s = t.trim();
+  if (!/^\d+(:\d{1,2})*(\.\d+)?$/.test(s)) return null;
+  return s.split(':').reduce((acc, part) => acc * 60 + Number(part), 0);
+}
+
+/** "0:03-0:15" → [3, 15]. Boşsa ilk 30 sn (müzikte tamamı). Üst sınırı aşan aralık kırpılır. */
+export function parseRange(raw: string, cap = MAX_CLIP_SECONDS, empty = DEFAULT_CLIP_SECONDS): { start: number; end: number } | null {
+  const s = raw.trim();
+  if (!s) return { start: 0, end: empty };
+  const m = s.split('-');
+  if (m.length !== 2) return null;
+  const start = parseTime(m[0]!);
+  const end = parseTime(m[1]!);
+  if (start === null || end === null || end <= start) return null;
+  return { start, end: Math.min(end, start + cap) };
+}
+
+/** "ali-riza-bey-top-sov" → "Ali riza bey top sov" (başlık yazılmamışsa) */
+export function humanize(name: string): string {
+  const t = name.replace(/\.[a-z0-9]+$/i, '').replace(/-/g, ' ');
+  return t.charAt(0).toLocaleUpperCase('tr') + t.slice(1);
+}
+
+const SAFE = /^[a-z0-9][a-z0-9-]*$/;
+
+export function parseMemesTxt(text: string): ParseResult {
+  const entries: MemeLine[] = [];
+  const errors: ParseResult['errors'] = [];
+  text.split(/\r?\n/).forEach((rawLine, i) => {
+    const line = i + 1;
+    const raw = rawLine.trim();
+    if (!raw || raw.startsWith('#')) return;
+    const parts = raw.split('|').map((p) => p.trim());
+    if (parts.length < 3) {
+      errors.push({ line, message: 'Biçim: durum | ad | link | başlangıç-bitiş | başlık' });
+      return;
+    }
+    const [situation = '', name = '', link = '', range = '', title = ''] = parts;
+    if (!SAFE.test(situation)) return void errors.push({ line, message: `Geçersiz durum: "${situation}"` });
+    if (!SAFE.test(name)) return void errors.push({ line, message: `Geçersiz ad (küçük harf, rakam, tire): "${name}"` });
+    const music = situation.startsWith(MUSIC_PREFIX);
+    const r = music ? parseRange(range, MAX_MUSIC_SECONDS, MAX_MUSIC_SECONDS) : parseRange(range);
+    if (!r) return void errors.push({ line, message: `Geçersiz aralık: "${range}" (örnek 0:03-0:15)` });
+    const isLink = /^https?:\/\//i.test(link);
+    if (!isLink && link !== 'LINK_YOK') return void errors.push({ line, message: `Geçersiz link: "${link}"` });
+    const full = range ? parseRange(range, Infinity) : null;
+    const span = full ? full.end - full.start : null;
+    entries.push({ line, situation, name, link: isLink ? link : null, start: r.start, end: r.end, title: title || humanize(name), span, raw });
+  });
+  return { entries, errors };
+}
+
+/** Görselin ekranda kalma süresi: aralık yazıldıysa o (en fazla 120 sn), yoksa 10 sn */
+export function imageSeconds(span: number | null | undefined): number {
+  return span ? Math.min(span, MAX_IMAGE_SECONDS) : IMAGE_SECONDS;
+}
+
+/** İşlenmiş klibin değişip değişmediğini anlamak için satır imzası (başlık değişince yeniden kesilmez) */
+export function lineSignature(e: MemeLine): string {
+  return `${e.link}|${e.start}|${e.end}`;
+}

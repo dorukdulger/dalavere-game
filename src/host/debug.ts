@@ -1,0 +1,88 @@
+import { ALL_SITUATIONS, INSTANT_SITUATIONS } from '../shared/memes';
+import type { HostApp } from './app';
+import { MINI_GAMES } from './minigames/registry';
+
+/** /?debug=1 : FPS, sahte telefon, mini oyunu doğrudan açma, meme durumu tetikleme, olay kaydı. YALNIZCA GELİŞTİRME. */
+export class DebugPanel {
+  private el = document.createElement('div');
+  private fps: HTMLElement;
+  private logEl: HTMLElement;
+  private info: HTMLElement;
+  private memeInfo: HTMLElement;
+  private sel: HTMLSelectElement;
+
+  constructor(private app: HostApp) {
+    this.el.className = 'debug';
+    const games = MINI_GAMES.map((g) => `<button data-a="g1" data-g="${g.id}" title="${g.title} · 1 tur">${g.icon}</button>`).join('');
+    this.el.innerHTML = `
+      <div class="dhead"><b>🛠 Test</b> · <span class="fps"></span> · <span class="info"></span><button data-a="min" class="min">–</button></div>
+      <div class="dbody">
+        <div><button data-a="add1">+1 sahte</button><button data-a="add3">+3</button><button data-a="add11">doldur</button><button data-a="rm">sahteleri sil</button></div>
+        <div>1 tur: ${games}<button data-a="mix">🎲 karışık 6</button></div>
+        <div><button data-a="lobby">⏹ lobi</button><button data-a="crash">💥 hata fırlat</button></div>
+        <div class="memes"><select></select><button data-a="full">▶ tam</button><button data-a="inst">▶ anlık</button><button data-a="reload">↻</button><div class="mi"></div></div>
+        <div class="log"></div>
+      </div>`;
+    document.body.append(this.el);
+    this.fps = this.el.querySelector('.fps')!;
+    this.logEl = this.el.querySelector('.log')!;
+    this.info = this.el.querySelector('.info')!;
+    this.memeInfo = this.el.querySelector('.mi')!;
+    this.sel = this.el.querySelector('select')!;
+    this.sel.innerHTML = ALL_SITUATIONS.map((s) => `<option>${s}</option>`).join('');
+    this.el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const a = t.dataset.a;
+      app.sfx.unlock();
+      switch (a) {
+        case 'add1': return app.net.send({ type: 'dev_add_fakes', count: 1 });
+        case 'add3': return app.net.send({ type: 'dev_add_fakes', count: 3 });
+        case 'add11': return app.net.send({ type: 'dev_add_fakes', count: 12 });
+        case 'rm': return app.net.send({ type: 'dev_remove_fakes' });
+        case 'g1': return this.start(1, [t.dataset.g!]);
+        case 'g3': return this.start(3, [t.dataset.g!]);
+        case 'mix': return this.start(6, MINI_GAMES.map((g) => g.id));
+        case 'lobby': return app.inGame && app.toLobby(true);
+        case 'crash': return app.devCrash();
+        case 'full': return void this.playFull();
+        case 'inst': return void this.playInstant();
+        case 'reload': return void app.memes.refresh().then(() => this.refresh());
+        case 'min': return void this.el.classList.toggle('mini');
+      }
+    });
+    setInterval(() => (this.fps.textContent = `${app.stage.fps} FPS`), 500);
+  }
+
+  private async playFull() {
+    const s = this.sel.value;
+    const ok = await this.app.memes.playFull(s, { caption: `test: ${s}`, maxSeconds: s.startsWith('tanitim-') ? 6 : 30 });
+    this.log(ok ? `oynadı: ${s}` : `klip yok: ${s} (oyun bozulmadı ✔)`);
+  }
+
+  private playInstant() {
+    const s = this.sel.value;
+    const ok = this.app.memes.instant(s, `test: ${s}`);
+    this.log(ok ? `anlık: ${s}` : `anlık oynamadı: ${s} (klip yok ya da 10 sn dolmadı)${(INSTANT_SITUATIONS as readonly string[]).includes(s) ? '' : ' · bu bir anlık durum değil'}`);
+  }
+
+  private start(rounds: number, ids: string[]) {
+    if (this.app.inGame) return;
+    const need = 3 - this.app.players().filter((p) => p.connected).length;
+    if (need > 0) {
+      this.app.net.send({ type: 'dev_add_fakes', count: need });
+      setTimeout(() => this.app.startGame(rounds, ids), 400);
+    } else this.app.startGame(rounds, ids);
+  }
+
+  refresh() {
+    const ps = this.app.players();
+    this.info.textContent = `${ps.filter((p) => p.connected).length}/${ps.length} bağlı`;
+    const m = this.app.memes.summary();
+    this.memeInfo.textContent = `${m.situations} durumda ${m.clips} klip (${m.test} deneme)`;
+  }
+
+  log(msg: string) {
+    const t = new Date().toLocaleTimeString('tr-TR');
+    this.logEl.textContent = `${t} ${msg}\n${this.logEl.textContent ?? ''}`.slice(0, 4000);
+  }
+}

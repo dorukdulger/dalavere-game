@@ -1,0 +1,369 @@
+# Yılbaşı Parti Oyunu: Tasarım Dokümanı
+
+Bu dosya projenin tek doğru kaynağıdır. Kod ile doküman çelişirse doküman geçerlidir. Kural değişikliği önce buraya yazılır.
+
+Hedef tarih: 31 Aralık 2026. 28 Aralık'tan sonra yeni özellik eklenmez.
+
+---
+
+## 1. Özet
+
+Evde, tek büyük ekran (TV veya laptop) etrafında oynanan 3D parti oyunu. Herkes kendi telefonunu kumanda olarak kullanır. Kısa mini oyunlar oynanır, sonuca göre duruma uygun bir meme klibi patlar, puan tablosu görünür, sıradakine geçilir.
+
+**Değişmez kurallar**
+
+- 3-12 oyuncu. **Bot yok.** 3 kişiden az iken oyun başlamaz.
+- Asıl olay büyük ekranda. Telefonda yalnızca kontroller ve kısa bilgi bulunur.
+- Uygulama kurulmaz. Telefon QR okutur, tarayıcıdan girer.
+- Oturum en fazla 1-2 saat.
+- Her mini oyun tek cümleyle anlatılabilir ve en fazla 2 tür kontrol kullanır.
+- Hiçbir meme klibi 35 saniyeyi geçmez (oyun içi müzik hariç).
+- Oyun gecesi internet gerekmez. Yerel ağ yeterlidir.
+
+## 2. Oyun akışı
+
+```
+Lobi → [Tanıtım → Mini oyun → Sonuç → Meme → Puan tablosu] × N tur → Final
+```
+
+| Aşama | Süre | Büyük ekran | Telefon |
+|---|---|---|---|
+| Lobi | serbest | QR, katılanlar, ayarlar | İsim, renk, meme yükleme, "Hazırım" |
+| Tanıtım | 8 sn | Oyun adı, tek cümle kural, kontrol görseli | Kontrolün kendisi (denenebilir) |
+| Mini oyun | 60-90 sn | Oyun | Kontrol |
+| Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
+| Meme | en fazla 30 sn | Tam ekran klip | Kilitli: "Ekrana bak" |
+| Puan tablosu | 6 sn | Animasyonlu sıralama | Toplam puanın |
+
+**Uzunluk seçenekleri:** 10 tur (~30 dk), 20 tur (~60 dk), 30 tur (~90 dk). Varsayılan 10.
+
+**Mini oyun sırası:** Açık oyunlar karıştırılıp sırayla oynanır, torba bitince yeniden karıştırılır. Torba sınırında aynı oyun art arda gelmez.
+
+**Ev sahibi kontrolleri (ekrandaki bilgisayar):** Başlat, Duraklat (`P`), klibi geç (`Boşluk`), turu iptal et ve puansız geç (`Esc`, onay ister).
+
+### Puanlama
+
+- Bir turda **kesin olarak geçtiğin her kişi için 1 puan** alırsın. Beraberlikte iki taraf da birbirinden puan almaz.
+- Örnek, 5 kişi, beraberlik yok: 4, 3, 2, 1, 0.
+- **Son 3 turda puanlar iki katıdır.** Ekranda açıkça duyurulur.
+- Final eşitliği: önce tur birinciliği sayısı, sonra tur ikinciliği sayısı. Hâlâ eşitse birincilik paylaşılır.
+
+## 3. Mini oyunlar
+
+Her mini oyun sonunda şunları döndürür: sıralama (beraberlik olabilir), her oyuncu için 0-100 arası **performans** ve yaşanan **olaylar**. Meme sistemi yalnızca bunlara bakar.
+
+Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzun süre boş beklemez: elenenler telefondan ekrana zararsız tepki (emoji) atabilir.
+
+### 3.1 Pahalı Araba (`expensive-car`)
+- **Kural:** Bitişe ilk ulaşan kazanır.
+- **Kontrol:** Sol/sağ direksiyon ve güç düğmesi. Gaz otomatiktir.
+- **Parkur:** Her oyunda rastgele tohumla, hazır parçalardan kurulur. Hedef süre 60 sn, sınır 90 sn.
+- **Kutular:** Purna (kısa hızlanma), kartopu (öndekini yavaşlatır), buz (arkaya bırakılır). Gerideki oyuncuya Purna çıkma ihtimali yüksektir.
+- **Gizli kestirme:** Her parkurda 1 tane, yeri değişir. İlk bulan `shortcut_found` olayını tetikler.
+- **Kamera:** Tek kamera herkesi göstermeye çalışır. Çok geride kalan, grubun arkasına ışınlanır, elenmez.
+- **Performans:** Alınan yol yüzdesi. Bitirenler için 100. Bitirenler arasındaki fark ayrıca saniye olarak kaydedilir.
+
+### 3.2 Ters Merdiven (`reverse-escalator`)
+- **Kural:** Aşağı akan merdivende en uzun kalan kazanır.
+- **Kontrol (Aralık 16):** telefonda üç düğme yan yana: **SOL · ZIPLA · SAĞ**. SOL-SAĞ'a sırayla basınca koşarsın, aynı ayağa iki kez basmak tökezletir. Ortadaki ZIPLA ayrı bir düğmedir (eskiden iki ayağa birden basmaktı; hızlı SOL-SAĞ yanlışlıkla zıplatıyordu).
+- **Akış:** Merdiven giderek hızlanır. Yukarıdan valiz gelir: ZIPLA ile 1 sn havada kalırsın.
+- **Görünürlük:** Oyuncu merdivenin tepesine çıkamaz, valiz yukarıdan görünerek gelir. Yaklaşınca karakterin üstünde ⚠️, telefonda "ZIPLA" çıkar.
+- **Performans:** Hayatta kalınan sürenin yüzdesi. Süre dolunca kalanlar yüksekliğe göre sıralanır.
+
+### 3.3 Helikopter (`helicopter`)
+- **Kural:** Bir kişi helikopterden ateş eder, diğerleri saklanır.
+- **Kontrol:** Koşanlar: yön çubuğu ve atlama. Helikopter: nişan çubuğu ve ateş.
+- **Seçim:** Helikoptere o gece en az binmiş kişi geçer, eşitlikte rastgele.
+- **Akış:** Siperler kırılır. Herkesin 2 canı vardır. Ateşten önce yerde 0,7 sn uyarı gölgesi görünür.
+- **Sıralama:** Hayatta kalanlar üstte (kalan cana göre, beraberlik olabilir), hemen altında helikopter, altında vurulanlar (geç vurulan önde). Herkesi vuran helikopter birinci olur.
+
+### 3.4 Ondan Koyma Cano (`ice-cream`)
+- **Kural:** Siparişteki topları külahına yakala, yanlış olandan kaç.
+- **Kontrol:** Sol/sağ kaydırma.
+- **Akış:** Ekranın üstünde ortak sipariş var, 10 saniyede bir değişir. Doğru +1, yanlış -1 (0'ın altına inmez). Külahlar birbirini engellemez. Her top oyuncu başına ayrı değerlendirilir.
+- **Performans:** Puanın, turun en yüksek puanına oranı.
+
+### 3.5 10 Numara Dans (`dance`)
+- **Kural:** Ritme göre doğru düğmeye bas, en çok tutturan kazanır.
+- **Kontrol:** 4 büyük renkli düğme.
+- **Akış:** Notalar büyük ekranda akar. 45 sn. Üst üste 6 kaçıran pistten düşer, 5 sn sonra döner.
+- **Tolerans:** ±150 ms. TV gecikmesi için ayarlarda kalibrasyon kaydırıcısı bulunur.
+- **Performans:** Tutturma yüzdesi.
+
+### 3.6 Böcek İstilası (`bug-invasion`)
+- **Kural:** Böceklere değmeden en uzun dayanan kazanır.
+- **Kontrol:** Yön çubuğu ve itme düğmesi (3 sn bekleme).
+- **Akış:** Alan küçülür, böcekler çoğalır. 3 can. İtme beklemesizdir, diğer oyuncuyu kaydırır, can almaz. Böceğe çarpan kendi etrafında döner (kısa sersemleme) ve başında "-1 ❤️" çıkar.
+- **Performans:** Hayatta kalınan sürenin yüzdesi.
+
+### 3.7 Repliği Tamamla (`finish-the-line`)
+- **Kural:** Klip durunca doğru devamını seç, hızlı olan fazla puan alır.
+- **Kontrol:** 4 şık.
+- **Akış:** 3 soru. Cevaptan sonra klibin devamı oynar (toplam en fazla 15 sn).
+- **Veri:** `content/lines.json`. Kayıt başına klip, durma anı ve doğru replik yeterlidir. Yanlış şıklar diğer kayıtların doğru repliklerinden otomatik seçilir. En az 8 kayıt yoksa oyun listede pasif görünür.
+- **Not:** Bu tur uzun video içerdiği için sonunda ayrıca sonuç klibi oynamaz.
+
+### 3.8 Kısa ve sosyal oyunlar (Aralık 16-17)
+
+Sabit, DOM tabanlı büyük ekran: kamera yok, herkes hep ekranda. Her biri 60-120 sn.
+
+| Kimlik | Ad | Kural | Kontrol |
+|---|---|---|---|
+| `cards-against` | İnsanlığa Karşı Kartlar | Gerçek Cards Against Humanity: TV'de boşluklu siyah kart, herkesin telefonunda **5 beyaz cevap kartı**. Oynanan kart atılır, yerine desteden yenisi gelir; oynanan kart **o gece bir daha gelmez** (oyun ikinci kez seçilse de). Cevaplar TV'de tek tek açılır, hakem telefonundan en komiğini seçer: +1. Hakem her turda değişir. Deste: 52 siyah, **200 beyaz** kart (CAH'ten Türkçeye uyarlanmış ve yerelleştirilmiş, `content/cah.json`). **Tur sayısı desteden hesaplanır:** başta 5·n kart dağıtılır, her turda n−1 kart harcanır → 5·n + (n−1)·tur ≤ kalan kart; hedef herkesin bir kez hakem olması (en az 8, en fazla 12 tur). 12 kişi: 60 + 11·12 = 192 kart, 12 tur | Kart seçme |
+| `year-wrapped` | Kimin 2026'sı? | Herkes yılını 2 kısa cevapla anlatır; Wrapped tarzı kartlar gelir, kartın kime ait olduğunu bil. Bilen +2, kartın sahibi yanılttığı her kişi için +1 (en fazla 3) | Yazı, sonra oyuncu isimleri |
+| `rare-answer` | Nadir Cevap | **7 soru**. "Bir meyve": yalnız sen seçtiysen +3, iki kişi +1, kalabalık 0. Cevap **listeden seçilir** (her soruda 50-250 cevaplık liste, eş anlamlılarla: "CR7" = "Ronaldo" = "Cristiano Ronaldo"), böylece aynı şeyi farklı yazanlar aynı sayılır. Listede olmayan cevap da gönderilebilir; TV'de kesik çerçeveyle "listede yok" diye işaretlenir, ev sahibi geçersizse tıklayıp iptal eder | Yazı + öneri listesi |
+| `color-memory` | Renk Hafızası | Hedef renk 3 sn **telefonda** (tüm ekran) ve TV'de gösterilir; telefonda ton/doygunluk/**açıklık** (0 siyah, ortası saf renk, 1 beyaz) ile yeniden yap (**7 renk**). Hedefler açık ve canlı (açıklık %50-80, doygunluk %60-100); kaydırıcılar da canlı bir renkle başlar. Sonuçta telefonda hedef ve senin rengin yan yana | 3 kaydırıcı + gönder |
+| `quick-math` | Hızlı Hesap | 8 işlem, giderek zorlaşır (çarpma, 3 basamak, yüzde, kare, işlem önceliği). Sonuç yazılır | Sayı yazma |
+| `emoji-film` | Emoji Film | Emojilerden tek bir filmi/diziyi ya da **serinin genelini** bul ("Recep İvedik", "Harry Potter"; serinin her filmi doğru). **Türkçe ya da İngilizce ad** kabul, baştaki "The" yazılmasa da olur. Öneriler `content/films.json` (diğer adlarla, kelime sırası önemsiz), **8 soru** | Yazı + öneri listesi |
+| `trivia` | Bilgi Yarışması | Zor genel kültür (**8 soru**); film cevaplarında İngilizce ad da doğru; cevap yazılır, türüne göre (kişi/ülke/şehir/element…) öneri listesi çıkar (`content/trivia.json`, `content/answer-bank.json`) | Yazı + öneri listesi |
+
+**Yazılı cevap değerlendirme:** büyük/küçük harf, Türkçe harf, noktalama yok sayılır; Roma rakamı = sayı ("Rocky IV" = "Rocky 4"); kısaltma noktaları birleşir ("G.O.R.A." = "gora"); uzun cevapta tek harf yazım hatası kabul ama sayı farklıysa asla; numaralı devam filminde alt başlık yazılmasa da olur. Doğru cevap 500-1000 puan (hızlı olan fazla).
+
+### 3.9 Aksiyon oyunlarına eklenenler (Aralık 17)
+
+- Telefonda canlı durum: arabada sıran ve eşyan, merdivende yükseklik ve sıran, böcekte canın ve ayakta kalan sayısı.
+- Parçacık ve kamera sarsıntısı (çarpma, düşme, eşya).
+- **Ters Merdiven (50 sn):** olaylar: ⚡ elektrik kesildi (merdiven 3 sn durur), 🔥 indirim çılgınlığı (hızlanır), 🧳 valiz yağmuru (tüm şeritlere aynı anda valiz). 🛍️ poşet yakalayan 2,5 sn sprint atar.
+- **Böcek İstilası (50 sn):** 🧯 böcek ilacı çıkar, alan etrafını temizler; 🕷️ sürü bir yandan sıra halinde akar. İtme gücü artırıldı (Aralık 17).
+- **Pahalı Araba (~50 sn):** yolda parlayan hız şeritleri; liderlik değişince duyuru.
+
+### 3.10 Zoomies (`zoomies`) — Aralık 16
+
+gamebuddies.io'daki Zoomies'ten esinlenen ışık motoru (Tron / snake) oyunu. **Herkes kendi telefonundan oynar.**
+
+- **Kural:** Motor hep ileri gider ve arkasında kalıcı ışık duvarı bırakır. Duvara, arena kenarına ya da herhangi bir ize (kendininki dahil) çarpan elenir. Son kalan turu alır. **5 tur**.
+- **Kontrol:** telefonda alt kısımda büyük **◀ SOL · 💨 DASH · SAĞ ▶**. SOL/SAĞ 90° döndürür (gidiş yönüne göre). Hızlı çift dokunuş U dönüşü yapar (dönüşler arasında en az ~1 birim yol bekletilir, kendine çarpmaz). Dash 1 sn ×1,85 hız; her tur 1 hak.
+- **Telefon ekranı:** tam ekran **3B, motorun arkasından takip kamerası** (gamebuddies havası). Gidiş yönü hep ileri; altta görüntünün üstünde yuvarlak ◀ SOL · 💨 DASH · ▶ SAĞ düğmeleri (dokunma alanı tüm sütun). Üstte tur, kalan oyuncu, dash/kalkan. Mini harita **yok**: genel durum için TV'ye bakılır. Dokununca motor ve kamera hemen döner (gecikme hissedilmez), TV onaylayınca yumuşakça eşitlenir. Dash'te ekranda "ZIP!" ve görüş açısı genişler. Elenince kamera yükselip arenayı yukarıdan gösterir.
+- **Görünüm (TV ve telefon aynı dünya, Aralık 16):** çizgi film + Tron: mor zemin üstünde kalın turuncu ızgara (her tur başka zemin rengi), turkuaz arena duvarı, oyuncu renginde pastel ışık duvarları, yuvarlak "motor" karakterleri, elmas parçacıklar. Telefonda gün batımı göğü ve şehir silüeti.
+- **TV:** hafif köşeden (20°), yukarıdan bakan 3B arena; kamera sabit, herkes hep ekranda. Arena, soldaki skor listesinin sağındaki boş alanı dolduracak kadar yakın (Aralık 16: tam köşe görünümü ekranın yarısını boş bırakıyordu). Arena daraldıkça kamera yaklaşır.
+- **Telefon akıcılığı:** paketler arası motorlar hız × süre ile tahmin edilir. Yeni paket gelince eski ve yeni tahmin AYNI ana göre karşılaştırılır, fark kısa sürede sönen bir ofset olur (Aralık 16: bu fark yanlış anda hesaplanınca motor saniyede 12 kez bir kare durup yetişiyordu). TV her pakete saatini koyar; Wi-Fi paketleri toplu teslim etse de tahmin doğru yerde kalır. Konumlar 2 basamakla gider. Akıcılık ölçümü: telefonu `/play?azdebug=1` ile açınca kare kare konum `window.__azTrace`'e yazılır.
+- **Daralma:** 20. sn'den sonra kenarlar kırmızıya döner ve içeri kayar (en küçük 24×24). Dışarıda kalan elenir. Tur en fazla 75 sn.
+- **Puan:** turda senden önce elenen her oyuncu için 1, tek kalan +1 bonus. Aynı anda elenenler eşit. Toplam puana göre sıralama.
+- **Turlar arası güç seçimi (12 sn):** herkese 3 rastgele güç sunulur, biri seçilir ve oyun sonuna kadar kalır: ⚡ Turbo (+%12 hız, 3 kez), 💨 Ekstra Dash (her tur +1 hak, 3 kez), 🛡️ Kalkan (her tur 1 çarpmadan kurtulur: 1,1 sn hayalet, duvardan seker), ✂️ Kısa İz (izin 80/50/32 birimden sonra arkadan silinir), 👻 Hayalet Dash (dash atarken izlerden geçer).
+- **Ölünce:** izi 1,2 sn içinde söner ve engel olmaktan çıkar. Birinin izine çarpınca `birini-dusurme` anlık klibi (oyun başına bir kez).
+- **Ağ:** simülasyon TV'de; TV saniyede 12 kez arena durumunu (`stream` mesajı: başlar, yönler, iz köşeleri) sunucu üzerinden bütün telefonlara yollar. Sunucu saklamaz; yavaş telefonda kuyruk birikirse kareyi atlar. Telefon aradaki kareleri hız ve yönle tahmin eder.
+
+### 3.11 Gecenin Özeti (Wrapped)
+
+Final kliplerinden sonra, kürsüden önce: Spotify Wrapped tarzı tam ekran slaytlar (en çok oynanan oyun, tur birinciliği kralı, hep ikinci, gecenin yükselişi, sonunculuk abonesi, oyun ustaları, ilk 5). Aynı anda her telefonda kişisel özet (sıran, birinciliklerin, en iyi ve en zor oyunun). Boşluk: sonraki slayt.
+
+## 4. Meme sistemi
+
+Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
+
+| Tür | Ne zaman | Süre |
+|---|---|---|
+| **Tanıtım** | Gecenin açılışında (`tanitim-genel`) ve her mini oyun o gece ilk kez açılırken (oyunun görülmemiş tanıtım klibi kaldıkça sonraki gelişlerinde de) | en fazla 15 sn |
+| **Anlık** | Oyun sürerken bir olayda, köşede küçük görüntü ve ses (kutu videonun kendi oranında, kırpılmaz) | en fazla 12 sn (Aralık 16: lo siento yarıda kesiliyordu) |
+| **Sonuç** | Sonuç ekranından sonra, tam ekran (ekrana sığdırılır: dikey video dikey görünür) | en fazla 35 sn |
+
+**Dikkat kuralları**
+
+- Tur başına **en fazla 1 sonuç klibi**.
+- Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 10 sn. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
+- Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 90 sn sonra tekrar çalar. Oyunlar her anlık olayı oyun başına 1 kez yayar (Kartlar'da `kart-kazandi` 2 kez).
+- Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
+- **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir; hepsi görüldüyse klibi olan ilk durum.
+- Hepsi görüldükten sonra: aynı klip, o durumun havuzu bitmeden tekrar oynamaz.
+- **Kesilen sahneler:** 10 ve üstü turluk gecelerde Wrapped'tan sonra, jenerikten önce hâlâ görülmemiş klipler kısa kısa gösterilir (en fazla 15 klip, her biri en fazla 8 sn; uzun yazı görselleri hariç). Boşluk: sıradaki, Escape: hepsini geç. Ayar: `flow.ts` `OUTTAKES`.
+- Kaba hesap: 10 turluk gecede 35-40 klip anı var, kütüphanede ~64 ayrı klip. Görülmemiş önce + oyun içi anlar + kesilen sahneler ile neredeyse hepsi görünür; 20 turda hepsi.
+- Durumun klibi yoksa listedeki bir sonraki uygun duruma geçilir. Hiçbiri yoksa meme aşaması atlanır. **Eksik klip asla hata vermez.**
+
+### 4.1 Sonuç durumları (öncelik sırasıyla)
+
+Birden fazla durum tutarsa en üstteki seçilir.
+
+| # | Kimlik | Koşul |
+|---|---|---|
+| 1 | `ust-uste-sonuncu` | Aynı kişi art arda 3 tur tek başına sonuncu (tetiklenince sayaç sıfırlanır) |
+| 2 | `lider-devrildi` | Genel liderlik el değiştirdi. 4. turdan itibaren |
+| 3 | `siralamada-dusus` | Biri genel sıralamada tek turda 3+ basamak düştü (5 veya daha az oyuncuda 2+). 4. turdan itibaren |
+| 4 | `ezici-galibiyet` | 1. ile 2. arasındaki performans farkı 25+, yarışta 5+ sn |
+| 5 | `son-anda` | 1. ile 2. arasındaki fark 3 veya daha az, yarışta 0,5 sn veya daha az |
+| 3b | `uyanis` | Bir önceki turun tek sonuncusu bu turu tek başına kazandı ("günaydın"). En az 3 kişi |
+| 6 | `acik-ara-sonuncu` | Sondan ikinci ile sonuncu arasındaki performans farkı 25+ |
+| 6b | `basabas-zirve` | Genel sıralamada 1. ile 2. arası 2 puan ya da daha az (ya da liderin %5'i). 3. turdan itibaren |
+| 7 | `puan-ucurumu` | Genel 1. ile sonuncu arasındaki fark, o ana dek alınabilecek en yüksek puanın %60'ı veya üstü. 5. turdan itibaren, oyun başına 1 kez |
+| 7b | `orta-sirada` | Biri 4 tur üst üste genel sıralamanın ortasında (ne 1. ne sonuncu). En az 4 kişi, kişi başı gecede 1 kez (klibi çalınca) |
+| 8 | `normal-galibiyet` | Diğerleri tutmazsa. Kazananın kişisel klibi varsa o oynar |
+
+Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
+
+### 4.2 Özel anlar
+
+| Kimlik | Ne zaman |
+|---|---|
+| `tanitim-genel` | Gecenin açılışı, ilk turdan önce |
+| `tanitim-<oyun>` | İlgili mini oyun ilk kez açılırken |
+| `kestirme` | Pahalı Araba'da gizli kestirme bulununca (anlık) |
+| `purna` | Geridekine Purna çıkınca (anlık) |
+| `birini-dusurme` | Bir oyuncu başka birini elettirince (anlık) |
+| `yanlis-top` | Ondan Koyma Cano'da üst üste 3 yanlış (anlık) |
+| `bocek-isirdi` | Böcek İstilası'nda son can gidince (anlık) |
+| `kacin` | Böcek İstilası'nda sürü gelince, Ters Merdiven'de elektrik kesilince (anlık) |
+| `kendi-izine` | Zoomies'te biri kendi izine çarpınca (anlık) |
+| `son-iki` | Zoomies'te 3+ kişilik turda son iki motor kalınca (anlık) |
+| `daralma` | Zoomies'te arena daralmaya başlayınca (anlık) |
+| `fuze` | Pahalı Araba'da güdümlü kartopu birini vurunca (anlık) |
+| `cevapsiz` | Hızlı Hesap / Emoji Film / Bilgi Yarışması / Nadir Cevap'ta süre doldu, bağlı bir oyuncu hiç cevap vermedi (anlık) |
+| `son-saniye` | Yazılı bilgi oyunlarında son 1,5 sn'de doğru cevap (anlık) |
+| `mukemmel` | Renk Hafızası'nda 9+/10 renk (anlık) |
+| `berbat` | Renk Hafızası'nda denemiş ama 2,5/10 ya da altı (anlık) |
+| `kart-kazandi` | İnsanlığa Karşı Kartlar'da kazanan kart (oyunun ilk iki kartında, anlık) |
+| `muzik-<oyun>` | O oyun sürerken arkada döngüde çalan müzik (tam ekran klipte durur, köşe klibinde kısılır) |
+| `jenerik-yapimcilar` | Gecenin sonunda, Wrapped'tan sonra: "Oyunu yaparken: Claude ve ben" |
+| `jenerik-oyuncular` | Hemen ardından: "Oyunu oynayanlar: …" (tüm oyuncu adları) |
+| `son-3-tur` | Son 3 tur başlarken, puan ikiye katlanma duyurusuyla (tam ekran) |
+| `son-tur` | Son tura girerken (3+ turluk gecede, tam ekran) |
+| `final-sondan-ikinci` | Finalde sondan ikinci için |
+| `final-cok-ikinci` | Finalde en çok 2. olan kişi için |
+| `final-sonuncu` | Finalde sonuncu için |
+| `final-birinci` | Finalde şampiyon için. Kişisel klibi varsa o oynar. Görülmemiş klip kaldıysa ikinci bir kutlama klibi daha |
+
+Final klipleri: sonuncu → sondan ikinci → en çok ikinci → şampiyon. Sonra Gecenin Özeti (Wrapped), kesilen sahneler (uzun gecelerde), jenerik (yapımcılar → oyuncular → `jenerik-kapanis`: mutlu son) ve kürsü.
+
+**Puan durumu (Kahoot tarzı):** Tur sonucunda kazanılan puanın yanında toplam puan görünür; puan tablosunda toplam puana göre uzayan çubuklar ve sıra değişimi (▲/▼) vardır.
+
+### 4.3 Ayarlar
+
+Lobide her durum tek tek açılıp kapatılabilir. Mini oyuna özel durumlar yalnızca o oyun açıksa listelenir. Seçimler bir sonraki oyun için hatırlanır.
+
+### 4.4 Klipleri hazırlama
+
+Kaynak liste `content/memes.txt`. Satır biçimi:
+
+```
+durum | ad | link | başlangıç-bitiş
+```
+
+- `npm run memes` listeyi okur, `yt-dlp` ile indirir, `ffmpeg` ile keser ve `content/memes/<durum>/<ad>.mp4` olarak kaydeder.
+- Çıktı: H.264 + AAC, en fazla 720p, ses seviyesi eşitlenmiş (`loudnorm`).
+- Aralık boşsa ilk 30 sn alınır. 35 sn'den uzun aralık 35'e kırpılır (müzikte 180).
+- 5. sütun **başlık**: klibin okunur adı (ekranda ve listelerde görünür). `npm run memes` her klip için küçük resim de üretir (`content/.thumbs`).
+- Listeden silinen satırın klibi de silinir (elle atılanlara dokunulmaz).
+- Linki `LINK_YOK` olan satırlar atlanır ve sonda listelenir.
+- İşlenmiş ve satırı değişmemiş klip yeniden indirilmez. Aynı link birden çok satırdaysa bir kez indirilir.
+- Bir klibin hatası diğerlerini durdurmaz. Sonda başarılı / atlanan / hatalı özeti basılır.
+- X giriş isterse: `npm run memes -- --browser chrome` (`yt-dlp --cookies-from-browser`).
+- Komutlar kabuk metni birleştirerek değil, argüman dizisiyle çalıştırılır.
+- Klasöre elle atılan `.mp4`, `.webm`, `.jpg`, `.png` dosyaları da tanınır. Görseller (okunması gereken fotolar) **10 sn** gösterilir, alt yazı fotonun üstüne binmez. Görselin satırına aralık yazılırsa o kadar kalır (ör. `0:00-1:30` = 90 sn, en fazla 120).
+- Videosuz tweet: içindeki fotoğraf(lar) otomatik indirilir (fxtwitter, olmazsa vxtwitter). Birden çok foto (ör. uzun yazının ekran görüntüleri) alt alta tek uzun görsel yapılır; TV'de ekranın ~%60'ı genişliğinde ortada durur ve yukarıdan aşağı yavaşça kayar (başta 4 sn, sonda 3 sn bekler).
+- Anlık bir durumun görseli köşede gösterilmez (okunamaz): olay o turda olduysa, tur sonunda o turun klibi olarak **tam ekran** çıkar.
+
+### 4.5 Oyuncunun kendi meme'i
+
+- Lobide telefondan video seçilir, aralık belirlenir (en fazla 30 sn) ve bir duruma ya da **"ben kazanınca çalsın"** seçeneğine atanır.
+- En fazla 100 MB. Sunucu `ffmpeg` ile aynı biçime çevirir (iPhone HEVC/.mov dahil) ve ilerlemeyi gösterir.
+- Dosya adı sunucuda üretilir, telefondan gelen ad yol olarak kullanılmaz.
+- Ev sahibi yüklenenleri lobide görüp silebilir.
+
+## 5. Teknik yapı
+
+**Yığın:** TypeScript, Vite, Three.js, Node.js 20+, `ws`. Dış araçlar: `ffmpeg`, `yt-dlp`. Veritabanı, hesap ve bulut yok.
+
+```
+Telefonlar --girdi--> Node sunucu --girdi--> Büyük ekran (oyun burada çalışır)
+Telefonlar <--arayüz durumu-- Node sunucu <--durum-- Büyük ekran
+```
+
+- **Oyun simülasyonu yalnızca büyük ekranın tarayıcısında çalışır.** Telefonlar girdi yollar, fizik bilmez. Böylece senkron sorunu doğmaz.
+- Sunucu oyuncuları, bağlantıları, mesaj iletimini, dosya yüklemeyi ve son skor kaydını yönetir.
+- Tek oda vardır. `npm start` ile tek port üzerinden çalışır: `/` büyük ekran, `/play` telefon.
+
+### 5.1 Klasörler
+
+```
+src/
+  shared/      protokol tipleri, sabitler
+  server/      http, ws, yükleme, klip listesi
+  host/        sahne, akış yöneticisi, puanlama, meme yöneticisi
+    minigames/<kimlik>/   her mini oyun kendi klasöründe
+  phone/       lobi, genel kontroller (çubuk, düğme, direksiyon, şık)
+tools/         memes.ts, fake-phones.ts
+content/       memes.txt, lines.json, memes/
+```
+
+### 5.2 Mini oyun sözleşmesi
+
+```ts
+interface MiniGame {
+  id: string;
+  title: string;
+  rule: string;                       // tek cümle
+  isAvailable(ctx: GameContext): boolean;
+  init(ctx: GameContext): Promise<void>;
+  start(): void;
+  onInput(playerId: string, input: PlayerInput): void;
+  update(dt: number): void;
+  isFinished(): boolean;
+  getResult(): MiniGameResult;
+  dispose(): void;                    // sahne, dinleyici ve GPU kaynakları temizlenir
+}
+
+interface MiniGameResult {
+  ranking: string[][];                // [["a"], ["b","c"], ["d"]] = b ve c berabere
+  performance: Record<string, number>;// 0-100
+  marginSeconds?: number;             // yalnızca yarış: 1. ve 2. arası
+}
+```
+
+- Mini oyun başka mini oyunu import etmez. Puan ve meme bilmez, yalnızca `ctx.emit("shortcut_found", playerId)` gibi olay yayar.
+- Mini oyun hata fırlatırsa akış yöneticisi turu puansız geçer, gece devam eder.
+- Telefon kontrol düzeni mini oyundan veri olarak gelir. Yeni oyun için telefona özel kod yazmak gerekmemelidir.
+- İstisna: telefonda canlı oyun görüntüsü gereken oyunlar (Zoomies) düzende `arena` alanını kullanır; telefon bunu `src/phone/arena.ts` ile çizer. Canlı durum `ctx.stream(data)` ile `stream` mesajı olarak gider (sunucu saklamaz, yalnızca iletir). Zoomies'in 3B dünyası `src/shared/zoomies-world.ts`'te ortak; three.js telefona yalnızca bu oyun için ayrı parça olarak (lobide boştayken) iner.
+
+### 5.3 Bağlantı
+
+- Telefon `playerId` değerini `localStorage` içinde tutar. Koparsa otomatik bağlanır, aynı oyuncu olarak döner.
+- Girdi en fazla 30 Hz gönderilir. Her mesaj tam durumu taşır, kaybolan mesaj takılı düğme bırakmaz. Bağlantı kopunca girdi sıfırlanır.
+- Oyun ortasında kopan oyuncunun karakteri durur ve diğerleri gibi sıralanır. Tur başında bağlı değilse o tura girmez, 0 puan alır.
+- Sonradan gelen oyuncu bir sonraki turda, 0 puanla katılır.
+- Tur arasında bağlı oyuncu 3'ün altına düşerse oyun bekler: "En az 3 kişi gerekli."
+- Her turdan sonra skor sunucuda dosyaya yazılır. Büyük ekran yenilenirse "Kaldığın yerden devam et" çıkar.
+
+### 5.4 Bilinen tuzaklar
+
+- **HTTP ve telefon:** Yerel ağda `http://` güvenli bağlam sayılmaz. Telefonda jiroskop, Wake Lock ve `crypto.randomUUID` kullanılmaz. Kontroller tamamen dokunmatiktir.
+- **Ekran kapanması:** Lobide "Otomatik kilidi kapat" hatırlatması gösterilir.
+- **iPhone Safari:** Tam ekran API'sine güvenilmez. `100dvh`, güvenli alan boşlukları ve `touch-action: none` kullanılır. Çift dokunma yakınlaştırması ve metin seçimi engellenir.
+- **Çoklu dokunma:** İki düğme aynı anda çalışmalıdır. Pointer Events, parmak başına `pointerId` takibiyle kullanılır.
+- **Ses:** Tarayıcı sesli otomatik oynatmayı engeller. Büyük ekranda ilk adım bir "Başlat" tıklamasıdır.
+- **Yanlış IP:** Bilgisayarda birden çok ağ arayüzü olabilir. Lobide IP seçilebilir, QR ona göre yenilenir, adres yazıyla da gösterilir.
+- **Güvenlik duvarı:** Windows ilk çalıştırmada izin ister. Misafir Wi-Fi cihazları birbirinden yalıtabilir. İkisi de README'de anlatılır.
+- **Titreşim:** iPhone'da yoktur, oynanış için gerekli olamaz.
+
+### 5.5 Performans hedefi
+
+Orta seviye laptopta 12 oyuncu ile 1080p'de 60 FPS. Telefon paketi 300 KB altında (gzip), Three.js içermez. Sıradaki tur için olası klipler önceden yüklenir.
+
+## 6. Görünüm
+
+- Karlı, neonlu, gece şehri. Low-poly, parlak renkler, TV'den 3 metre uzaktan okunur.
+- Oyuncular özgün, basit, tombul karakterlerdir. 12 ayırt edilebilir renk, ayrıca isim etiketi ve farklı bir şapka (yalnızca renge güvenilmez).
+- Büyük ekranda yazılar en az 32 px. Bir anda tek ana mesaj.
+- Arayüz dili Türkçe, samimi ve kısa. Kod ve dosya adları İngilizce, durum kimlikleri bu dokümandaki gibi.
+
+## 7. Yapım sırası
+
+Her aşama çalışır halde biter. Kabul testi geçmeden sonrakine geçilmez.
+
+| Aşama | Tarih | İçerik | Kabul testi |
+|---|---|---|---|
+| 1 | 16-17 Aralık | Sunucu, QR, lobi, yeniden bağlanma, sahte telefon aracı | 3 gerçek telefon katılır. Biri kilitlenip açılınca aynı oyuncu olarak döner |
+| 2 | 18-19 Aralık | Akış, puanlama, Pahalı Araba | 3 gerçek, 9 sahte telefonla 3 tur hatasız biter |
+| 3 | 20-21 Aralık | Meme sistemi, `npm run memes`, Ters Merdiven | Her durum test panelinden tetiklenir. Klipsiz durum oyunu bozmaz |
+| 4 | 22-24 Aralık | Helikopter, Böcek İstilası | 10 turluk tam oyun biter |
+| 5 | 25-27 Aralık | Ondan Koyma Cano, 10 Numara Dans, Repliği Tamamla, telefondan yükleme, sesler | iPhone ve Android'den yüklenen video oyunda oynar |
+| 6 | 28-30 Aralık | Yalnızca test ve hata düzeltme, internetsiz prova | Gerçek TV, gerçek Wi-Fi, en az 3 kişiyle tam oyun |
+
+**Süre yetmezse kesme sırası:** önce 10 Numara Dans, sonra Repliği Tamamla, sonra telefondan yükleme. 4 sağlam mini oyun, 7 yarım mini oyundan iyidir.
+
+## 8. Test
+
+- `npm run phones -- 8`: 8 sahte telefon bağlar ve rastgele girdi yollar. **Yalnızca geliştirme aracıdır, oyunda bot olarak sunulmaz.**
+- `/?debug=1`: mini oyunu doğrudan açma, meme durumu tetikleme, FPS.
+- Birim testleri: puanlama (beraberlik ve çift puan dahil), durum seçimi ve önceliği, `memes.txt` okuma.
+
+## 9. Kapsam dışı
+
+İnternet üzerinden oynama, hesap, bot, mağaza, çoklu oda, mobil uygulama, kart veya parkur sistemi.

@@ -1,0 +1,345 @@
+[
+ {
+  "q": "Nobel Edebiyat Ödülü'nü kazanan ilk Türk yazar kimdir?",
+  "a": "Orhan Pamuk",
+  "kind": "person"
+ },
+ {
+  "q": "2015 Nobel Kimya Ödülü'nü kazanan Türk bilim insanı kimdir?",
+  "a": "Aziz Sancar",
+  "kind": "person"
+ },
+ {
+  "q": "'Tutunamayanlar' romanının yazarı kimdir?",
+  "a": "Oğuz Atay",
+  "kind": "person"
+ },
+ {
+  "q": "'İnce Memed' romanının yazarı kimdir?",
+  "a": "Yaşar Kemal",
+  "kind": "person"
+ },
+ {
+  "q": "'Saatleri Ayarlama Enstitüsü' romanının yazarı kimdir?",
+  "a": "Ahmet Hamdi Tanpınar",
+  "kind": "person"
+ },
+ {
+  "q": "Penisilini keşfeden bilim insanı kimdir?",
+  "a": "Alexander Fleming",
+  "kind": "person"
+ },
+ {
+  "q": "'Yıldızlı Gece' tablosunun ressamı kimdir?",
+  "a": "Vincent van Gogh",
+  "kind": "person",
+  "accept": [
+   "Van Gogh"
+  ]
+ },
+ {
+  "q": "'Guernica' tablosunun ressamı kimdir?",
+  "a": "Pablo Picasso",
+  "kind": "person",
+  "accept": [
+   "Picasso"
+  ]
+ },
+ {
+  "q": "Eurovision'u Türkiye adına kazanan şarkıcı kimdir?",
+  "a": "Sertab Erener",
+  "kind": "person"
+ },
+ {
+  "q": "'Şımarık' şarkısının sahibi kimdir?",
+  "a": "Tarkan",
+  "kind": "person"
+ },
+ {
+  "q": "'Minik Serçe' lakaplı şarkıcı kimdir?",
+  "a": "Sezen Aksu",
+  "kind": "person"
+ },
+ {
+  "q": "'Titanik' filminin yönetmeni kimdir?",
+  "a": "James Cameron",
+  "kind": "person"
+ },
+ {
+  "q": "'Thriller' albümü hangi sanatçınındır?",
+  "a": "Michael Jackson",
+  "kind": "person"
+ },
+ {
+  "q": "Machu Picchu hangi ülkededir?",
+  "a": "Peru",
+  "kind": "country"
+ },
+ {
+  "q": "Angkor Wat tapınağı hangi ülkededir?",
+  "a": "Kamboçya",
+  "kind": "country"
+ },
+ {
+  "q": "Mozart hangi ülkede doğmuştur (bugünkü sınırlarla)?",
+  "a": "Avusturya",
+  "kind": "country"
+ },
+ {
+  "q": "2023'ten beri dünyanın en kalabalık ülkesi hangisidir?",
+  "a": "Hindistan",
+  "kind": "country"
+ },
+ {
+  "q": "Bayrağında akçaağaç yaprağı olan ülke hangisidir?",
+  "a": "Kanada",
+  "kind": "country"
+ },
+ {
+  "q": "Yüzölçümü en büyük ülke hangisidir?",
+  "a": "Rusya",
+  "kind": "country"
+ },
+ {
+  "q": "Avustralya'nın başkenti neresidir?",
+  "a": "Kanberra",
+  "kind": "city",
+  "accept": [
+   "Canberra"
+  ]
+ },
+ {
+  "q": "Kanada'nın başkenti neresidir?",
+  "a": "Ottava",
+  "kind": "city",
+  "accept": [
+   "Ottawa"
+  ]
+ },
+ {
+  "q": "Brezilya'nın başkenti neresidir?",
+  "a": "Brasília",
+  "kind": "city",
+  "accept": [
+   "Brasilia"
+  ]
+ },
+ {
+  "q": "Yeni Zelanda'nın başkenti neresidir?",
+  "a": "Wellington",
+  "kind": "city"
+ },
+ {
+  "q": "Kazakistan'ın başkenti neresidir?",
+  "a": "Astana",
+  "kind": "city"
+ },
+ {
+  "q": "Türkiye'nin yüzölçümü en büyük ili hangisidir?",
+  "a": "Konya",
+  "kind": "city"
+ },
+ {
+  "q": "Türkiye'nin yüzölçümü en küçük ili hangisidir?",
+  "a": "Yalova",
+  "kind": "city"
+ },
+ {
+  "q": "Sümela Manastırı hangi ildedir?",
+  "a": "Trabzon",
+  "kind": "city"
+ },
+ {
+  "q": "Nemrut Dağı'ndaki dev heykeller hangi ildedir?",
+  "a": "Adıyaman",
+  "kind": "city"
+ },
+ {
+  "q": "Ani Harabeleri hangi ildedir?",
+  "a": "Kars",
+  "kind": "city"
+ },
+ {
+  "q": "Göbeklitepe hangi ildedir?",
+  "a": "Şanlıurfa",
+  "kind": "city",
+  "accept": [
+   "Urfa"
+  ]
+ },
+ {
+  "q": "Pamukkale travertenleri hangi ildedir?",
+  "a": "Denizli",
+  "kind": "city"
+ },
+ {
+  "q": "Efes Antik Kenti hangi ildedir?",
+  "a": "İzmir",
+  "kind": "city"
+ },
+ {
+  "q": "Mona Lisa tablosu hangi müzededir?",
+  "a": "Louvre",
+  "kind": "place",
+  "accept": [
+   "Louvre Müzesi"
+  ]
+ },
+ {
+  "q": "Dünyanın en derin gölü hangisidir?",
+  "a": "Baykal Gölü",
+  "kind": "place",
+  "accept": [
+   "Baykal"
+  ]
+ },
+ {
+  "q": "Periyodik tabloda 'Fe' simgesi hangi elementtir?",
+  "a": "Demir",
+  "kind": "element"
+ },
+ {
+  "q": "Periyodik tabloda 'Au' simgesi hangi elementtir?",
+  "a": "Altın",
+  "kind": "element"
+ },
+ {
+  "q": "Periyodik tabloda 'Na' simgesi hangi elementtir?",
+  "a": "Sodyum",
+  "kind": "element"
+ },
+ {
+  "q": "Periyodik tabloda 'K' simgesi hangi elementtir?",
+  "a": "Potasyum",
+  "kind": "element"
+ },
+ {
+  "q": "Güneş'e en yakın gezegen hangisidir?",
+  "a": "Merkür",
+  "kind": "planet"
+ },
+ {
+  "q": "2006'da gezegen sayılmaktan çıkarılan gök cismi hangisidir?",
+  "a": "Plüton",
+  "kind": "planet"
+ },
+ {
+  "q": "Leonardo DiCaprio en iyi erkek oyuncu Oscar'ını hangi filmle kazandı?",
+  "a": "Diriliş",
+  "kind": "film",
+  "accept": [
+   "The Revenant",
+   "Revenant"
+  ]
+ },
+ {
+  "q": "İstanbul hangi yıl fethedildi?",
+  "a": "1453",
+  "kind": "year"
+ },
+ {
+  "q": "Malazgirt Meydan Muharebesi hangi yıl yapıldı?",
+  "a": "1071",
+  "kind": "year"
+ },
+ {
+  "q": "Ay'a ilk insanlı iniş hangi yıl gerçekleşti?",
+  "a": "1969",
+  "kind": "year"
+ },
+ {
+  "q": "Berlin Duvarı hangi yıl yıkıldı?",
+  "a": "1989",
+  "kind": "year"
+ },
+ {
+  "q": "Türk kadınları milletvekili seçme ve seçilme hakkını hangi yıl kazandı?",
+  "a": "1934",
+  "kind": "year"
+ },
+ {
+  "q": "Türkiye Eurovision Şarkı Yarışması'nı hangi yıl kazandı?",
+  "a": "2003",
+  "kind": "year"
+ },
+ {
+  "q": "Galatasaray UEFA Kupası'nı hangi yıl kazandı?",
+  "a": "2000",
+  "kind": "year"
+ },
+ {
+  "q": "Türkiye 2002 Dünya Kupası'nı kaçıncı sırada bitirdi?",
+  "a": "3",
+  "kind": "number"
+ },
+ {
+  "q": "Yetişkin bir insanın iskeletinde kaç kemik vardır?",
+  "a": "206",
+  "kind": "number"
+ },
+ {
+  "q": "İnsanda kaç çift kromozom vardır?",
+  "a": "23",
+  "kind": "number"
+ },
+ {
+  "q": "Bir maratonun tam mesafesi kaç metredir?",
+  "a": "42195",
+  "kind": "number"
+ },
+ {
+  "q": "Everest'in yüksekliği yaklaşık kaç metredir? (±50)",
+  "a": "8849",
+  "kind": "number",
+  "tol": 50
+ },
+ {
+  "q": "Işık saniyede yaklaşık kaç kilometre yol alır? (±2000)",
+  "a": "300000",
+  "kind": "number",
+  "tol": 2000
+ },
+ {
+  "q": "Türkiye'nin uluslararası telefon kodu kaçtır?",
+  "a": "90",
+  "kind": "number"
+ },
+ {
+  "q": "Bir satranç tahtasında kaç kare vardır?",
+  "a": "64",
+  "kind": "number"
+ },
+ {
+  "q": "Bir futbol takımı normal sürede en fazla kaç oyuncu değişikliği yapabilir?",
+  "a": "5",
+  "kind": "number"
+ },
+ {
+  "q": "Satrançta yalnızca çapraz giden taş hangisidir?",
+  "a": "Fil",
+  "kind": "other"
+ },
+ {
+  "q": "Satrançta L şeklinde hareket eden taş hangisidir?",
+  "a": "At",
+  "kind": "other"
+ },
+ {
+  "q": "'Bohemian Rhapsody' hangi grubun şarkısıdır?",
+  "a": "Queen",
+  "kind": "other"
+ },
+ {
+  "q": "Barış Manço'nun uzun yıllar sunduğu çocuk programının adı nedir?",
+  "a": "7'den 77'ye",
+  "kind": "other",
+  "accept": [
+   "Yediden Yetmiş Yediye"
+  ]
+ },
+ {
+  "q": "Süper Mario'nun yaratıcısı olan Japon oyun şirketi hangisidir?",
+  "a": "Nintendo",
+  "kind": "other"
+ }
+]

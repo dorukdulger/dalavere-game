@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { answerNames, buildAnswerIndex, canonicalAnswer, groupAnswers, normalizeAnswer, pointsFor, sameAnswer } from '../src/host/minigames/rare-answer/match';
+
+describe('Nadir Cevap eşleştirme', () => {
+  it('Türkçe harf, büyük harf, noktalama ve boşluk farkını yok sayar', () => {
+    expect(normalizeAnswer('  Çilek! ')).toBe('cilek');
+    expect(normalizeAnswer('ISPANAK')).toBe('ispanak');
+    expect(normalizeAnswer('Kadıköy')).toBe(normalizeAnswer('kadikoy'));
+    expect(normalizeAnswer('Şeker  Kız   Candy')).toBe('seker kiz candy');
+  });
+
+  it('5+ harfte tek harf yazım hatasını aynı sayar, kısa kelimede saymaz', () => {
+    expect(sameAnswer('karpuz', 'karpus')).toBe(true);
+    expect(sameAnswer('mandalina', 'mandalna')).toBe(true);
+    expect(sameAnswer('nar', 'nal')).toBe(false);
+    expect(sameAnswer('elma', 'erik')).toBe(false);
+  });
+
+  it('gruplar ve puanlar: yalnız 3, ikili 1, kalabalık 0; boş cevap sayılmaz', () => {
+    const g = groupAnswers(new Map([['a', 'Elma'], ['b', 'elma'], ['c', 'Ayva'], ['d', 'ELMA'], ['e', ''], ['f', 'ayva'], ['g', 'Yenidünya']]));
+    const by = Object.fromEntries(g.map((x) => [x.key, x.players.length]));
+    expect(by).toEqual({ elma: 3, ayva: 2, yenidunya: 1 });
+    expect(g[0]!.key).toBe('yenidunya'); // en nadir önce
+    expect([1, 2, 3, 7].map(pointsFor)).toEqual([3, 1, 0, 0]);
+  });
+
+  it('listeden seçim: farklı yazılan aynı cevap tek grupta, listede olmayan işaretli', () => {
+    const idx = buildAnswerIndex(['Cristiano Ronaldo|Ronaldo|CR7', 'Lionel Messi|Messi', 'Kars', 'Kar']);
+    expect(canonicalAnswer('cr7', idx)).toBe('Cristiano Ronaldo');
+    expect(canonicalAnswer('RONALDO', idx)).toBe('Cristiano Ronaldo');
+    expect(canonicalAnswer('Mesi', idx)).toBe(null); // 4 harf: yazım hatası toleransı yok
+    expect(canonicalAnswer('Lionel Mesi', idx)).toBe('Lionel Messi');
+    const g = groupAnswers(new Map([['a', 'CR7'], ['b', 'Cristiano Ronaldo'], ['c', 'ronaldo'], ['d', 'Kars'], ['e', 'Kar'], ['f', 'Hagi']]), idx);
+    const by = Object.fromEntries(g.map((x) => [x.display, [x.players.length, x.listed]]));
+    expect(by).toEqual({ 'Cristiano Ronaldo': [3, true], Kars: [1, true], Kar: [1, true], Hagi: [1, false] });
+  });
+
+  it('her sorunun cevap listesi var ve öneriler eş anlamlıları içerir', () => {
+    const prompts: { prompt: string; answers?: string[] }[] = JSON.parse(readFileSync('content/rare-prompts.json', 'utf8'));
+    for (const p of prompts) expect(p.answers?.length ?? 0, p.prompt).toBeGreaterThanOrEqual(40);
+    const futbol = prompts.find((p) => p.prompt === 'Bir futbolcu')!;
+    expect(answerNames(futbol.answers!)).toContain('CR7');
+  });
+});

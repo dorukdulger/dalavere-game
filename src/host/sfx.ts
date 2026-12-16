@@ -1,0 +1,128 @@
+/** Dosyasız, sentezlenmiş ses efektleri. İlk "Başlat" tıklamasıyla açılır. */
+export class Sfx {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private engineOsc: OscillatorNode | null = null;
+  private engineGain: GainNode | null = null;
+  muted = false;
+  private lastPlayed = new Map<string, number>();
+
+  /** Aynı efekt çok sık gelirse (ör. 6 araba aynı anda çarpışınca) tek sefer çalsın. */
+  private gate(name: string, gapSec: number): boolean {
+    const now = performance.now() / 1000;
+    if (now - (this.lastPlayed.get(name) ?? -1e9) < gapSec) return false;
+    this.lastPlayed.set(name, now);
+    return true;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      this.ctx = new AudioContext();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.5;
+      this.master.connect(this.ctx.destination);
+    }
+    void this.ctx.resume();
+  }
+
+  setVolume(v: number) {
+    if (this.master) this.master.gain.value = v;
+  }
+
+  tone(freq: number, dur = 0.15, type: OscillatorType = 'square', vol = 0.25, slideTo?: number, delay = 0) {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || this.muted) return;
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  noise(dur = 0.3, vol = 0.3, filterFreq = 1200) {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || this.muted) return;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = filterFreq;
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    src.connect(f).connect(g).connect(this.master);
+    src.start();
+  }
+
+  join() { this.tone(660, 0.08, 'triangle', 0.25); this.tone(990, 0.12, 'triangle', 0.25, undefined, 0.08); }
+  leave() { this.tone(440, 0.15, 'triangle', 0.2, 220); }
+  jump() {
+    if (!this.gate('jump', 0.08)) return;
+    this.tone(320, 0.12, 'square', 0.08, 640); }
+  beep() {
+    if (!this.gate('beep', 0.3)) return;
+    this.tone(520, 0.18, 'square', 0.22); }
+  go() { this.tone(1040, 0.45, 'square', 0.25); }
+  pickup() {
+    if (!this.gate('pickup', 0.12)) return;
+    [880, 1175, 1568].forEach((f, i) => this.tone(f, 0.08, 'triangle', 0.18, undefined, i * 0.05)); }
+  boost() {
+    if (!this.gate('boost', 0.2)) return;
+    this.tone(180, 0.6, 'sawtooth', 0.2, 900); this.noise(0.5, 0.25, 2500); }
+  throwIt() {
+    if (!this.gate('throw', 0.15)) return;
+    this.tone(700, 0.2, 'sine', 0.2, 300); }
+  hit() {
+    if (!this.gate('hit', 0.18)) return;
+    this.noise(0.35, 0.5, 600); this.tone(160, 0.25, 'square', 0.2, 60); }
+  slip() {
+    if (!this.gate('slip', 0.25)) return;
+    this.tone(1200, 0.5, 'sine', 0.15, 300); }
+  bump() {
+    if (!this.gate('bump', 0.3)) return;
+    this.noise(0.12, 0.25, 300); }
+  secret() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.2, undefined, i * 0.06)); }
+  finish() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.18, 'square', 0.2, undefined, i * 0.09)); }
+  tick() { this.tone(1500, 0.03, 'square', 0.06); }
+  fanfare() {
+    const notes = [523, 523, 523, 659, 784, 659, 784, 1047];
+    notes.forEach((f, i) => this.tone(f, 0.22, 'square', 0.2, undefined, i * 0.16));
+  }
+  whoosh() {
+    if (!this.gate('whoosh', 0.5)) return;
+    this.noise(0.4, 0.2, 900); }
+
+  engine(on: boolean, intensity = 0) {
+    const ctx = this.ctx;
+    if (!ctx || !this.master) return;
+    if (on && !this.engineOsc) {
+      this.engineOsc = ctx.createOscillator();
+      this.engineOsc.type = 'sawtooth';
+      this.engineGain = ctx.createGain();
+      this.engineGain.gain.value = 0;
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 500;
+      this.engineOsc.connect(f).connect(this.engineGain).connect(this.master);
+      this.engineOsc.start();
+    }
+    if (!on && this.engineOsc) {
+      this.engineOsc.stop();
+      this.engineOsc = null;
+      this.engineGain = null;
+      return;
+    }
+    if (this.engineOsc && this.engineGain) {
+      this.engineOsc.frequency.setTargetAtTime(55 + intensity * 90, ctx.currentTime, 0.1);
+      this.engineGain.gain.setTargetAtTime(this.muted ? 0 : 0.05 + intensity * 0.05, ctx.currentTime, 0.1);
+    }
+  }
+}

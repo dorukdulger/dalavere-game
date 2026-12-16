@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+content/memes/
+*.log
+content/.cache/
+content/memes-test/
+content/.thumbs/

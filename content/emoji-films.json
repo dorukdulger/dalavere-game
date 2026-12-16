@@ -1,0 +1,280 @@
+[
+ {
+  "emoji": "🚢🧊💔",
+  "answer": "Titanik"
+ },
+ {
+  "emoji": "🦁👑🌅",
+  "answer": "Aslan Kral"
+ },
+ {
+  "emoji": "⚡👓🧙‍♂️",
+  "answer": "Harry Potter",
+  "series": true
+ },
+ {
+  "emoji": "💍🌋🧙",
+  "answer": "Yüzüklerin Efendisi",
+  "series": true
+ },
+ {
+  "emoji": "🧊🐿️🌰",
+  "answer": "Buz Devri",
+  "series": true
+ },
+ {
+  "emoji": "👽🛸🇹🇷",
+  "answer": "G.O.R.A.",
+  "series": true
+ },
+ {
+  "emoji": "🕷️👨🏙️",
+  "answer": "Örümcek Adam",
+  "series": true
+ },
+ {
+  "emoji": "🦖🏝️🚙",
+  "answer": "Jurassic Park",
+  "series": true
+ },
+ {
+  "emoji": "🏠🎄👦😱",
+  "answer": "Evde Tek Başına",
+  "series": true
+ },
+ {
+  "emoji": "🐠🔍🌊",
+  "answer": "Kayıp Balık Nemo",
+  "series": true
+ },
+ {
+  "emoji": "❄️👸⛄",
+  "answer": "Karlar Ülkesi",
+  "series": true
+ },
+ {
+  "emoji": "🤖❤️🌱",
+  "answer": "WALL-E"
+ },
+ {
+  "emoji": "🚀🌽🕳️⏳",
+  "answer": "Yıldızlararası"
+ },
+ {
+  "emoji": "💊🕶️🐇",
+  "answer": "Matrix",
+  "series": true
+ },
+ {
+  "emoji": "🍫🏭🎩",
+  "answer": "Charlie'nin Çikolata Fabrikası"
+ },
+ {
+  "emoji": "🤠🚀🧸",
+  "answer": "Oyuncak Hikayesi",
+  "series": true
+ },
+ {
+  "emoji": "🐼🥋🥟",
+  "answer": "Kung Fu Panda",
+  "series": true
+ },
+ {
+  "emoji": "🏃‍♂️🍫🪶",
+  "answer": "Forrest Gump"
+ },
+ {
+  "emoji": "📺📡👨‍👩‍👧",
+  "answer": "Vizontele",
+  "series": true
+ },
+ {
+  "emoji": "🏫📚😂",
+  "answer": "Hababam Sınıfı",
+  "series": true
+ },
+ {
+  "emoji": "🐺🏞️🔫",
+  "answer": "Kurtlar Vadisi",
+  "series": true,
+  "hint": "Polat Alemdar"
+ },
+ {
+  "emoji": "👨‍👦☕🌾",
+  "answer": "Babam ve Oğlum"
+ },
+ {
+  "emoji": "🚗💰🕶️😂",
+  "answer": "Organize İşler",
+  "series": true
+ },
+ {
+  "emoji": "🍎👸😴",
+  "answer": "Pamuk Prenses ve Yedi Cüceler"
+ },
+ {
+  "emoji": "🌌⚔️💡",
+  "answer": "Yıldız Savaşları",
+  "series": true
+ },
+ {
+  "emoji": "🐭👨‍🍳🍝",
+  "answer": "Ratatuy"
+ },
+ {
+  "emoji": "🏴‍☠️🦜⚓",
+  "answer": "Karayip Korsanları",
+  "series": true
+ },
+ {
+  "emoji": "👨‍🚀🔴🥔",
+  "answer": "Marslı"
+ },
+ {
+  "emoji": "🚗⚡🏁",
+  "answer": "Arabalar",
+  "series": true
+ },
+ {
+  "emoji": "🧞‍♂️🪔🐒",
+  "answer": "Alaaddin"
+ },
+ {
+  "emoji": "🎈🏠👴",
+  "answer": "Yukarı Bak"
+ },
+ {
+  "emoji": "🧜‍♀️🦀🔱",
+  "answer": "Küçük Deniz Kızı"
+ },
+ {
+  "emoji": "🃏🪜😈",
+  "answer": "Joker",
+  "series": true
+ },
+ {
+  "emoji": "🏹⚔️🐺",
+  "answer": "Diriliş: Ertuğrul"
+ },
+ {
+  "emoji": "👑🏰💃📜",
+  "answer": "Muhteşem Yüzyıl"
+ },
+ {
+  "emoji": "🐘🎪👂",
+  "answer": "Dumbo"
+ },
+ {
+  "emoji": "🚗⏰⚡",
+  "answer": "Geleceğe Dönüş",
+  "series": true
+ },
+ {
+  "emoji": "🤖🔫🕶️",
+  "answer": "Terminatör",
+  "series": true
+ },
+ {
+  "emoji": "🦇🌃🃏",
+  "answer": "Batman",
+  "series": true
+ },
+ {
+  "emoji": "🛡️🔨⚡🦸",
+  "answer": "Yenilmezler",
+  "series": true
+ },
+ {
+  "emoji": "🥊🏃‍♂️🏆",
+  "answer": "Rocky",
+  "series": true
+ },
+ {
+  "emoji": "👹👸🧅",
+  "answer": "Shrek",
+  "series": true
+ },
+ {
+  "emoji": "🦁🦓🦒🦛",
+  "answer": "Madagaskar",
+  "series": true
+ },
+ {
+  "emoji": "🍌💛👓",
+  "answer": "Çılgın Hırsız",
+  "series": true
+ },
+ {
+  "emoji": "🧔🏻‍♂️😤🍉",
+  "answer": "Recep İvedik",
+  "series": true,
+  "hint": "Şahan Gökbakar"
+ },
+ {
+  "emoji": "🟢🔺⭕🟥🦑",
+  "answer": "Kalamar Oyunu"
+ },
+ {
+  "emoji": "🐉👑❄️🗡️",
+  "answer": "Taht Oyunları"
+ },
+ {
+  "emoji": "⚗️💎🚐🧔",
+  "answer": "Breaking Bad"
+ },
+ {
+  "emoji": "💡🚲👾🙃",
+  "answer": "Stranger Things"
+ },
+ {
+  "emoji": "🎭🔴💰🏦",
+  "answer": "La Casa de Papel"
+ },
+ {
+  "emoji": "🧪⚛️💣",
+  "answer": "Oppenheimer"
+ },
+ {
+  "emoji": "🎹💃🌃⭐",
+  "answer": "Aşıklar Şehri"
+ },
+ {
+  "emoji": "💀🎸🌼",
+  "answer": "Coco"
+ },
+ {
+  "emoji": "🧠😃😢😡",
+  "answer": "Ters Yüz",
+  "series": true
+ },
+ {
+  "emoji": "🇰🇷👧🪖🇹🇷",
+  "answer": "Ayla"
+ },
+ {
+  "emoji": "🏔️🔫🚂👴",
+  "answer": "Eşkıya"
+ },
+ {
+  "emoji": "🎩🃏🐇🇹🇷",
+  "answer": "Hokkabaz"
+ },
+ {
+  "emoji": "🤠🐎🌵🇹🇷",
+  "answer": "Yahşi Batı"
+ },
+ {
+  "emoji": "💒💃🕺🎻",
+  "answer": "Düğün Dernek",
+  "series": true
+ },
+ {
+  "emoji": "🦋💤✍️",
+  "answer": "Kelebeğin Rüyası"
+ },
+ {
+  "emoji": "🐻🐾🐺❄️",
+  "answer": "Diriliş",
+  "hint": "DiCaprio'ya Oscar getiren film"
+ }
+]
