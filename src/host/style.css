@@ -96,6 +96,7 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .race-hud .pos .it { font-size: 1.2rem; }
 .race-hud .pos .done { color: var(--ok); }
 .race-hud .pos .gone { opacity: .45; }
+.race-hud .minimap { position: absolute; left: 1rem; bottom: 1rem; background: #070b24b0; border-radius: 1rem; }
 .race-hud .count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12rem; font-weight: 900; text-shadow: 0 0 60px var(--pink); }
 .race-hud .count span { animation: zoomin .4s cubic-bezier(.2,1.6,.4,1); }
 .race-hud .callout { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; font-size: 3rem; font-weight: 900; color: var(--gold); text-shadow: 0 0 30px #ff3fa4, 0 4px 0 #000a; animation: zoomin .4s cubic-bezier(.2,1.6,.4,1); }

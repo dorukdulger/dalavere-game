@@ -84,6 +84,8 @@ export class ExpensiveCar implements MiniGame {
   private track!: Track;
   /** T.laps tur: bu ilerlemeye ulaşan bitirir */
   private raceLength = 0;
+  /** Bu karede en öndekinin ilerlemesi (lastik bant) */
+  private leadProgress = 0;
   private cars = new Map<string, Car>();
   private boxes: Box[] = [];
   private ice: Ice[] = [];
@@ -105,6 +107,7 @@ export class ExpensiveCar implements MiniGame {
   private camPos = new THREE.Vector3();
   private camLook = new THREE.Vector3();
   private hud!: { root: HTMLElement; timer: HTMLElement; pos: HTMLElement; count: HTMLElement; callout: HTMLElement };
+  private minimap: { canvas: HTMLCanvasElement; base: HTMLCanvasElement; map: (x: number, z: number) => [number, number]; dpr: number } | null = null;
   private hudTimer = 0;
   private calloutT = 0;
   private boxMat!: THREE.MeshStandardMaterial;
@@ -132,6 +135,7 @@ export class ExpensiveCar implements MiniGame {
     this.buildWorld();
     this.buildCars();
     this.buildHud();
+    this.drawMinimap();
     this.scene.add(this.snow.points);
     this.scene.add(this.bursts.points);
     ctx.stage.show({ scene: this.scene, camera: this.camera });
@@ -185,22 +189,24 @@ export class ExpensiveCar implements MiniGame {
       }
       this.updateCamera(dt);
       this.updateHud(dt, true);
+      this.drawMinimap();
       return;
     }
     if (this.phase !== 'race') return;
     this.time += dt;
+    this.leadProgress = Math.max(...[...this.cars.values()].map((c) => this.progress(c)));
     for (const car of this.cars.values()) this.stepCar(car, dt);
     this.collide();
     this.updateBoxes(dt);
     this.updateBalls(dt);
     this.updateIce(dt);
-    this.catchUp();
     this.updateCamera(dt);
     this.shake.apply(this.camera, dt);
     this.bursts.update(dt);
     this.leaderWatch(dt);
     this.liveHints();
     this.updateHud(dt);
+    this.drawMinimap();
     let avg = 0;
     for (const c of this.cars.values()) avg += c.speed;
     this.ctx.sfx.engine(true, Math.min(1, avg / Math.max(1, this.cars.size) / T.maxSpeed));
@@ -532,6 +538,83 @@ export class ExpensiveCar implements MiniGame {
       callout: root.querySelector('.callout')!,
     };
     this.hud.callout.style.display = 'none';
+    this.buildMinimap(root);
+  }
+
+  /** Sol altta tüm pist ve herkesin yeri: kamera yalnız öndeki grubu izlediği için geride kalan da görünsün */
+  private buildMinimap(root: HTMLElement) {
+    const t = this.track;
+    const SIZE = 220;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < t.n; i++) {
+      minX = Math.min(minX, t.px[i]!); maxX = Math.max(maxX, t.px[i]!);
+      minZ = Math.min(minZ, t.pz[i]!); maxZ = Math.max(maxZ, t.pz[i]!);
+    }
+    const pad = 14;
+    const scale = (SIZE - pad * 2) / Math.max(maxX - minX, maxZ - minZ);
+    const w = Math.ceil((maxX - minX) * scale + pad * 2);
+    const h = Math.ceil((maxZ - minZ) * scale + pad * 2);
+    const map = (x: number, z: number): [number, number] => [(pad + (x - minX) * scale) * dpr, (pad + (z - minZ) * scale) * dpr];
+    const make = () => {
+      const c = document.createElement('canvas');
+      c.width = w * dpr;
+      c.height = h * dpr;
+      return c;
+    };
+    const base = make();
+    const g = base.getContext('2d')!;
+    g.lineJoin = 'round';
+    g.beginPath();
+    for (let i = 0; i <= t.n; i++) {
+      const [x, y] = map(t.px[i % t.n]!, t.pz[i % t.n]!);
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.strokeStyle = '#ffffff30';
+    g.lineWidth = Math.max(8, T.roadHalfWidth * 2 * scale + 4) * dpr;
+    g.stroke();
+    g.strokeStyle = '#3a4170';
+    g.lineWidth = Math.max(5, T.roadHalfWidth * 2 * scale) * dpr;
+    g.stroke();
+    // başlangıç/bitiş çizgisi
+    const [sx, sy] = map(t.px[0]!, t.pz[0]!);
+    const nx = -t.tz[0]! * T.roadHalfWidth * scale * dpr;
+    const ny = t.tx[0]! * T.roadHalfWidth * scale * dpr;
+    g.strokeStyle = '#ffd84a';
+    g.lineWidth = 3 * dpr;
+    g.beginPath();
+    g.moveTo(sx - nx, sy - ny);
+    g.lineTo(sx + nx, sy + ny);
+    g.stroke();
+    const canvas = make();
+    canvas.className = 'minimap';
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    root.append(canvas);
+    this.minimap = { canvas, base, map, dpr };
+  }
+
+  private drawMinimap() {
+    const m = this.minimap;
+    if (!m) return;
+    const g = m.canvas.getContext('2d')!;
+    g.clearRect(0, 0, m.canvas.width, m.canvas.height);
+    g.drawImage(m.base, 0, 0);
+    // sondan başa çiz: lider en üstte kalsın
+    const order = this.liveOrder();
+    for (const c of [...order].reverse()) {
+      const [x, y] = m.map(c.x, c.z);
+      g.beginPath();
+      g.arc(x, y, (c === order[0] ? 7 : 5.5) * m.dpr, 0, Math.PI * 2);
+      g.fillStyle = PLAYER_COLORS[c.info.colorIndex]?.hex ?? '#fff';
+      g.globalAlpha = this.isActive(c) ? 1 : 0.4;
+      g.fill();
+      g.lineWidth = 2 * m.dpr;
+      g.strokeStyle = '#0b1030';
+      g.stroke();
+      g.globalAlpha = 1;
+    }
   }
 
   // ------------------------------------------------------------ fizik
@@ -556,7 +639,9 @@ export class ExpensiveCar implements MiniGame {
     let fz = Math.cos(c.heading);
     let forward = c.vx * fx + c.vz * fz;
 
-    let target: number = c.boostT > 0 ? T.boostSpeed : T.maxSpeed;
+    // Lastik bant: liderden uzaklaştıkça en yüksek hız biraz artar (ışınlama yerine)
+    const behind = Math.max(0, Math.min(1, (this.leadProgress - this.progress(c)) / T.rubberBandGap));
+    let target: number = c.boostT > 0 ? T.boostSpeed : T.maxSpeed * (1 + T.rubberBand * behind);
     if (c.offroad && c.boostT <= 0) target = Math.min(target, T.snowMaxSpeed);
     // Hız şeridi
     if (!c.finished) {
@@ -732,40 +817,9 @@ export class ExpensiveCar implements MiniGame {
     c.ghostT = T.ghostTime;
   }
 
-  /** Yarıştaki toplam ilerleme (sıralama, yetişme, bitiş) */
+  /** Yarıştaki toplam ilerleme (sıralama, lastik bant, bitiş) */
   private progress(c: Car) {
     return c.lap * this.track.length + c.s;
-  }
-
-  /** Çok geride kalan, grubun arkasına ışınlanır; elenmez. */
-  private catchUp() {
-    const racing = [...this.cars.values()].filter((c) => !c.finished && this.isActive(c));
-    if (racing.length < 2) return;
-    const lead = Math.max(...racing.map((c) => this.progress(c)));
-    const limit = lead - T.catchupDistance;
-    const laggers = racing.filter((c) => this.progress(c) < limit && c.ghostT <= 0);
-    if (!laggers.length) return;
-    const pack = racing.filter((c) => this.progress(c) >= limit);
-    const back = Math.min(...pack.map((c) => this.progress(c)));
-    // Hedef MUTLAKA sınırın içinde olmalı; yoksa araba her karede yeniden ışınlanır (eski hata).
-    const base = Math.max(back - 10, limit + 10);
-    const lanes = [-7.5, -2.5, 2.5, 7.5];
-    laggers.forEach((c, k) => {
-      // boş şerit/sıra seç: üst üste binmesinler
-      let s = base - Math.floor(k / 4) * 7;
-      let lat = lanes[k % 4]!;
-      for (let tries = 0; tries < 8; tries++) {
-        const i = this.track.index(s);
-        const x = this.track.px[i]! - this.track.tz[i]! * lat;
-        const z = this.track.pz[i]! + this.track.tx[i]! * lat;
-        const busy = [...this.cars.values()].some((o) => o !== c && Math.hypot(o.x - x, o.z - z) < T.carRadius * 2.5);
-        if (!busy) break;
-        lat = lanes[(k + tries + 1) % 4]!;
-        if (tries % 4 === 3) s -= 6;
-      }
-      this.teleport(c, Math.max(s, limit + 2), lat, Math.max(c.speed, T.maxSpeed * 0.7));
-    });
-    this.ctx.sfx.whoosh();
   }
 
   // ------------------------------------------------------------ eşyalar
@@ -915,13 +969,15 @@ export class ExpensiveCar implements MiniGame {
   }
 
   /**
-   * Kamera yarışan HERKESİ kadrajda tutar: en arkadakinin arkasından, öndekine doğru bakar.
-   * Aradaki mesafe arttıkça yükselir. Mesafe catchupDistance'ı geçemez (geride kalan ışınlanır).
+   * Kamera öndeki grubu izler: lider ve onun en fazla camPack gerisindekiler. Geride kalan ışınlanmaz;
+   * kendini telefonunda ve TV'deki mini haritada görür. Grubun en arkadakinin arkasından, öndekine bakar.
    */
   private updateCamera(dt: number, snap = false) {
     let focus = [...this.cars.values()].filter((c) => !c.finished && this.isActive(c));
     if (!focus.length) focus = [...this.cars.values()];
     if (!focus.length) return;
+    const lead = Math.max(...focus.map((c) => this.progress(c)));
+    focus = focus.filter((c) => this.progress(c) >= lead - T.camPack);
     let tail = focus[0]!;
     let head = focus[0]!;
     let cx = 0, cz = 0;
