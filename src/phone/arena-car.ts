@@ -17,7 +17,9 @@ import { CAR_TUNING as T } from '../shared/expensive-car/tuning';
 import type { Arena } from './arena';
 
 /** Kamera: arabanın ne kadar arkası/üstü, ne kadar önüne bakar */
-const CAM = { back: 9, height: 4.8, ahead: 7, lookY: 1.1, hFov: 74 };
+const CAM = { back: 9, height: 5.4, ahead: 7, lookY: 1.6, hFov: 74 };
+/** Arabanın alt kenarı düğmelerin üst kenarından en az bu kadar (px) yukarıda kalsın */
+const ABOVE_BUTTONS = 10;
 /** İsim etiketi bundan yakındaysa ekranı kaplamasın diye gizlenir */
 const LABEL_NEAR = 14;
 /** Fizik alt adımı (TV ile aynı his) */
@@ -100,7 +102,19 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
   let camYaw = 0;
   let camReady = false;
   let goT = 0;
+  /** Tur geçişinde ortada kısa uyarı ("TUR 2", "SON TUR!") */
+  let lapFlash = '';
+  let lapFlashT = 0;
   let aspect = 1;
+  let viewW = 1;
+  let viewH = 1;
+  /** Görüntünün yukarı kaydırılma miktarı (px): araba düğmelerin arkasında kalmasın */
+  let shift = 0;
+  /** Düğmelerin (yuvarlakların) üst kenarı, kutuya göre (px) */
+  let buttonsTop = Infinity;
+  let measureT = 0;
+  const pad = box.closest('.pad');
+  const projected = new THREE.Vector3();
   let raf = 0;
   let last = performance.now();
   /** Tahmin isabeti (yalnızca ?azdebug ile): her pakette kendi arabanın düzeltme miktarı (birim) */
@@ -114,7 +128,18 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     renderer.setSize(w, h, false);
     aspect = w / h;
     camera.aspect = aspect;
+    viewW = w;
+    viewH = h;
+    measureT = 0;
   };
+
+  /** Düğmeler sonradan eklenir ve dönünce yer değiştirir: arada bir ölç */
+  function measureButtons() {
+    const top = box.getBoundingClientRect().top;
+    let min = Infinity;
+    pad?.querySelectorAll('.arena-row .orb').forEach((o) => (min = Math.min(min, o.getBoundingClientRect().top - top)));
+    buttonsTop = min;
+  }
   const ro = new ResizeObserver(resize);
   ro.observe(box);
   resize();
@@ -169,7 +194,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     let label: THREE.Sprite | null = null;
     if (d.id !== me) {
       label = makeLabel(d.n, PLAYER_COLORS[d.ci]?.hex ?? '#fff');
-      label.position.set(0, 3.6, 0);
+      label.position.set(0, 4.1, 0);
       label.scale.set(3.4, 0.85, 1);
       model.group.add(label);
     }
@@ -245,6 +270,16 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       const shownX = r.sim.x + r.ox;
       const shownZ = r.sim.z + r.oz;
       const shownH = r.sim.heading + r.oh;
+      // Kendi turun arttı: ortada kısa uyarı (başlangıç çizgisini ilk geçiş sayılmaz)
+      if (d.id === me && !fresh && s.ph === 'race' && !d.f && d.l > r.data.l && d.l >= 1) {
+        lapFlash = d.l + 1 >= s.laps ? 'SON TUR! 🏁' : `TUR ${d.l + 1}/${s.laps}`;
+        lapFlashT = 1.6;
+        try {
+          navigator.vibrate?.(120);
+        } catch {
+          /* iPhone'da yok */
+        }
+      }
       r.data = d;
       r.sim = fromSnap(d);
       if (age > 0) advance(r, age, lead);
@@ -333,7 +368,11 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       const fx = Math.sin(camYaw);
       const fz = Math.cos(camYaw);
       const lift = follow === mine ? 1 : 1.8;
-      wantPos.set(px - fx * CAM.back * lift, CAM.height * lift, pz - fz * CAM.back * lift);
+      // Yatay ekranda dikey yer az: kamera biraz daha geride/yüksekte, dolmuş küçülür, önündeki yol sığar
+      const wide = clamp01((aspect - 1) / 1.2);
+      const back = CAM.back + wide * 3;
+      const height = CAM.height + wide * 1.2;
+      wantPos.set(px - fx * back * lift, height * lift, pz - fz * back * lift);
       wantLook.set(px + fx * CAM.ahead, CAM.lookY, pz + fz * CAM.ahead);
       if (!camReady) {
         camPos.copy(wantPos);
@@ -350,8 +389,25 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     // Dar ekranda yanlar görünsün diye yatay açıdan dikey açı; hızlanınca biraz genişler
     const boost = follow && follow.sim.boostT > 0 ? 8 : 0;
     const vFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(CAM.hFov / 2)) / aspect));
-    camera.fov = Math.max(50, Math.min(85, vFov)) + boost;
-    camera.updateProjectionMatrix();
+    camera.fov = Math.max(50 + clamp01((aspect - 1) / 1.2) * 12, Math.min(85, vFov)) + boost;
+    camera.clearViewOffset();
+    // Düğmeler yerinde kalır; araba GÜÇ düğmesinin arkasına düşmesin diye görüntü gerektiği kadar yukarı kayar
+    // (özellikle telefon yan tutulunca). Arabanın arka alt köşesi düğmelerin üst kenarının üstünde kalır.
+    measureT -= fdt;
+    if (measureT <= 0) {
+      measureT = 1;
+      measureButtons();
+    }
+    let want = 0;
+    if (follow && Number.isFinite(buttonsTop)) {
+      camera.updateMatrixWorld();
+      const g = follow.model.group;
+      projected.set(g.position.x - Math.sin(g.rotation.y) * 2.6, 0.3, g.position.z - Math.cos(g.rotation.y) * 2.6).project(camera);
+      const py = ((1 - projected.y) / 2) * viewH;
+      want = Math.max(0, Math.min(viewH * 0.45, py - (buttonsTop - ABOVE_BUTTONS)));
+    }
+    shift += (want - shift) * Math.min(1, fdt * 6);
+    if (shift > 0.5) camera.setViewOffset(viewW, viewH, 0, shift, viewW, viewH);
     // Arkamızdaki araba kamerayla bizim aramıza girip görüşü kapatmasın: bizden kameraya yakın olanlar gizlenir
     if (follow) {
       const near = Math.max(5, camera.position.distanceTo(follow.model.group.position) - 2);
@@ -367,6 +423,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
 
     // HUD
     goT = Math.max(0, goT - fdt);
+    lapFlashT = Math.max(0, lapFlashT - fdt);
     const d = mine?.data;
     const lap = d ? Math.min(s.laps, Math.max(1, d.l + 1)) : 0;
     topHtml = setHtml(
@@ -381,6 +438,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     else if (s.ph === 'count' && s.cd > 0) c = `<div class="n">${Math.ceil(s.cd)}</div><div class="s">Gaz otomatik · ◀ SOL / SAĞ ▶ direksiyon</div>`;
     else if (goT > 0) c = '<div class="n go">BAŞLA!</div>';
     else if (d?.f) c = `<div class="t">🏁 ${d.pl}. oldun!</div>`;
+    else if (lapFlashT > 0) c = `<div class="t lapflash">${lapFlash}</div>`;
     centerHtml = setHtml(centerEl, c, centerHtml);
   }
 
