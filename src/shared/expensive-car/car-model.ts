@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bodyMaterial } from '../../characters';
+import { bodyMaterial } from '../player-material';
 
 const G = {
   body: new THREE.BoxGeometry(2.3, 0.7, 4),

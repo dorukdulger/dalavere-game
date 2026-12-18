@@ -5,7 +5,7 @@ import type { HostApp } from './app';
 import { FinalScene } from './final';
 import { gameById } from './minigames/registry';
 import type { GameContext, MiniGame } from './minigames/types';
-import { makeRng } from './rng';
+import { makeRng } from '../shared/rng';
 import {
   applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, scoreboard, standings,
 } from './scoring';

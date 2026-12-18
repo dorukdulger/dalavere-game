@@ -3,7 +3,7 @@ import { DEFAULT_ROUNDS, HAT_NAMES, MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS, ROU
 import { MINI_GAMES, gameById } from './minigames/registry';
 import type { NetAddress, PlayerInfo, PlayerInput } from '../shared/protocol';
 import { Character } from './characters';
-import { makeRng } from './rng';
+import { makeRng } from '../shared/rng';
 import type { HostApp } from './app';
 import { buildings, ground, nightScene, Snowfall, trees } from './world';
 

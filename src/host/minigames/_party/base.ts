@@ -5,7 +5,7 @@
  */
 import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type ControlLayout, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
-import { makeRng, type Rng } from '../../rng';
+import { makeRng, type Rng } from '../../../shared/rng';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 
 export interface PartyStep {
