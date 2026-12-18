@@ -114,6 +114,22 @@ export function parseRange(raw: string, cap = MAX_CLIP_SECONDS, empty = DEFAULT_
   return { start, end: Math.min(end, start + cap) };
 }
 
+/** Video linkinden kaynak hesap (jenerik için): "https://x.com/yalcdb/status/1" → "@yalcdb" */
+export function sourceHandle(link: string): string | null {
+  const m = /^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]+)\/status\//i.exec(link) ?? /^https?:\/\/(?:www\.)?tiktok\.com\/@([A-Za-z0-9_.]+)/i.exec(link);
+  return m ? `@${m[1]}` : null;
+}
+
+/** memes.txt satırlarından kaynak hesaplar: çok kullanılandan aza, eşitse alfabetik */
+export function videoSources(entries: { link: string | null }[]): string[] {
+  const count = new Map<string, number>();
+  for (const e of entries) {
+    const h = e.link ? sourceHandle(e.link) : null;
+    if (h) count.set(h, (count.get(h) ?? 0) + 1);
+  }
+  return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([h]) => h);
+}
+
 /** "ali-riza-bey-top-sov" → "Ali riza bey top sov" (başlık yazılmamışsa) */
 export function humanize(name: string): string {
   const t = name.replace(/\.[a-z0-9]+$/i, '').replace(/-/g, ' ');

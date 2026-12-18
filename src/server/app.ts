@@ -8,7 +8,7 @@ import {
   type HostToServer, type PhoneToServer, type PhoneView, type ServerToHost, type ServerToPhone,
 } from '../shared/protocol';
 import { EMOJIS, MAX_PLAYERS } from '../shared/constants';
-import { parseMemesTxt } from '../shared/memes';
+import { parseMemesTxt, videoSources } from '../shared/memes';
 import { listAddresses } from './network';
 import { scanClips, serveMedia } from './media';
 import { Room } from './room';
@@ -100,17 +100,20 @@ export async function createApp(opts: AppOptions): Promise<App> {
     if (url.pathname === '/api/memes') {
       const titles: Record<string, string> = {};
       const spans: Record<string, number> = {};
+      let sources: string[] = [];
       try {
-        for (const e of parseMemesTxt(await readFile(join(root, 'content', 'memes.txt'), 'utf8')).entries) {
+        const { entries } = parseMemesTxt(await readFile(join(root, 'content', 'memes.txt'), 'utf8'));
+        for (const e of entries) {
           titles[`${e.situation}/${e.name}`] = e.title;
           if (e.span) spans[`${e.situation}/${e.name}`] = e.span;
         }
+        sources = videoSources(entries);
       } catch {
         /* liste yoksa başlıklar addan üretilir */
       }
       const [real, test] = await Promise.all([scanClips(root, 'memes', titles, spans), scanClips(root, 'memes-test')]);
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ real, test }));
+      res.end(JSON.stringify({ real, test, sources }));
       return;
     }
     if (await serveMedia(root, url.pathname, req, res)) return;
