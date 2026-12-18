@@ -95,13 +95,22 @@ function updateBar() {
 }
 
 let controlsKey = '';
+
+function setPracticeBadge(head: HTMLElement, on: boolean) {
+  const badge = head.querySelector('.practice');
+  if (on && !badge) head.append(el('span', 'practice', 'Deneme: şimdi basabilirsin, sayılmaz'));
+  else if (!on) badge?.remove();
+}
+
 function render(force = false) {
-  // Yalnızca ipucu değiştiyse kontrolleri yeniden kurma (kaydırıcı/parmak takibi bozulmasın)
+  // Yalnızca ipucu ya da deneme rozeti değiştiyse kontrolleri yeniden kurma (kaydırıcı/parmak takibi bozulmasın;
+  // 3B arena tanıtımdan oyuna geçerken baştan kurulmasın)
   if (view && view.screen === 'controls' && phase !== 'lobby' && net.status === 'online') {
-    const k = JSON.stringify({ t: view.title, l: view.layout, p: view.practice });
+    const k = JSON.stringify({ t: view.title, l: view.layout });
     const hint = document.getElementById('hint');
     if (k === controlsKey && hint && controls) {
       hint.textContent = view.hint ?? '';
+      setPracticeBadge(hint.parentElement!, !!view.practice);
       renderedKey = JSON.stringify(view);
       return;
     }
@@ -135,7 +144,7 @@ function render(force = false) {
       const hint = el('p', 'hint', view.hint ?? '');
       hint.id = 'hint';
       head.append(hint);
-      if (view.practice) head.append(el('span', 'practice', 'Deneme: şimdi basabilirsin, sayılmaz'));
+      setPracticeBadge(head, !!view.practice);
       const wrap = el('div', 'pad-wrap');
       wrap.style.flex = '1';
       full.append(head, wrap);

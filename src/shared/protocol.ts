@@ -71,7 +71,7 @@ export interface ControlLayout {
   /** Kontroller yerine mesaj (ör. "Cevabın alındı ✅") */
   locked?: string;
   /** Düğmelerin üstünde canlı arena (TV'den 'stream' ile gelen anlık görüntülerle çizilir) */
-  arena?: 'zoomies';
+  arena?: 'zoomies' | 'expensive-car';
 }
 
 export type PhoneView =

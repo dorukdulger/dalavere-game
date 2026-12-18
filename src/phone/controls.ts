@@ -238,7 +238,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
   if (!layout.locked) {
     if (column) pad.append(grid);
     else if (layout.arena) {
-      // Tam ekran 3B görüntü; altta üstüne binen büyük SOL · DASH · SAĞ
+      // Tam ekran 3B görüntü; altta üstüne binen büyük düğmeler (SOL · DASH/GÜÇ · SAĞ)
       pad.classList.add('arena');
       const box = document.createElement('div');
       box.className = 'arena-box';
@@ -246,7 +246,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
       row.className = 'arena-row';
       row.append(left, center, right);
       pad.append(box, row);
-      arena = mountArena(box, playerId);
+      arena = mountArena(box, playerId, layout.arena);
       cleanups.push(() => arena?.destroy());
     } else pad.append(left, center, right);
 
@@ -337,8 +337,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
   function setButton(id: string, down: boolean) {
     if (state.buttons[id] === down) return;
     state.buttons[id] = down;
-    if (down && arena && (id === 'l' || id === 'r')) arena.turn(id === 'l' ? -1 : 1);
-    if (down && arena && id === 'boost') arena.boost();
+    arena?.button(id, down);
     btnEls.get(id)?.classList.toggle('down', down);
     flush(); // basış hemen gitsin
   }

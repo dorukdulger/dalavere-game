@@ -58,7 +58,8 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
 
 ### 3.1 Pahalı Araba (`expensive-car`)
 - **Kural:** 3 turu ilk bitiren kazanır.
-- **Kontrol:** Sol/sağ direksiyon ve güç düğmesi. Gaz otomatiktir.
+- **Kontrol:** Telefonda altta **SOL · GÜÇ · SAĞ**. Gaz otomatiktir.
+- **Telefon görüntüsü (Mario Kart Faz 2):** Herkes kendi arabasını telefonunda arkadan 3B takip kamerasıyla görür (Zoomies'teki gibi); üstte tur, sıra, kalan süre ve eldeki eşya. Parkur telefonda aynı tohumdan kurulur, TV saniyede 15 durum paketi yollar; aradaki kareler TV ile aynı fizik koduyla tahmin edilir, kendi direksiyonun gecikmesiz uygulanır, TV'nin konumuyla fark yumuşakça kapanır. Kameranın önüne giren arkadaki araba gizlenir. Bitirince lideri izler. TV ortak sahneyi göstermeye devam eder.
 - **Parkur (Mario Kart Faz 1):** Kapalı devre; her oyunda rastgele tohumla düşük frekanslı dalgalı bir oval olarak kurulur (tur ~640 birim, 3 tur). Çok dar virajlı ya da kendine fazla yaklaşan pist reddedilip yeniden üretilir. Başlangıç çizgisi aynı zamanda bitiş çizgisidir, pistin en düz yerine konur; arabalar çizginin hemen arkasına dizilir. Hedef süre ~65 sn, sınır 100 sn. Aynı tohum her zaman aynı pisti verir (telefon da aynı pisti kendisi kurabilsin diye).
 - **Sıralama:** Toplam ilerleme = tur × tur uzunluğu + tur içindeki mesafe; sıralama, lastik bant, kartopu hedefi ve performans bununla hesaplanır. Telefonda "Tur x/3 · n. sıradasın" görünür.
 - **Kutular:** Purna (kısa hızlanma), kartopu (öndekini yavaşlatır), buz (arkaya bırakılır), tos (kısa hızlanma + çarptığı rakibi yoldan çıkarır). Gerideki oyuncuya Purna çıkma ihtimali yüksektir.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STEP, buildLoopTrack } from '../src/shared/expensive-car/track';
 import { makeRng } from '../src/shared/rng';
-import { CAR_TUNING as T } from '../src/host/minigames/expensive-car/tuning';
+import { CAR_TUNING as T } from '../src/shared/expensive-car/tuning';
 
 const opt = { minRadius: T.minCurveRadius, minGap: T.minTrackGap };
 const build = (seed: number) => buildLoopTrack(makeRng(seed), T.lapLength, opt);

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { DIRS, turnDir, type ZoomRider, type ZoomSnap } from '../shared/zoomies';
 import { ZoomWorld, type WorldRider } from '../shared/zoomies-world';
-import type { Arena } from './arena';
+import type { ZoomArena } from './arena';
 
 /** Kamera: motorun ne kadar arkası/üstü, ne kadar önüne bakar */
 const CAM = { back: 8, height: 6.2, ahead: 3.5, lookY: 0.6, hFov: 62 };
@@ -34,7 +34,7 @@ interface Smooth {
   oz: number;
 }
 
-export function mountArena3D(box: HTMLElement, me: string | undefined): Arena {
+export function mountArena3D(box: HTMLElement, me: string | undefined): ZoomArena {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
