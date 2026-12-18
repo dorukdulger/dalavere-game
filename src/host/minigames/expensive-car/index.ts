@@ -7,7 +7,7 @@ import { buildings, disposeTree, ground, nightScene, Snowfall, trees, type Build
 import { Bursts, HintThrottle, Shake } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 import { carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
-import { STEP, buildTrack, ribbon, type Track } from '../../../shared/expensive-car/track';
+import { buildLoopTrack, distanceToTrack, ribbon, type Track } from '../../../shared/expensive-car/track';
 import { CAR_TUNING as T } from './tuning';
 
 type Item = 'purna' | 'snowball' | 'ice' | 'tos';
@@ -26,7 +26,10 @@ interface Car {
   vz: number;
   speed: number;
   hint: number;
+  /** tur içindeki mesafe; toplam ilerleme = lap * pist.length + s */
   s: number;
+  /** çizgiyi kaç kez geçti − 1 (başlangıçta çizginin arkasında: −1) */
+  lap: number;
   lateral: number;
   offroad: boolean;
   boostT: number;
@@ -56,7 +59,7 @@ const ICE_GEO = new THREE.CylinderGeometry(1, 1, 0.08, 20);
 export const META = {
   id: 'expensive-car',
   title: 'Pahalı Araba',
-  rule: 'Bitişe ilk ulaşan kazanır.',
+  rule: `${T.laps} turu ilk bitiren kazanır.`,
   icon: '🏎️',
   tags: ['Yarış', 'Takip kamerası'],
 };
@@ -79,7 +82,8 @@ export class ExpensiveCar implements MiniGame {
   private scene!: THREE.Scene;
   private camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.5, 600);
   private track!: Track;
-  private finishS = 0;
+  /** T.laps tur: bu ilerlemeye ulaşan bitirir */
+  private raceLength = 0;
   private cars = new Map<string, Car>();
   private boxes: Box[] = [];
   private ice: Ice[] = [];
@@ -89,7 +93,7 @@ export class ExpensiveCar implements MiniGame {
   private bots = new Map<string, BotState>();
   private snow = new Snowfall(1500, 70, 40);
   private disposables: { dispose(): void }[] = [];
-  private gate = { x: 0, z: 0, s: 0, mesh: null as THREE.Mesh | null };
+  private gate = { x: 0, z: 0, mesh: null as THREE.Mesh | null };
   private shortcutFound = false;
   private phase: 'preview' | 'countdown' | 'race' | 'done' = 'preview';
   private countdown = T.countdown;
@@ -123,8 +127,8 @@ export class ExpensiveCar implements MiniGame {
     this.ctx = ctx;
     this.rng = makeRng(ctx.seed);
     this.scene = nightScene();
-    this.track = buildTrack(this.rng, T.trackLength + 130);
-    this.finishS = T.trackLength;
+    this.track = buildLoopTrack(this.rng, T.lapLength, { minRadius: T.minCurveRadius, minGap: T.minTrackGap });
+    this.raceLength = T.laps * this.track.length;
     this.buildWorld();
     this.buildCars();
     this.buildHud();
@@ -134,7 +138,7 @@ export class ExpensiveCar implements MiniGame {
     // Tanıtım sırasında pistin üstünden yavaş uçuş.
     this.stopPreview = ctx.stage.addTicker((dt) => {
       if (this.phase !== 'preview') return;
-      this.previewS = (this.previewS + dt * 45) % (this.finishS - 100);
+      this.previewS = (this.previewS + dt * 45) % this.track.length;
       const i = this.track.index(this.previewS);
       const j = this.track.index(this.previewS + 60);
       this.camera.position.set(this.track.px[i]! - 25, 32, this.track.pz[i]! - 10);
@@ -219,7 +223,7 @@ export class ExpensiveCar implements MiniGame {
   getResult(): MiniGameResult {
     const all = [...this.cars.values()];
     const fin = all.filter((c) => c.finished).sort((a, b) => a.finishTime - b.finishTime);
-    const rest = all.filter((c) => !c.finished).sort((a, b) => b.s - a.s);
+    const rest = all.filter((c) => !c.finished).sort((a, b) => this.progress(b) - this.progress(a));
     const ranking: string[][] = [];
     const pushGrouped = (list: Car[], key: (c: Car) => number, eps: number) => {
       let prev: number | null = null;
@@ -231,9 +235,9 @@ export class ExpensiveCar implements MiniGame {
       }
     };
     pushGrouped(fin, (c) => c.finishTime, 0.001);
-    pushGrouped(rest, (c) => c.s, 0.01);
+    pushGrouped(rest, (c) => this.progress(c), 0.01);
     const performance: Record<string, number> = {};
-    for (const c of all) performance[c.info.id] = c.finished ? 100 : Math.max(0, Math.min(99, Math.round((c.s / this.finishS) * 100)));
+    for (const c of all) performance[c.info.id] = c.finished ? 100 : Math.max(0, Math.min(99, Math.round((this.progress(c) / this.raceLength) * 100)));
     const result: MiniGameResult = { ranking, performance };
     if (fin.length >= 2) result.marginSeconds = Math.round((fin[1]!.finishTime - fin[0]!.finishTime) * 100) / 100;
     return result;
@@ -279,7 +283,7 @@ export class ExpensiveCar implements MiniGame {
       b.lane = this.rng.range(-7, 7);
       b.laneT = this.rng.range(2, 5);
     }
-    const look = Math.min(this.track.n - 1, car.hint + 8 + Math.round(car.speed * 0.45));
+    const look = (car.hint + 8 + Math.round(car.speed * 0.45)) % this.track.n;
     const nx = -this.track.tz[look]!;
     const nz = this.track.tx[look]!;
     const tx = this.track.px[look]! + nx * b.lane;
@@ -323,15 +327,14 @@ export class ExpensiveCar implements MiniGame {
       return m;
     };
     add(ribbon(t, -hw, hw, 0.02), new THREE.MeshLambertMaterial({ color: '#272c48' }));
-    add(ribbon(t, -0.25, 0.25, 0.04, 0, t.n - 1, (i) => Math.floor(i / 4) % 2 === 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+    add(ribbon(t, -0.25, 0.25, 0.04, (i) => Math.floor(i / 4) % 2 === 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
     add(ribbon(t, -hw - 0.6, -hw, 0.05), new THREE.MeshBasicMaterial({ color: '#23d5ff' }));
     add(ribbon(t, hw, hw + 0.6, 0.05), new THREE.MeshBasicMaterial({ color: '#ff3fa4' }));
     add(ribbon(t, -wall - 2, -wall, 0.3), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
     add(ribbon(t, wall, wall + 2, 0.3), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
 
-    // Başlangıç ve bitiş çizgileri
-    this.line(56, '#ffffff', 'BAŞLA');
-    this.line(this.finishS, '#ffd84a', 'BİTİŞ');
+    // Kapalı devre: başlangıç çizgisi aynı zamanda bitiş
+    this.line(0, '#ffd84a', 'BAŞLA · BİTİŞ');
 
     // Neon direkler
     const postGeo = new THREE.CylinderGeometry(0.15, 0.2, 6, 6);
@@ -362,17 +365,20 @@ export class ExpensiveCar implements MiniGame {
       for (const side of [-1, 1]) {
         const nx = -t.tz[i]! * side;
         const nz = t.tx[i]! * side;
+        // Kapalı devrede iç taraftaki dekor pistin karşı kısmına düşebilir: piste çok yakın olan atlanır
         if (rng.next() < 0.7) {
           const d = wall + rng.range(14, 40);
-          bspecs.push({
+          const spec = {
             x: t.px[i]! + nx * d, z: t.pz[i]! + nz * d,
             w: rng.range(8, 16), d: rng.range(8, 16), h: rng.range(10, 45),
             rot: Math.atan2(t.tx[i]!, t.tz[i]!),
-          });
+          };
+          if (distanceToTrack(t, spec.x, spec.z) > wall + 4 + Math.max(spec.w, spec.d) * 0.72) bspecs.push(spec);
         }
         if (rng.next() < 0.8) {
           const d = wall + rng.range(3, 10);
-          tspecs.push({ x: t.px[i]! + nx * d, z: t.pz[i]! + nz * d, s: rng.range(0.8, 1.6) });
+          const spec = { x: t.px[i]! + nx * d, z: t.pz[i]! + nz * d, s: rng.range(0.8, 1.6) };
+          if (distanceToTrack(t, spec.x, spec.z) > wall + 2) tspecs.push(spec);
         }
       }
     }
@@ -385,7 +391,7 @@ export class ExpensiveCar implements MiniGame {
     this.padTex = chevronTexture();
     const padMat = new THREE.MeshBasicMaterial({ map: this.padTex, transparent: true, depthWrite: false });
     const padGeo = new THREE.PlaneGeometry(5, 6);
-    for (let s = 260; s < this.finishS - 120; s += T.padSpacing) {
+    for (let s = 120; s < t.length - 60; s += T.padSpacing) {
       const i = t.index(s + this.rng.range(-40, 40));
       const lat = this.rng.range(-6, 6);
       const x = t.px[i]! - t.tz[i]! * lat;
@@ -399,7 +405,7 @@ export class ExpensiveCar implements MiniGame {
     // Kutular
     const qTex = questionTexture();
     this.boxMat = new THREE.MeshStandardMaterial({ map: qTex, emissive: '#ffb000', emissiveIntensity: 0.6, emissiveMap: qTex, transparent: true, opacity: 0.95 });
-    for (let s = 150; s < this.finishS - 80; s += T.boxSpacing) {
+    for (let s = 80; s < t.length - 40; s += T.boxSpacing) {
       const i = t.index(s);
       for (const lat of [-7, -2.5, 2.5, 7]) {
         const mesh = new THREE.Mesh(BOX_GEO, this.boxMat);
@@ -412,11 +418,10 @@ export class ExpensiveCar implements MiniGame {
     }
 
     // Gizli kestirme: viraj içinde, karın içinde parıldayan şeker kamışı kapı.
-    const gs = this.rng.range(0.3, 0.6) * this.finishS;
+    const gs = this.rng.range(0.3, 0.6) * t.length;
     const gi = t.index(gs);
     const side = this.rng.next() < 0.5 ? -1 : 1;
     const off = hw + T.snowWidth * 0.6;
-    this.gate.s = gs;
     this.gate.x = t.px[gi]! - t.tz[gi]! * side * off;
     this.gate.z = t.pz[gi]! + t.tx[gi]! * side * off;
     const gate = new THREE.Mesh(
@@ -465,6 +470,8 @@ export class ExpensiveCar implements MiniGame {
     sg.fillStyle = '#0b1030';
     sg.fillRect(0, 0, 512, 96);
     sg.font = '900 72px system-ui, sans-serif';
+    const tw = sg.measureText(text).width;
+    if (tw > 480) sg.font = `900 ${Math.floor((72 * 480) / tw)}px system-ui, sans-serif`;
     sg.textAlign = 'center';
     sg.textBaseline = 'middle';
     sg.fillStyle = color;
@@ -487,7 +494,8 @@ export class ExpensiveCar implements MiniGame {
     order.forEach((info, k) => {
       const row = Math.floor(k / 4);
       const lat = lanes[k % 4]!;
-      const s = 50 - row * 7;
+      // Çizginin hemen arkasına dizilir: önceki turun sonu (lap −1)
+      const s = t.length - 6 - row * 7;
       const i = t.index(s);
       const model = makeCarModel(info.colorIndex);
       const driver = new Character(info, false);
@@ -502,7 +510,7 @@ export class ExpensiveCar implements MiniGame {
         x: t.px[i]! - t.tz[i]! * lat,
         z: t.pz[i]! + t.tx[i]! * lat,
         heading: Math.atan2(t.tx[i]!, t.tz[i]!),
-        vx: 0, vz: 0, speed: 0, hint: i, s, lateral: lat, offroad: false,
+        vx: 0, vz: 0, speed: 0, hint: i, s, lap: -1, lateral: lat, offroad: false,
         boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ramT: 0, ghostT: 0,
         item: null, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
       };
@@ -610,13 +618,17 @@ export class ExpensiveCar implements MiniGame {
       c.vz *= Math.exp(-T.wallFriction * dt);
       loc.lateral = Math.sign(loc.lateral) * limit;
     }
+    // Çizgiyi ileri geçince s sondan başa sarar → tur arttı (geri geçerse azalır)
+    const ds = loc.s - c.s;
+    if (ds < -this.track.length / 2) c.lap++;
+    else if (ds > this.track.length / 2) c.lap--;
     c.s = loc.s;
     c.lateral = loc.lateral;
     c.offroad = Math.abs(loc.lateral) > T.roadHalfWidth;
 
     // gizli kestirme
     if (!c.finished && Math.hypot(c.x - this.gate.x, c.z - this.gate.z) < T.shortcutGateRadius) {
-      this.teleport(c, this.gate.s + T.shortcutSkip, 0, Math.max(c.speed, T.maxSpeed * 0.8));
+      this.teleport(c, this.progress(c) + T.shortcutSkip, 0, Math.max(c.speed, T.maxSpeed * 0.8));
       this.ctx.sfx.secret();
       if (!this.shortcutFound) {
         this.shortcutFound = true;
@@ -625,7 +637,7 @@ export class ExpensiveCar implements MiniGame {
       }
     }
 
-    if (!c.finished && c.s >= this.finishS) {
+    if (!c.finished && this.progress(c) >= this.raceLength) {
       c.finished = true;
       c.finishTime = this.time;
       c.item = null;
@@ -700,30 +712,41 @@ export class ExpensiveCar implements MiniGame {
     }
   }
 
-  private teleport(c: Car, s: number, lateral: number, speed: number) {
+  /** Toplam ilerlemesi p olan noktaya (tur + tur içi mesafe) ışınla */
+  private teleport(c: Car, p: number, lateral: number, speed: number) {
     const t = this.track;
-    const i = t.index(Math.min(s, this.finishS - 5));
+    p = Math.min(p, this.raceLength - 5);
+    const lap = Math.floor(p / t.length);
+    const s = p - lap * t.length;
+    const i = t.index(s);
     c.x = t.px[i]! - t.tz[i]! * lateral;
     c.z = t.pz[i]! + t.tx[i]! * lateral;
     c.heading = Math.atan2(t.tx[i]!, t.tz[i]!);
     c.vx = t.tx[i]! * speed;
     c.vz = t.tz[i]! * speed;
     c.hint = i;
-    c.s = i * STEP;
+    // yuvarlamadan: index sona sararsa bile bir sonraki karede tur doğru sayılsın
+    c.s = s;
+    c.lap = lap;
     c.spinT = 0;
     c.ghostT = T.ghostTime;
+  }
+
+  /** Yarıştaki toplam ilerleme (sıralama, yetişme, bitiş) */
+  private progress(c: Car) {
+    return c.lap * this.track.length + c.s;
   }
 
   /** Çok geride kalan, grubun arkasına ışınlanır; elenmez. */
   private catchUp() {
     const racing = [...this.cars.values()].filter((c) => !c.finished && this.isActive(c));
     if (racing.length < 2) return;
-    const lead = Math.max(...racing.map((c) => c.s));
+    const lead = Math.max(...racing.map((c) => this.progress(c)));
     const limit = lead - T.catchupDistance;
-    const laggers = racing.filter((c) => c.s < limit && c.ghostT <= 0);
+    const laggers = racing.filter((c) => this.progress(c) < limit && c.ghostT <= 0);
     if (!laggers.length) return;
-    const pack = racing.filter((c) => c.s >= limit);
-    const back = Math.min(...pack.map((c) => c.s));
+    const pack = racing.filter((c) => this.progress(c) >= limit);
+    const back = Math.min(...pack.map((c) => this.progress(c)));
     // Hedef MUTLAKA sınırın içinde olmalı; yoksa araba her karede yeniden ışınlanır (eski hata).
     const base = Math.max(back - 10, limit + 10);
     const lanes = [-7.5, -2.5, 2.5, 7.5];
@@ -797,8 +820,8 @@ export class ExpensiveCar implements MiniGame {
       this.ctx.sfx.boost();
     } else if (item === 'snowball') {
       const ahead = [...this.cars.values()]
-        .filter((o) => o !== c && !o.finished && o.s > c.s)
-        .sort((a, b) => a.s - b.s)[0] ?? null;
+        .filter((o) => o !== c && !o.finished && this.progress(o) > this.progress(c))
+        .sort((a, b) => this.progress(a) - this.progress(b))[0] ?? null;
       const mesh = new THREE.Mesh(BALL_GEO, this.ballMat);
       mesh.position.set(c.x, 2, c.z);
       this.scene.add(mesh);
@@ -887,7 +910,7 @@ export class ExpensiveCar implements MiniGame {
       if (a.finished && b.finished) return a.finishTime - b.finishTime;
       if (a.finished) return -1;
       if (b.finished) return 1;
-      return b.s - a.s;
+      return this.progress(b) - this.progress(a);
     });
   }
 
@@ -903,14 +926,14 @@ export class ExpensiveCar implements MiniGame {
     let head = focus[0]!;
     let cx = 0, cz = 0;
     for (const c of focus) {
-      if (c.s < tail.s) tail = c;
-      if (c.s > head.s) head = c;
+      if (this.progress(c) < this.progress(tail)) tail = c;
+      if (this.progress(c) > this.progress(head)) head = c;
       cx += c.x;
       cz += c.z;
     }
     cx /= focus.length;
     cz /= focus.length;
-    const extent = Math.max(0, head.s - tail.s);
+    const extent = Math.max(0, this.progress(head) - this.progress(tail));
     const i = this.track.index(tail.s);
     const tx = this.track.tx[i]!;
     const tz = this.track.tz[i]!;
@@ -948,7 +971,8 @@ export class ExpensiveCar implements MiniGame {
       if (c.finished) return;
       const itemChanged = this.lastItem.get(c.info.id) !== c.item;
       this.lastItem.set(c.info.id, c.item);
-      const text = `🏁 ${k + 1}. sıradasın${c.item ? ` · Elinde ${ITEM_LABEL[c.item]} → GÜÇ'e bas!` : ' · Kutulara çarp!'}${c.boostT > 0 ? ' · 🚀' : ''}`;
+      const lap = Math.min(T.laps, Math.max(1, c.lap + 1));
+      const text = `🏁 Tur ${lap}/${T.laps} · ${k + 1}. sıradasın${c.item ? ` · Elinde ${ITEM_LABEL[c.item]} → GÜÇ'e bas!` : ' · Kutulara çarp!'}${c.boostT > 0 ? ' · 🚀' : ''}`;
       this.hints.maybe(c.info.id, text, (t) => this.ctx.setHint(c.info.id, t), itemChanged);
     });
   }
