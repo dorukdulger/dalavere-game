@@ -10,9 +10,9 @@ import { carSharedResources, makeCarModel, type CarModel } from './car-model';
 import { STEP, buildTrack, ribbon, type Track } from './track';
 import { CAR_TUNING as T } from './tuning';
 
-type Item = 'purna' | 'snowball' | 'ice';
-const ITEM_LABEL: Record<Item, string> = { purna: '🚀 PURNA', snowball: '❄️ KARTOPU', ice: '🧊 BUZ' };
-const ITEM_ICON: Record<Item, string> = { purna: '🚀', snowball: '❄️', ice: '🧊' };
+type Item = 'purna' | 'snowball' | 'ice' | 'tos';
+const ITEM_LABEL: Record<Item, string> = { purna: '🚀 PURNA', snowball: '❄️ KARTOPU', ice: '🧊 BUZ', tos: '💥 TOS' };
+const ITEM_ICON: Record<Item, string> = { purna: '🚀', snowball: '❄️', ice: '🧊', tos: '💥' };
 
 interface Car {
   info: PlayerInfo;
@@ -34,6 +34,8 @@ interface Car {
   spinT: number;
   spinDir: number;
   iceT: number;
+  /** TOS eşyası aktifken: rakibe çarpınca onu yoldan çıkarır */
+  ramT: number;
   ghostT: number;
   item: Item | null;
   finished: boolean;
@@ -83,6 +85,7 @@ export class ExpensiveCar implements MiniGame {
   private ice: Ice[] = [];
   private balls: Ball[] = [];
   private fuzeUsed = false;
+  private ramUsed = false;
   private bots = new Map<string, BotState>();
   private snow = new Snowfall(1500, 70, 40);
   private disposables: { dispose(): void }[] = [];
@@ -500,7 +503,7 @@ export class ExpensiveCar implements MiniGame {
         z: t.pz[i]! + t.tx[i]! * lat,
         heading: Math.atan2(t.tx[i]!, t.tz[i]!),
         vx: 0, vz: 0, speed: 0, hint: i, s, lateral: lat, offroad: false,
-        boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ghostT: 0,
+        boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ramT: 0, ghostT: 0,
         item: null, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
       };
       this.cars.set(info.id, car);
@@ -534,6 +537,7 @@ export class ExpensiveCar implements MiniGame {
     c.slowT = Math.max(0, c.slowT - dt);
     c.spinT = Math.max(0, c.spinT - dt);
     c.iceT = Math.max(0, c.iceT - dt);
+    c.ramT = Math.max(0, c.ramT - dt);
     // Hayalet, başka bir arabanın içindeyken bitmez: çıkınca çarpışma açılır.
     if (c.ghostT > 0) {
       const overlapping = [...this.cars.values()].some((o) => o !== c && !o.finished && Math.hypot(o.x - c.x, o.z - c.z) < T.carRadius * 2);
@@ -668,7 +672,23 @@ export class ExpensiveCar implements MiniGame {
         B.x += nx * push;
         B.z += nz * push;
         const rel = (B.vx - A.vx) * nx + (B.vz - A.vz) * nz;
-        if (rel < 0) {
+        // TOS: aktifken rakibe çarpınca onu şiddetle yoldan çıkarır (karşılıklıysa normal çarpışma)
+        const ramA = A.ramT > 0 && B.ramT <= 0;
+        const ramB = B.ramT > 0 && A.ramT <= 0;
+        if (ramA || ramB) {
+          const victim = ramA ? B : A;
+          const sign = ramA ? 1 : -1;
+          victim.vx += nx * sign * T.ramImpulse;
+          victim.vz += nz * sign * T.ramImpulse;
+          victim.spinT = T.ramSpinTime;
+          victim.spinDir = this.rng.next() < 0.5 ? -1 : 1;
+          this.ctx.sfx.bump();
+          this.shake.shake(0.5);
+          if (!this.ramUsed) {
+            this.ramUsed = true;
+            this.ctx.emit('yoldan-cikardi', victim.info.id);
+          }
+        } else if (rel < 0) {
           const imp = Math.min(12, -rel * 0.6 + T.bumpPush * 0.1);
           A.vx -= nx * imp;
           A.vz -= nz * imp;
@@ -749,8 +769,12 @@ export class ExpensiveCar implements MiniGame {
         const pos = ranked.indexOf(c);
         const frac = ranked.length > 1 ? pos / (ranked.length - 1) : 0;
         const purna = T.purnaChanceLeader + (T.purnaChanceLast - T.purnaChanceLeader) * frac;
+        const rest = 1 - purna;
         const r = this.rng.next();
-        c.item = r < purna ? 'purna' : r < purna + (1 - purna) / 2 ? 'snowball' : 'ice';
+        c.item = r < purna ? 'purna'
+          : r < purna + rest * T.tosChance ? 'tos'
+          : r < purna + rest * T.tosChance + rest * (1 - T.tosChance) / 2 ? 'snowball'
+          : 'ice';
         this.ctx.sfx.pickup();
         this.bursts.emit(new THREE.Vector3(b.x, 1.4, b.z), '#ffd84a', 22, 8);
         if (c.item === 'purna' && frac >= 0.5 && ranked.length >= 3) {
@@ -780,6 +804,10 @@ export class ExpensiveCar implements MiniGame {
       this.scene.add(mesh);
       this.balls.push({ mesh, from: c, target: ahead, t: 0, sx: c.x, sz: c.z, dx: Math.sin(c.heading), dz: Math.cos(c.heading) });
       this.ctx.sfx.throwIt();
+    } else if (item === 'tos') {
+      c.ramT = T.ramTime;
+      c.boostT = Math.max(c.boostT, T.ramBoostTime);
+      this.ctx.sfx.boost();
     } else {
       const mesh = new THREE.Mesh(ICE_GEO, this.iceMat);
       const x = c.x - Math.sin(c.heading) * 4.5;

@@ -20,7 +20,8 @@ interface Walker {
   wander: { x: number; z: number; t: number };
 }
 
-export type GameChoice = { kind: 'single'; id: string } | { kind: 'mixed' };
+export interface CustomItem { id: string; rounds: number }
+export type GameChoice = { kind: 'single'; id: string } | { kind: 'mixed' } | { kind: 'custom'; items: CustomItem[] };
 
 /** Tek oyun için tur seçenekleri; karışık gece dokümandaki 10/20/30. */
 const SINGLE_ROUNDS = [1, 3, 5, 10] as const;
@@ -61,6 +62,11 @@ export class Lobby {
     hub: HTMLElement; list: HTMLElement; count: HTMLElement;
   };
   choice: GameChoice | null = null;
+  /** Özel seçim kuruluyor: hub'da oyun eklenip sıralanıyor, henüz onaylanmadı */
+  private customPicking = false;
+  private customItems: CustomItem[] = [];
+  /** Sıradaki hangi oyunun turu düzenleniyor (hub'da oyun ayarları gösterilir) */
+  private editingIndex: number | null = null;
   private addresses: NetAddress[] = [];
   private port = location.port ? Number(location.port) : 80;
   private ip = store.get('yp_ip') ?? '';
@@ -101,15 +107,19 @@ export class Lobby {
   // ------------------------------------------------------------ oyun seçimi (hub)
   setChoice(choice: GameChoice | null) {
     this.choice = choice;
+    this.customPicking = false;
     this.app.sfx.pickup();
     this.renderChoice();
   }
 
   private get rounds(): number {
-    return this.choice?.kind === 'mixed' ? this.roundsMixed : this.roundsSingle;
+    if (this.choice?.kind === 'mixed') return this.roundsMixed;
+    if (this.choice?.kind === 'custom') return this.choice.items.reduce((sum, it) => sum + it.rounds, 0);
+    return this.roundsSingle;
   }
 
   private renderChoice() {
+    if (this.customPicking) return this.renderCustomPicker();
     const c = this.choice;
     this.root.classList.toggle('picked', !!c);
     // Orta: oyun kartları
@@ -120,7 +130,15 @@ export class Lobby {
       this.els.hub.append(title);
       const mixed = this.card('🎲', 'Karışık Gece', `${MINI_GAMES.length} oyun karışık sırayla, puanlar birikir. Asıl parti modu.`, ['10 · 20 · 30 tur'], () => this.setChoice({ kind: 'mixed' }));
       mixed.classList.add('wide');
-      this.els.hub.append(mixed);
+      const custom = this.card('🧩', 'Özel Seçim', 'Hangi oyunların oynanacağını ve sırasını sen belirle.', ['Kendi sıran'], () => {
+        this.customItems = [];
+        this.editingIndex = null;
+        this.customPicking = true;
+        this.app.sfx.pickup();
+        this.renderChoice();
+      });
+      custom.classList.add('wide');
+      this.els.hub.append(mixed, custom);
       const groups: [string, 'action' | 'quick' | 'social'][] = [['🎁 Sosyal', 'social'], ['⚡ Kısa oyunlar', 'quick'], ['🏃 Aksiyon', 'action']];
       for (const [label, kind] of groups) {
         const h = document.createElement('div');
@@ -144,43 +162,215 @@ export class Lobby {
     const meta = c.kind === 'single' ? gameById(c.id) : null;
     const head = document.createElement('div');
     head.className = 'chosen';
-    head.innerHTML = `<span class="ic">${meta?.icon ?? '🎲'}</span><div><b></b><small></small></div>`;
-    head.querySelector('b')!.textContent = meta?.title ?? 'Karışık Gece';
-    head.querySelector('small')!.textContent = meta?.rule ?? 'Tüm oyunlar sırayla';
+    head.innerHTML = `<span class="ic">${meta?.icon ?? (c.kind === 'custom' ? '🧩' : '🎲')}</span><div><b></b><small></small></div>`;
+    head.querySelector('b')!.textContent = meta?.title ?? (c.kind === 'custom' ? 'Özel Seçim' : 'Karışık Gece');
+    head.querySelector('small')!.textContent = meta?.rule
+      ?? (c.kind === 'custom' ? c.items.map((it) => `${gameById(it.id)?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}`).join(' → ') : 'Tüm oyunlar sırayla');
     const back = document.createElement('button');
     back.className = 'back';
-    back.textContent = '← Oyun değiştir';
-    back.onclick = () => this.setChoice(null);
+    back.textContent = c.kind === 'custom' ? '← Sırayı düzenle' : '← Oyun değiştir';
+    back.onclick = () => {
+      if (c.kind === 'custom') {
+        this.customItems = c.items.map((it) => ({ ...it }));
+        this.editingIndex = null;
+        this.customPicking = true;
+        this.renderChoice();
+      } else {
+        this.setChoice(null);
+      }
+    };
+    box.append(head, back);
+    if (c.kind === 'custom') {
+      const note = document.createElement('p');
+      note.className = 'pick-hint';
+      note.style.margin = '1rem 0 0';
+      note.style.fontSize = '.9rem';
+      note.textContent = `${c.items.length} oyun, toplam ${this.rounds} tur.`;
+      box.append(note);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = '<label>Kaç tur?</label>';
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : SINGLE_ROUNDS;
+      for (const r of options) {
+        const b = document.createElement('button');
+        b.innerHTML = `${r}<small>~${Math.max(2, Math.round(r * 2.5))} dk</small>`;
+        b.classList.toggle('on', r === this.rounds);
+        b.onclick = () => {
+          if (c.kind === 'mixed') {
+            this.roundsMixed = r;
+            store.set('yp_rounds', String(r));
+          } else {
+            this.roundsSingle = r;
+            store.set('yp_rounds_single', String(r));
+          }
+          this.renderChoice();
+        };
+        seg.append(b);
+      }
+      row.append(seg);
+      box.append(row);
+    }
+    const start = document.createElement('button');
+    start.className = 'startbtn';
+    start.onclick = () => {
+      if (this.canStart()) this.app.startGame(this.rounds, this.gameIds(), c.kind === 'custom');
+    };
+    box.append(start);
+    this.updateStart();
+  }
+
+  // ------------------------------------------------------------ özel seçim kurulumu
+  private renderCustomPicker() {
+    this.root.classList.add('picked');
+    this.els.hub.innerHTML = '';
+    const editing = this.editingIndex !== null ? this.customItems[this.editingIndex] : undefined;
+    if (editing) this.renderCustomItemSettings(editing);
+    else this.renderCustomGrid();
+    this.renderCustomOrderPanel();
+  }
+
+  /** hub: tüm oyunlar, tıklanınca sıraya eklenir */
+  private renderCustomGrid() {
+    const title = document.createElement('h2');
+    title.textContent = 'Hangi oyunlar, hangi sırayla?';
+    this.els.hub.append(title);
+    const hint = document.createElement('p');
+    hint.className = 'cgroup';
+    hint.style.textTransform = 'none';
+    hint.style.letterSpacing = 'normal';
+    hint.textContent = 'Bir karta tıkla, sıraya eklensin (aynı oyunu birden fazla kez de ekleyebilirsin)';
+    this.els.hub.append(hint);
+    const grid = document.createElement('div');
+    grid.className = 'cards';
+    for (const g of MINI_GAMES) {
+      grid.append(this.card(g.icon, g.title, g.rule, g.tags, () => {
+        this.customItems.push({ id: g.id, rounds: 1 });
+        this.editingIndex = this.customItems.length - 1;
+        this.app.sfx.pickup();
+        this.renderChoice();
+      }));
+    }
+    this.els.hub.append(grid);
+  }
+
+  /** hub: sıradaki tek bir oyunun kaç tur oynanacağı */
+  private renderCustomItemSettings(item: CustomItem) {
+    const g = gameById(item.id);
+    const i = this.editingIndex!;
+    const head = document.createElement('div');
+    head.className = 'chosen';
+    head.innerHTML = `<span class="ic">${g?.icon ?? '❓'}</span><div><b></b><small></small></div>`;
+    head.querySelector('b')!.textContent = `${i + 1}. ${g?.title ?? item.id}`;
+    head.querySelector('small')!.textContent = g?.rule ?? '';
+    head.style.margin = '0 0 1rem';
+    this.els.hub.append(head);
     const row = document.createElement('div');
     row.className = 'row';
-    row.innerHTML = '<label>Kaç tur?</label>';
+    row.innerHTML = '<label>Bu oyun kaç tur oynansın?</label>';
     const seg = document.createElement('div');
     seg.className = 'seg';
-    const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : SINGLE_ROUNDS;
-    for (const r of options) {
+    for (const r of SINGLE_ROUNDS) {
       const b = document.createElement('button');
       b.innerHTML = `${r}<small>~${Math.max(2, Math.round(r * 2.5))} dk</small>`;
-      b.classList.toggle('on', r === this.rounds);
+      b.classList.toggle('on', r === item.rounds);
       b.onclick = () => {
-        if (c.kind === 'mixed') {
-          this.roundsMixed = r;
-          store.set('yp_rounds', String(r));
-        } else {
-          this.roundsSingle = r;
-          store.set('yp_rounds_single', String(r));
-        }
+        item.rounds = r;
         this.renderChoice();
       };
       seg.append(b);
     }
     row.append(seg);
-    const start = document.createElement('button');
-    start.className = 'startbtn';
-    start.onclick = () => {
-      if (this.canStart()) this.app.startGame(this.rounds, this.gameIds());
+    this.els.hub.append(row);
+    const exit = document.createElement('button');
+    exit.className = 'back';
+    exit.textContent = '← Çıkış (listeye dön)';
+    exit.onclick = () => {
+      this.editingIndex = null;
+      this.renderChoice();
     };
-    box.append(head, back, row, start);
-    this.updateStart();
+    this.els.hub.append(exit);
+  }
+
+  /** sol panel: eklenen sıra, hep görünür */
+  private renderCustomOrderPanel() {
+    const box = this.els.choice;
+    box.innerHTML = '';
+    const head = document.createElement('h2');
+    head.textContent = `Sıra (${this.customItems.length})`;
+    head.style.margin = '0 0 .6rem';
+    box.append(head);
+    if (!this.customItems.length) {
+      box.innerHTML += '<div class="pick-hint" style="font-size:.9rem">👉 Ortadan oyun ekle</div>';
+    } else {
+      const list = document.createElement('div');
+      list.className = 'custom-order';
+      this.customItems.forEach((it, i) => {
+        const g = gameById(it.id);
+        const row = document.createElement('div');
+        row.className = 'co-row';
+        if (i === this.editingIndex) row.classList.add('on');
+        row.innerHTML = `<b>${i + 1}</b><span class="ic">${g?.icon ?? '❓'}</span><span class="nm">${g?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}</span>`;
+        row.onclick = () => {
+          this.editingIndex = i;
+          this.renderChoice();
+        };
+        const btns = document.createElement('span');
+        btns.className = 'co-btns';
+        const mk = (label: string, title: string, onClick: () => void) => {
+          const b = document.createElement('button');
+          b.textContent = label;
+          b.title = title;
+          b.onclick = (e) => {
+            e.stopPropagation();
+            onClick();
+          };
+          return b;
+        };
+        if (i > 0) btns.append(mk('▲', 'Yukarı taşı', () => {
+          [this.customItems[i - 1], this.customItems[i]] = [this.customItems[i]!, this.customItems[i - 1]!];
+          this.editingIndex = null;
+          this.renderChoice();
+        }));
+        if (i < this.customItems.length - 1) btns.append(mk('▼', 'Aşağı taşı', () => {
+          [this.customItems[i], this.customItems[i + 1]] = [this.customItems[i + 1]!, this.customItems[i]!];
+          this.editingIndex = null;
+          this.renderChoice();
+        }));
+        btns.append(mk('✕', 'Listeden çıkar', () => {
+          this.customItems.splice(i, 1);
+          if (this.editingIndex !== null) this.editingIndex = null;
+          this.renderChoice();
+        }));
+        row.append(btns);
+        list.append(row);
+      });
+      box.append(list);
+    }
+    const back = document.createElement('button');
+    back.className = 'back';
+    back.textContent = '← Vazgeç';
+    back.onclick = () => {
+      this.customPicking = false;
+      this.editingIndex = null;
+      if (this.choice?.kind !== 'custom') this.choice = null;
+      this.renderChoice();
+    };
+    const go = document.createElement('button');
+    go.className = 'startbtn';
+    go.disabled = !this.customItems.length;
+    go.textContent = this.customItems.length ? `✓ Onayla (${this.customItems.length} oyun)` : 'En az 1 oyun ekle';
+    go.onclick = () => {
+      if (!this.customItems.length) return;
+      this.choice = { kind: 'custom', items: this.customItems.map((it) => ({ ...it })) };
+      this.customPicking = false;
+      this.editingIndex = null;
+      this.app.sfx.pickup();
+      this.renderChoice();
+    };
+    box.append(back, go);
   }
 
   private card(icon: string, title: string, rule: string, tags: string[], onClick: () => void): HTMLElement {
@@ -198,7 +388,9 @@ export class Lobby {
   gameIds(): string[] {
     const c = this.choice;
     if (!c) return [];
-    return c.kind === 'mixed' ? MINI_GAMES.map((g) => g.id) : [c.id];
+    if (c.kind === 'mixed') return MINI_GAMES.map((g) => g.id);
+    if (c.kind === 'custom') return c.items.flatMap((it) => Array<string>(it.rounds).fill(it.id));
+    return [c.id];
   }
 
   private updateStart() {

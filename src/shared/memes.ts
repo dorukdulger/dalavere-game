@@ -20,12 +20,12 @@ export const RESULT_SITUATIONS = [
 /**
  * Oyun sürerken köşede çalan anlık klipler.
  * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
- * kendi-izine / son-iki / daralma: Zoomies · fuze: Pahalı Araba kartopu isabeti ·
+ * kendi-izine / son-iki / daralma: Zoomies · fuze / yoldan-cikardi: Pahalı Araba kartopu isabeti / tos ile yoldan çıkarma ·
  * cevapsiz / son-saniye: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Kartlar
  */
 export const INSTANT_SITUATIONS = [
   'kestirme', 'purna', 'birini-dusurme', 'yanlis-top', 'bocek-isirdi', 'kacin',
-  'kendi-izine', 'son-iki', 'daralma', 'fuze', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
+  'kendi-izine', 'son-iki', 'daralma', 'fuze', 'yoldan-cikardi', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
 ] as const;
 /** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce */
 export const EVENT_SITUATIONS = [

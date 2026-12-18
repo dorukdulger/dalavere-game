@@ -39,6 +39,8 @@ Lobi → [Tanıtım → Mini oyun → Sonuç → Meme → Puan tablosu] × N tur
 
 **Mini oyun sırası:** Açık oyunlar karıştırılıp sırayla oynanır, torba bitince yeniden karıştırılır. Torba sınırında aynı oyun art arda gelmez.
 
+**Lobide üç mod:** Karışık Gece (tüm oyunlar karışık, 10/20/30 tur), Tek Oyun (bir oyun 1/3/5/10 tur üst üste), Özel Seçim (host sırayı kendi kurar: bir oyunu sıraya ekler, her eklemenin kaç tur üst üste oynanacağını — 1/3/5/10 — ayrıca seçer; aynı oyun sıraya birden fazla kez, farklı tur sayılarıyla eklenebilir; toplam tur = tüm eklemelerin turlarının toplamı, karıştırılmadan tam o sırayla oynanır).
+
 **Ev sahibi kontrolleri (ekrandaki bilgisayar):** Başlat, Duraklat (`P`), klibi geç (`Boşluk`), turu iptal et ve puansız geç (`Esc`, onay ister).
 
 ### Puanlama
@@ -58,7 +60,7 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
 - **Kural:** Bitişe ilk ulaşan kazanır.
 - **Kontrol:** Sol/sağ direksiyon ve güç düğmesi. Gaz otomatiktir.
 - **Parkur:** Her oyunda rastgele tohumla, hazır parçalardan kurulur. Hedef süre 60 sn, sınır 90 sn.
-- **Kutular:** Purna (kısa hızlanma), kartopu (öndekini yavaşlatır), buz (arkaya bırakılır). Gerideki oyuncuya Purna çıkma ihtimali yüksektir.
+- **Kutular:** Purna (kısa hızlanma), kartopu (öndekini yavaşlatır), buz (arkaya bırakılır), tos (kısa hızlanma + çarptığı rakibi yoldan çıkarır). Gerideki oyuncuya Purna çıkma ihtimali yüksektir.
 - **Gizli kestirme:** Her parkurda 1 tane, yeri değişir. İlk bulan `shortcut_found` olayını tetikler.
 - **Kamera:** Tek kamera herkesi göstermeye çalışır. Çok geride kalan, grubun arkasına ışınlanır, elenmez.
 - **Performans:** Alınan yol yüzdesi. Bitirenler için 100. Bitirenler arasındaki fark ayrıca saniye olarak kaydedilir.
@@ -109,7 +111,7 @@ Sabit, DOM tabanlı büyük ekran: kamera yok, herkes hep ekranda. Her biri 60-1
 
 | Kimlik | Ad | Kural | Kontrol |
 |---|---|---|---|
-| `cards-against` | İnsanlığa Karşı Kartlar | Gerçek Cards Against Humanity: TV'de boşluklu siyah kart, herkesin telefonunda **5 beyaz cevap kartı**. Oynanan kart atılır, yerine desteden yenisi gelir; oynanan kart **o gece bir daha gelmez** (oyun ikinci kez seçilse de). Cevaplar TV'de tek tek açılır, hakem telefonundan en komiğini seçer: +1. Hakem her turda değişir. Deste: 52 siyah, **200 beyaz** kart (CAH'ten Türkçeye uyarlanmış ve yerelleştirilmiş, `content/cah.json`). **Tur sayısı desteden hesaplanır:** başta 5·n kart dağıtılır, her turda n−1 kart harcanır → 5·n + (n−1)·tur ≤ kalan kart; hedef herkesin bir kez hakem olması (en az 8, en fazla 12 tur). 12 kişi: 60 + 11·12 = 192 kart, 12 tur | Kart seçme |
+| `cards-against` | İnsanlığa Karşı Kartlar | TV'de boşluklu siyah kart; hakem dışında herkes telefonundan **kendi cevabını yazar** (önceden yazılmış kart yok). Cevaplar TV'de tek tek açılır, hakem telefonundan en komiğini seçer: +1. Hakem her turda değişir. Deste: 52 siyah soru kartı (`content/cah.json`), oynanan soru **o gece bir daha gelmez** (oyun ikinci kez seçilse de). **Tur sayısı oyuncu sayısına eşit** (en az 8, en fazla 12) ki herkes en az bir kez hakem olsun — artık beyaz kart destesine bağlı bir sınır yok | Yazı |
 | `year-wrapped` | Kimin 2026'sı? | Herkes yılını 2 kısa cevapla anlatır; Wrapped tarzı kartlar gelir, kartın kime ait olduğunu bil. Bilen +2, kartın sahibi yanılttığı her kişi için +1 (en fazla 3) | Yazı, sonra oyuncu isimleri |
 | `rare-answer` | Nadir Cevap | **7 soru**. "Bir meyve": yalnız sen seçtiysen +3, iki kişi +1, kalabalık 0. Cevap **listeden seçilir** (her soruda 50-250 cevaplık liste, eş anlamlılarla: "CR7" = "Ronaldo" = "Cristiano Ronaldo"), böylece aynı şeyi farklı yazanlar aynı sayılır. Listede olmayan cevap da gönderilebilir; TV'de kesik çerçeveyle "listede yok" diye işaretlenir, ev sahibi geçersizse tıklayıp iptal eder | Yazı + öneri listesi |
 | `color-memory` | Renk Hafızası | Hedef renk 3 sn **telefonda** (tüm ekran) ve TV'de gösterilir; telefonda ton/doygunluk/**açıklık** (0 siyah, ortası saf renk, 1 beyaz) ile yeniden yap (**7 renk**). Hedefler açık ve canlı (açıklık %50-80, doygunluk %60-100); kaydırıcılar da canlı bir renkle başlar. Sonuçta telefonda hedef ve senin rengin yan yana | 3 kaydırıcı + gönder |
@@ -205,6 +207,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `son-iki` | Zoomies'te 3+ kişilik turda son iki motor kalınca (anlık) |
 | `daralma` | Zoomies'te arena daralmaya başlayınca (anlık) |
 | `fuze` | Pahalı Araba'da güdümlü kartopu birini vurunca (anlık) |
+| `yoldan-cikardi` | Pahalı Araba'da tos ile rakip yoldan çıkarılınca (anlık) |
 | `cevapsiz` | Hızlı Hesap / Emoji Film / Bilgi Yarışması / Nadir Cevap'ta süre doldu, bağlı bir oyuncu hiç cevap vermedi (anlık) |
 | `son-saniye` | Yazılı bilgi oyunlarında son 1,5 sn'de doğru cevap (anlık) |
 | `mukemmel` | Renk Hafızası'nda 9+/10 renk (anlık) |
@@ -218,7 +221,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `final-sondan-ikinci` | Finalde sondan ikinci için |
 | `final-cok-ikinci` | Finalde en çok 2. olan kişi için |
 | `final-sonuncu` | Finalde sonuncu için |
-| `final-birinci` | Finalde şampiyon için. Kişisel klibi varsa o oynar. Görülmemiş klip kaldıysa ikinci bir kutlama klibi daha |
+| `final-birinci` | Finalde şampiyon için, tek klip |
 
 Final klipleri: sonuncu → sondan ikinci → en çok ikinci → şampiyon. Sonra Gecenin Özeti (Wrapped), kesilen sahneler (uzun gecelerde), jenerik (yapımcılar → oyuncular → `jenerik-kapanis`: mutlu son) ve kürsü.
 

@@ -160,6 +160,16 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .chosen b { display: block; font-size: 1.3rem; }
 .chosen small { color: var(--muted); font-size: .8rem; }
 .back { margin-top: .4rem; background: none; color: var(--cyan); font-size: .85rem; font-weight: 700; padding: 0; }
+.custom-order { display: flex; flex-direction: column; gap: .4rem; max-height: 40vh; overflow-y: auto; scrollbar-width: none; }
+.co-row { display: flex; align-items: center; gap: .5rem; padding: .4rem .6rem; border-radius: .7rem; background: #ffffff10; cursor: pointer; }
+.co-row:hover { background: #ffffff1c; }
+.co-row.on { background: #ff3fa42e; outline: 2px solid var(--pink); }
+.co-row b { color: var(--muted); font-size: .8rem; width: 1.2em; text-align: center; }
+.co-row .ic { font-size: 1.2rem; }
+.co-row .nm { flex: 1; font-size: .85rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-btns { display: flex; gap: .25rem; flex-shrink: 0; }
+.co-btns button { padding: .25em .5em; border-radius: .5rem; background: #ffffff18; font-size: .75rem; font-weight: 800; }
+.co-btns button:hover { background: #ffffff30; }
 
 /* Final düğmeleri */
 .final-btns { position: absolute; bottom: 2rem; display: flex; gap: 1rem; pointer-events: auto; }

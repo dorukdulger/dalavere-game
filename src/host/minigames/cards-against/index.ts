@@ -6,40 +6,44 @@ import { loadContent } from '../_party/content';
 export const META = {
   id: 'cards-against',
   title: 'İnsanlığa Karşı Kartlar',
-  rule: 'Siyah karttaki boşluğa elindeki en komik cevabı koy; hakem kazananı seçer.',
+  rule: 'Siyah karttaki boşluğa en komik cevabını sen yaz; hakem kazananı seçer.',
   icon: '🃏',
   tags: ['Sosyal', 'Kart'],
 };
 
-interface Deck { black: string[]; white: string[] }
+interface Deck { black: string[] }
 
-/** Herkesin elinde hep 5 cevap: oynanan kart atılır, desteden yenisi gelir */
-export const HAND = 5;
-const PICK = 35;
+/** Cevap yazma süresi (sn) */
+const PICK = 40;
 /** Okuma: kartlar TV'de tek tek açılır (sn / kart) */
 const READ_EACH = 2.2;
 const JUDGE = 30;
 const REVEAL = 7;
+/** Herkes en az bir kez hakem olsun diye tur sayısı en az oyuncu sayısı kadar (ama 8-12 arası) */
 const MIN_ROUNDS = 8;
 const MAX_ROUNDS = 12;
 
+/** Otopilot: gerçek oyuncu değil, sadece geliştirme sahte telefonları için örnek cevaplar */
+const BOT_FILLERS = [
+  'Bir tabak dolusu pişmanlık', 'Amcamın bıyığı', 'Gizli bir Netflix hesabı', 'Sosyal medya bağımlılığı',
+  'Kayınvalidemin bakışları', 'Üç kilo baklava', 'Beklenmedik bir fatura', 'Komşunun köpeği',
+  'Bitmeyen bir toplantı', 'Wi-Fi şifresini unutmak', 'Soğuk çay', 'Trafik',
+];
+
 /**
- * Gece boyunca oynanan kartlar: oyun tekrar seçilse de aynı cevap/soru bir daha gelmez.
+ * Gece boyunca oynanan siyah kartlar: oyun tekrar seçilse de aynı soru bir daha gelmez.
  * (Sayfa yenilenirse sıfırlanır. Deste gerçekten yetmezse baştan karılır.)
  */
-const usedWhite = new Set<string>();
 const usedBlack = new Set<string>();
 
 /**
- * Tur sayısı desteye göre: başta herkese 5 kart, her turda hakem hariç herkes 1 kart oynar ve 1 çeker.
- * 5·n + (n−1)·tur ≤ kalan kart. Hedef: herkes en az bir kez hakem olsun (n tur), en az 8, en fazla 12.
- * 12 kişi + 200 kart → 60 + 11·12 = 192 kart, 12 tur.
+ * Tur sayısı: herkes en az bir kez hakem olsun diye hedef oyuncu sayısı kadar,
+ * ama en az 8 en fazla 12 (deste bu kadar siyah kartı karşılamıyorsa kısılır).
  */
-export function roundsFor(players: number, available: number): number {
+export function roundsFor(players: number, availableBlack: number): number {
   const n = Math.max(2, players);
   const target = Math.min(MAX_ROUNDS, Math.max(MIN_ROUNDS, n));
-  const byDeck = Math.floor((available - HAND * n) / (n - 1));
-  return Math.max(0, Math.min(target, byDeck));
+  return Math.max(0, Math.min(target, availableBlack));
 }
 
 /** Siyah karttaki boşluk(lar)ı HTML'de çizgiye ya da verilen cevaba çevirir */
@@ -51,22 +55,20 @@ export class CardsAgainst extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['🃏 Elinde hep 5 cevap kartı var', '✍️ Boşluğa en komiğini koy', '👨‍⚖️ Hakem her turda değişir, kazananı seçer'];
+  controlsLegend = ['✍️ Boşluğa koyacağın cevabı kendin yaz', '🏆 En komik cevap kazanır', '👨‍⚖️ Hakem her turda değişir, kazananı seçer'];
   layout: ControlLayout = {
     key: 'cah-practice',
-    grid: true,
-    buttons: ['Kötü hayat tercihleri', 'Arılar?', 'Babaannemin börek tepsisi', 'Odadaki fil'].map((label, k) => ({ id: `x${k}`, label, side: 'left' as const, variant: 'card' as const })),
+    text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
+    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
   };
   private deck!: Deck;
   private rounds = MIN_ROUNDS;
   private prompts: string[] = [];
-  private drawPile: string[] = [];
-  private hands = new Map<string, string[]>();
   private round = -1;
   private judge = '';
   private judgeOffset = 0;
-  private picks = new Map<string, string>();
-  private order: { pid: string; card: string }[] = [];
+  private answers = new Map<string, string>();
+  private order: { pid: string; answer: string }[] = [];
   private picking = false;
   private judging = false;
   private winner: string | null = null;
@@ -81,14 +83,8 @@ export class CardsAgainst extends PartyGame {
   async init(ctx: GameContext) {
     this.deck = await loadContent<Deck>('cah');
     const n = ctx.players.length;
-    let fresh = this.deck.white.filter((w) => !usedWhite.has(w));
-    if (roundsFor(n, fresh.length) < Math.min(MIN_ROUNDS, roundsFor(n, this.deck.white.length))) {
-      // Bu gece deste bitti: baştan karıştır
-      usedWhite.clear();
-      fresh = [...this.deck.white];
-    }
-    this.rounds = roundsFor(n, fresh.length);
-    if (this.rounds < 1) throw new Error('İnsanlığa Karşı Kartlar: bu kadar oyuncu için cevap kartı yetmiyor (content/cah.json)');
+    this.rounds = roundsFor(n, this.deck.black.length);
+    if (this.rounds < 1) throw new Error('İnsanlığa Karşı Kartlar: yeterli siyah kart yok (content/cah.json)');
     let blacks = this.deck.black.filter((b) => !usedBlack.has(b));
     if (blacks.length < this.rounds) {
       usedBlack.clear();
@@ -96,9 +92,7 @@ export class CardsAgainst extends PartyGame {
     }
     await super.init(ctx);
     this.prompts = this.rng.shuffle(blacks).slice(0, this.rounds);
-    this.drawPile = this.rng.shuffle(fresh);
     this.judgeOffset = this.rng.int(0, this.players.length - 1);
-    for (const p of this.players) this.hands.set(p.id, Array.from({ length: HAND }, () => this.draw()).filter((c): c is string => !!c));
   }
 
   protected maxScore() {
@@ -108,20 +102,15 @@ export class CardsAgainst extends PartyGame {
 
   protected buildSteps(): PartyStep[] {
     const steps: PartyStep[] = [];
-    // init'te kartlar henüz karılmadı: adımlar tur indeksiyle çalışır
     for (let i = 0; i < this.rounds; i++) {
-      steps.push({ duration: PICK, timer: true, enter: () => this.startPick(i), done: () => this.submitters().every((pid) => this.picks.has(pid)) });
-      // Okuma süresi kart sayısına göre: enter'da ayarlanır
+      steps.push({ duration: PICK, timer: true, enter: () => this.startPick(i), done: () => this.submitters().every((pid) => this.answers.has(pid)) });
+      // Okuma süresi cevap sayısına göre: enter'da ayarlanır
       const read: PartyStep = { duration: 2, enter: () => (read.duration = this.startRead()), tick: (_dt, t) => this.readTick(t) };
       steps.push(read);
       steps.push({ duration: JUDGE, timer: true, enter: () => this.startJudge(), done: () => this.winner !== null || !this.order.length });
       steps.push({ duration: REVEAL, enter: () => this.reveal() });
     }
     return steps;
-  }
-
-  private draw(): string | null {
-    return this.drawPile.shift() ?? null;
   }
 
   private submitters() {
@@ -137,13 +126,13 @@ export class CardsAgainst extends PartyGame {
   }
 
   private chipsPick() {
-    this.renderChips((pid) => (pid === this.judge ? '👨‍⚖️' : this.picks.has(pid) ? '✓' : undefined));
+    this.renderChips((pid) => (pid === this.judge ? '👨‍⚖️' : this.answers.has(pid) ? '✓' : undefined));
   }
 
-  // ------------------------------------------------------------ 1) cevap seç
+  // ------------------------------------------------------------ 1) cevap yaz
   private startPick(i: number) {
     this.round = i;
-    this.picks.clear();
+    this.answers.clear();
     this.order = [];
     this.winner = null;
     this.bots.clear();
@@ -153,16 +142,14 @@ export class CardsAgainst extends PartyGame {
     this.judge = this.players[(this.judgeOffset + i) % this.players.length]!.id;
     usedBlack.add(this.prompt);
     this.setLabel(`Kart ${i + 1} / ${this.rounds} · 👨‍⚖️ Hakem: ${this.name(this.judge)}`);
-    this.setMain(`${this.blackCard()}<div class="psub">Telefonundaki 5 cevaptan en komiğini seç!</div>`);
+    this.setMain(`${this.blackCard()}<div class="psub">Boşluğa koyacağın en komik cevabı yaz!</div>`);
     this.chipsPick();
-    const hint = `🃏 ${this.prompt}`;
-    for (const pid of this.submitters()) {
-      this.ctx.setControls(pid, {
-        key: `cah-${i}-${pid}`,
-        grid: true,
-        buttons: this.hands.get(pid)!.map((c, k) => ({ id: `c${k}`, label: c, side: 'left' as const, variant: 'card' as const })),
-      }, hint);
-    }
+    const layout: ControlLayout = {
+      key: `cah-${i}`,
+      text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
+      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
+    };
+    for (const pid of this.submitters()) this.ctx.setControls(pid, layout, `🃏 ${this.prompt}`);
     this.lock(this.judge, `👨‍⚖️ Bu turda hakem sensin!\n\n${this.prompt}\n\nCevaplar gelince en komiğini seçeceksin.`);
     this.ctx.sfx.beep();
   }
@@ -173,7 +160,7 @@ export class CardsAgainst extends PartyGame {
   /** Okuma adımının süresini döndürür */
   private startRead(): number {
     this.picking = false;
-    this.order = this.rng.shuffle([...this.picks.entries()].map(([pid, card]) => ({ pid, card })));
+    this.order = this.rng.shuffle([...this.answers.entries()].map(([pid, answer]) => ({ pid, answer })));
     this.shown = 0;
     this.lockAll('📺 Ekrana bak!\nCevaplar açılıyor…');
     this.renderRead();
@@ -192,10 +179,10 @@ export class CardsAgainst extends PartyGame {
   private renderRead() {
     const last = this.order[this.shown - 1];
     const cards = this.order
-      .map((o, k) => (k < this.shown ? `<div class="wcard pop"><b>${k + 1}</b><span>${esc(o.card)}</span></div>` : '<div class="wcard back"><span>?</span></div>'))
+      .map((o, k) => (k < this.shown ? `<div class="wcard pop"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>` : '<div class="wcard back"><span>?</span></div>'))
       .join('');
     this.setLabel(`Kart ${this.round + 1} / ${this.rounds} · cevaplar`);
-    this.setMain(`<div class="cah-sentence">${last ? fill(this.prompt, last.card) : fill(this.prompt)}</div><div class="wcards n${Math.min(this.order.length, 12)}">${cards}</div>`);
+    this.setMain(`<div class="cah-sentence">${last ? fill(this.prompt, last.answer) : fill(this.prompt)}</div><div class="wcards n${Math.min(this.order.length, 12)}">${cards}</div>`);
   }
 
   // ------------------------------------------------------------ 3) hakem seçer
@@ -204,13 +191,13 @@ export class CardsAgainst extends PartyGame {
     this.stepStart = performance.now();
     this.setLabel(`👨‍⚖️ ${this.name(this.judge)} seçiyor…`);
     this.setMain(`${this.blackCard(true)}<div class="wcards n${Math.min(this.order.length, 12)}">${this.order
-      .map((o, k) => `<div class="wcard"><b>${k + 1}</b><span>${esc(o.card)}</span></div>`)
+      .map((o, k) => `<div class="wcard"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
       .join('')}</div>`);
     for (const pid of this.submitters()) this.lock(pid, '🤔 Hakem seçiyor…');
     this.ctx.setControls(this.judge, {
       key: `cah-judge-${this.round}`,
       grid: true,
-      buttons: this.order.map((o, k) => ({ id: `w${k}`, label: `${k + 1}. ${o.card}`, side: 'left' as const, variant: 'card' as const })),
+      buttons: this.order.map((o, k) => ({ id: `w${k}`, label: `${k + 1}. ${o.answer}`, side: 'left' as const, variant: 'card' as const })),
     }, `👨‍⚖️ ${this.prompt}`);
   }
 
@@ -221,15 +208,15 @@ export class CardsAgainst extends PartyGame {
     if (win) this.addScore(win.pid, 1);
     this.setLabel(`Kart ${this.round + 1} / ${this.rounds} · sonuç`);
     const list = this.order
-      .map((o) => `<div class="${o.pid === this.winner ? 'win' : ''}"><span class="sw" style="background:${this.color(o.pid)}"></span><span>${esc(this.name(o.pid))}</span><em>${esc(o.card)}</em></div>`)
+      .map((o) => `<div class="${o.pid === this.winner ? 'win' : ''}"><span class="sw" style="background:${this.color(o.pid)}"></span><span>${esc(this.name(o.pid))}</span><em>${esc(o.answer)}</em></div>`)
       .join('');
     this.setMain(win
-      ? `<div class="cah-sentence big">${fill(this.prompt, win.card)}</div><div class="cah-winner">🏆 <span style="color:${this.color(win.pid)}">${esc(this.name(win.pid))}</span></div><div class="mclist">${list}</div>`
+      ? `<div class="cah-sentence big">${fill(this.prompt, win.answer)}</div><div class="cah-winner">🏆 <span style="color:${this.color(win.pid)}">${esc(this.name(win.pid))}</span></div><div class="mclist">${list}</div>`
       : `${this.blackCard(true)}<div class="psub">Hakem seçmedi 🤷</div><div class="mclist">${list}</div>`);
     this.renderChips((pid) => (pid === this.winner ? '+1 🏆' : pid === this.judge ? '👨‍⚖️' : undefined));
     for (const pl of this.players) {
-      if (pl.id === this.winner) this.lock(pl.id, `🏆 Kartın kazandı! +1\n\n${win!.card}`);
-      else if (win) this.lock(pl.id, `Kazanan: ${this.name(win.pid)}\n\n${win.card}`);
+      if (pl.id === this.winner) this.lock(pl.id, `🏆 Kartın kazandı! +1\n\n${win!.answer}`);
+      else if (win) this.lock(pl.id, `Kazanan: ${this.name(win.pid)}\n\n${win.answer}`);
       else this.lock(pl.id, 'Bu turda kazanan yok');
     }
     if (win) this.ctx.sfx.fanfare();
@@ -241,18 +228,12 @@ export class CardsAgainst extends PartyGame {
   }
 
   // ------------------------------------------------------------ girdi
-  protected onPress(pid: string, button: string, _input: PlayerInput) {
-    if (this.picking && pid !== this.judge && !this.picks.has(pid) && /^c\d$/.test(button)) {
-      const hand = this.hands.get(pid);
-      const card = hand?.[Number(button.slice(1))];
-      if (!hand || !card) return;
-      this.picks.set(pid, card);
-      // Oynanan kart elden çıkar ve gece boyunca bir daha gelmez; yerine desteden yenisi
-      hand.splice(hand.indexOf(card), 1);
-      usedWhite.add(card);
-      const fresh = this.draw();
-      if (fresh) hand.push(fresh);
-      this.lock(pid, `Seçtin ✅\n\n${card}`);
+  protected onPress(pid: string, button: string, input: PlayerInput) {
+    if (this.picking && pid !== this.judge && !this.answers.has(pid) && button === 'submit') {
+      const text = (input.text ?? '').trim();
+      if (!text) return;
+      this.answers.set(pid, text);
+      this.lock(pid, `Gönderildi ✅\n\n${text}`);
       this.chipsPick();
       this.ctx.sfx.tick();
       return;
@@ -261,7 +242,7 @@ export class CardsAgainst extends PartyGame {
       const o = this.order[Number(button.slice(1))];
       if (!o) return;
       this.winner = o.pid;
-      this.lock(pid, `Seçtin ✅\n\n${o.card}`);
+      this.lock(pid, `Seçtin ✅\n\n${o.answer}`);
     }
   }
 
@@ -273,7 +254,9 @@ export class CardsAgainst extends PartyGame {
       this.bots.set(pid, at);
     }
     if (elapsed < at) return null;
-    if (this.picking && pid !== this.judge && !this.picks.has(pid)) return this.botPress(pid, `c${this.rng.int(0, (this.hands.get(pid)?.length ?? 1) - 1)}`);
+    if (this.picking && pid !== this.judge && !this.answers.has(pid)) {
+      return this.botPress(pid, 'submit', { text: BOT_FILLERS[this.rng.int(0, BOT_FILLERS.length - 1)] });
+    }
     if (this.judging && pid === this.judge && this.winner === null && this.order.length) {
       return this.botPress(pid, `w${this.rng.int(0, this.order.length - 1)}`);
     }
@@ -283,6 +266,5 @@ export class CardsAgainst extends PartyGame {
 
 /** Testler için: gece hafızasını sıfırla */
 export function resetCardsAgainstNight() {
-  usedWhite.clear();
   usedBlack.clear();
 }

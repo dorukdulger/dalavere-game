@@ -18,7 +18,6 @@ ezici-galibiyet | quaresma-kapkara-gozlerle | https://www.tiktok.com/@mahir._721
 ezici-galibiyet | danilo-sef-pantolonun-ya | https://x.com/yalcdb/status/2130065414042333220 |  | Danilo Şef: pantolonun ya
 puan-ucurumu | hafif-bir-ego-var-mi | https://x.com/waddminarsiv/status/2132877208737718716 |  | Hafif bir ego var mı?
 puan-ucurumu | things-to-say | LINK_YOK |  | Things to say
-normal-galibiyet | hyeon-gyu-oh-so-we-dance | https://x.com/yugusugufarsiv/status/2132546376718549262 |  | Hyeon-gyu Oh: so we dance
 normal-galibiyet | uludag-g-10-numara-kedi | https://x.com/juliuscaesar26_/status/2040380463009747446 |  | Uludağ G: 10 numara kedi
 normal-galibiyet | sigara-yakip-dans-eden-adam | https://x.com/yalcdb/status/2126681914144698529 |  | Sigara yakıp dans eden adam
 normal-galibiyet | bilal-hanci-tatlum-tatlum | https://x.com/yalcdb/status/2030085645540917316 | 0:00-0:15 | Bilal Hancı: tatlum tatlum
@@ -42,12 +41,13 @@ orta-sirada | safak-sezer-mahsur-kalma | https://x.com/MutlakFedaykin/status/212
 ust-uste-sonuncu | delirdim-geceleri | https://x.com/ND1907FB/status/2081814353255256176 | 0:00-0:15 | Delirdim geceleri
 ust-uste-sonuncu | fariz-dayanamayacagim | https://x.com/KonyArsiv/status/2103577000489173181 |  | Fariz: dayanamayacağım
 ust-uste-sonuncu | alparslan-kuytul-o-bedeli-odemek-zorundasin | https://x.com/yalcdb/status/2126681063565164633 | 0:00-0:35 | Kuytul: o bedeli ödemek zorundasın
-siralamada-dusus | kilicdaroglu-yuruyen-merdiven | https://x.com/yalcdb/status/2057493405064659388 |  | Kılıçdaroğlu yürüyen merdiven
 siralamada-dusus | bursaspor-tribun | https://x.com/yugusugufarsiv/status/2119171673127616525 |  | Bursaspor tribünü
 siralamada-dusus | batuhanfurkan-panik-yap-her-sey-bitti | https://x.com/yalcdb/status/2086767418106376560 |  | Batuhan Furkan: panik yap, her şeyi sat
 lider-devrildi | hadi-ordan-edit | https://x.com/BJKninMessisi/status/2119162730422644908 |  | Hadi ordan (edit)
 lider-devrildi | ali-koc-umuda-kelepce | https://x.com/HasmetliArsiv/status/1823789200140857676 |  | Ali Koç: umuda kelepçe
 lider-devrildi | imam-hatipli-ogrenciler-tepki | https://x.com/yugusugufarsiv/status/2103930960102519235 |  | İmam hatipli öğrenciler tepki
+lider-devrildi | dolaptan-sarkatan-kardes | https://x.com/yalcdb/status/2133584113202319382 | 0:00-0:15 | Kardeşini dolaptan sarkıtan çocuk
+lider-devrildi | adami-sikerler-demedik-mi | https://x.com/ihtilal_mudafii/status/2131469726396355037 | 0:00-0:17 | Adamı sikerler demedik mi şaşkın
 
 # --- Tanıtım klipleri (en fazla 15 sn) ---
 tanitim-genel | flash-tv-titanic-roman-havasi | https://x.com/videocuefendi/status/2060377425347834295 | 0:00-0:15 | Flash TV: Titanik roman havası
@@ -59,29 +59,33 @@ tanitim-bug-invasion | kongo-bocek-sarkisi | https://x.com/aynenkanziarsiv/statu
 tanitim-color-memory | batman-universitesi-resim-atolyesi | https://x.com/videocuefendi/status/2004942306286436785 | 0:00-0:15 | Batman Üniversitesi resim atölyesi
 tanitim-zoomies | motor-suren-etekli-kopek | https://x.com/yalcdb/status/1971240646494335139 | 0:00-0:15 | Motor süren etekli köpek
 tanitim-rare-answer | murat-4-yasak-guzelim-yasak | https://x.com/yalcdb/status/2129528705689215363 | 0:00-0:11 | IV. Murat: yasak güzelim yasak
+tanitim-quick-math | anadolu-ajansi-oylari-sayiyor | https://x.com/yalc362/status/1112415824453791744 | 0:00-0:13 | Anadolu Ajansı: oyları sayıyor
+tanitim-trivia | abdullah-avci-bilgi-tecrube | https://x.com/ArsivVid2/status/2133079676973371500 | 0:00-0:15 | Abdullah Avcı: bilgi ve tecrübe
 
 # --- Anlık memeler (köşede, en fazla 12 sn) ---
-kestirme | yahudi-akli-cozum | https://x.com/ahulanahu/status/2097391131596399071 | 0:00-0:03 | Yahudi aklı çözüm
+kestirme | yahudi-akli-cozum | https://x.com/ahulanahu/status/2097391131596399071 |  | Yahudi aklı çözüm
 purna | abijim-purna-yollayin | https://x.com/Bounfedaisi/status/2116077133026021524 | 0:00-0:05 | Abicim purna yollayın
-purna | danilo-hilal-ben-bosaliyorum | https://x.com/zombalaarsiv/status/2129978207508332557 | 0:00-0:03 | Danilo: Hilal böyle yapınca
 kacin | kacin-kacin-mehmet-sef-osurdu | https://x.com/zombalaarsiv/status/2129978207508332557 | 0:03-0:08 | Kaçın! Mehmet Şef osurdu
 birini-dusurme | wilson-lo-siento | https://x.com/yalcdb/status/2023726231435268574 | 0:00-0:12 | Wilson: lo siento
 birini-dusurme | gumball-ben-orospu-cocuguyum | https://x.com/yalcdb/status/2125937024985170063 |  | Gumball: ben o.ç.'yum
 birini-dusurme | sporcunun-zeki-cevik-ahlaksizi | https://x.com/yugusugufarsiv/status/2112284588525629731 |  | Sporcunun zeki, çevik ve ahlaksızı
 bocek-isirdi | duktur-yok-mu | https://x.com/Proferx4os/status/2132151463535096178 | 0:00-0:03 | Düktür yok mu?
 bocek-isirdi | ali-bicim-akrep | LINK_YOK | 0:00-0:03 | Ali Biçim: akrep
+bocek-isirdi | serdar-yeter-aah-aah | https://x.com/arifgpt/status/2132540193244922244 | 0:50-0:57 | Serdar Yeter: aah aah
 # Zoomies: kendi izine çarpan · son iki motor kaldı · arena daralmaya başladı
-kendi-izine | serdar-yeter-aah-aah | https://x.com/arifgpt/status/2132540193244922244 | 0:50-0:57 | Serdar Yeter: aah aah
+kendi-izine | messi-kendi-kendine-kuruluyor | https://x.com/yalcdb/status/2079144863342215489 |  | Messi kendi kendine kuruluyor
 son-iki | birbirlerine-supheyle-bakan-adamlar | https://x.com/yalcdb/status/2128488119510962683 |  | Birbirine şüpheyle bakan adamlar
 daralma | batuhanfurkan-panik-yap-her-sey-bitti | https://x.com/yalcdb/status/2086767418106376560 |  | Batuhan Furkan: panik yap, her şeyi sat
-# Pahalı Araba: kartopu (güdümlü füze) hedefi vurdu
-fuze | fettah-fuzesi-bos-bardak | https://x.com/yugusugufarsiv/status/2126051218833432587 | 0:16-0:28 | Fettah füzesi: boş bardak
+# Pahalı Araba: kartopu (güdümlü füze) hedefi vurdu · tos ile rakip yoldan çıktı
+fuze | fettah-fuzesi-bos-bardak | https://x.com/yugusugufarsiv/status/2126051218833432587 | 0:10-0:22 | Fettah füzesi: boş bardak
+yoldan-cikardi | olamaz-kadin-surucu | https://x.com/Virtuoz_arsiv/status/2044749149678027167 | 0:05-0:11 | Olamaz kadın sürücü
 # Bilgi oyunları: süre bitti cevap yok · son saniyede doğru cevap
 cevapsiz | cakmagini-unutan-adam | https://x.com/yugusugufarsiv/status/2103536360749502529 |  | Çakmağını evde unutan adam
 son-saniye | muslera-kurtarisi-bunu-nasil-cikariyosun | https://x.com/yalcdb/status/2125921912119239002 | 0:00-0:07 | Muslera'ya deliren Fenerbahçeli: bunu nasıl çıkarıyosun
 # Renk Hafızası: kusursuz renk · berbat renk
 mukemmel | uludag-g-10-numara-kedi | https://x.com/juliuscaesar26_/status/2040380463009747446 |  | Uludağ G: 10 numara kedi
 berbat | danilo-sef-tabagi | https://x.com/yalcdb/status/2120091311734976652 |  | Danilo Şef: ben böyle tabağı...
+berbat | ibrahim-abi-mezara-su | https://x.com/yalc362/status/1916457500418740511 |  | İbrahim abi mezara su döküyorlar
 # İnsanlığa Karşı Kartlar: kartın kazandı
 kart-kazandi | sigara-yakip-dans-eden-adam | https://x.com/yalcdb/status/2126681914144698529 |  | Sigara yakıp dans eden adam
 kart-kazandi | ali-bicim-vuhuhu-yes | https://x.com/yalcdb/status/1964792462482006462 |  | Ali Biçim: vuhuhu yes
@@ -94,14 +98,15 @@ son-3-tur | tarkan-dost-kayaoglu-uyari | https://x.com/yalcdb/status/21002790954
 # son-tur: son tura girerken
 son-tur | kratos-koyu-yakin | https://x.com/yugusugufarsiv/status/2116473158232379451 |  | Kratos: köyü yakın
 final-cok-ikinci | ferrari-fenerbahce-dortmund | https://x.com/yalcdb/status/2045226063555354749 |  | Ferrari, Fenerbahçe, Dortmund
+final-cok-ikinci | somer-sef-nasihat | https://x.com/zombalaarsiv/status/2132866546343039382 |  | Somer Şef nasihat
 final-sonuncu | ali-koc-allaha-bakiyor | https://x.com/yalcdb/status/1968722020805276159 |  | Ali Koç Allah'a bakıyor
-final-sonuncu | somer-sef-nasihat | https://x.com/zombalaarsiv/status/2132866546343039382 |  | Somer Şef nasihat
 final-sonuncu | arda-turani-kimse-istemiyor | https://x.com/yalcdb/status/2123457896331854043 |  | Arda Turan'ı kimse istemiyor (sad edit)
+final-sonuncu | emre-belozoglu-kuyudan-cikmak | https://x.com/videotayfa/status/2133852788232728584 |  | Emre Belözoğlu: kuyudan çıksak yeterli (sad edit)
 final-sondan-ikinci | sergen-ben-kazanamam | https://x.com/yalcdb/status/1984745440328184077 |  | Sergen: ben kazanamam
 final-sondan-ikinci | fariz-dayanamayacagim | https://x.com/KonyArsiv/status/2103577000489173181 |  | Fariz: dayanamayacağım
+final-sondan-ikinci | zile-basip-kacan-cocuklar | https://x.com/BozdemirBelinay/status/2133379725381054650 | 0:13-0:25 | Zile basıp kaçan çocuklar
 final-birinci | batuhanfurkan-porn-king | https://x.com/yalcdb/status/2127396588045598999 | 0:00-0:05 | Batuhan Furkan: porn king
 final-birinci | ersoy-ulubey-helikopter | https://x.com/yugusugufarsiv/status/2129652910862541307 | 0:00-0:15 | Ersoy Ülübey: helikopter
-final-birinci | ali-bicim-vuhuhu-yes | https://x.com/yalcdb/status/1964792462482006462 |  | Ali Biçim: vuhuhu yes
 final-birinci | hyeon-gyu-oh-so-we-dance | https://x.com/yugusugufarsiv/status/2132546376718549262 |  | Hyeon-gyu Oh: so we dance
 
 # --- Jenerik (gecenin sonunda, kürsüden önce) ---

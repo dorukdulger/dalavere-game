@@ -65,10 +65,10 @@ export class HostApp {
     this.debugPanel?.refresh();
   }
 
-  startGame(rounds: number, gameIds: string[]) {
+  startGame(rounds: number, gameIds: string[], sequential = false) {
     if (this.flow || !gameIds.length) return;
     this.lobby.hide();
-    this.flow = new Flow(this, rounds, gameIds);
+    this.flow = new Flow(this, rounds, gameIds, sequential);
   }
 
   /** keepChoice: aynı oyunun lobisine dön; değilse ana menü (oyun seçimi). */

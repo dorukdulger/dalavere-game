@@ -72,6 +72,18 @@ export const CAR_TUNING = {
   iceLifetime: 25,
   iceGrip: 0.35,
 
+  // --- Tos (rakibe çarpıp yoldan çıkarır) ---
+  /** purna dışındaki eşyaların bu kadarı tos olur (kalanı kartopu/buz arasında bölüşülür) */
+  tosChance: 0.25,
+  /** Eşya kullanılınca bu süre boyunca aktif */
+  ramTime: 1.2,
+  /** Tos sırasında kısa hızlanma (çarpmak için yaklaşır) */
+  ramBoostTime: 0.8,
+  /** Çarpılan arabaya uygulanan itme hızı */
+  ramImpulse: 26,
+  /** Çarpılan araba bu kadar savrulur (dönerek) */
+  ramSpinTime: 0.9,
+
   // --- Hız şeritleri (yolda parlayan oklar) ---
   padSpacing: 230,
   padRadius: 3.2,

@@ -150,7 +150,7 @@ export function sanitizeInput(raw: unknown): PlayerInput | null {
     out.values = values;
   }
   const rt = (raw as { text?: unknown }).text;
-  if (typeof rt === 'string') out.text = rt.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 40);
+  if (typeof rt === 'string') out.text = rt.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 60);
   return out;
 }
 

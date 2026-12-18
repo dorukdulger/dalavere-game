@@ -28,6 +28,7 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
   'son-iki': 'son-iki',
   daralma: 'daralma',
   fuze: 'fuze',
+  'yoldan-cikardi': 'yoldan-cikardi',
   cevapsiz: 'cevapsiz',
   'son-saniye': 'son-saniye',
   mukemmel: 'mukemmel',
@@ -43,7 +44,7 @@ const OUTTAKES = { minRounds: 10, maxClips: 15, maxSeconds: 8, imageSeconds: 6, 
 /** Köşe doluyken gelen anlık olay en fazla bu kadar bekler */
 const PENDING_INSTANT_SECONDS = 8;
 
-interface ClipReq { id: string; caption?: string; max?: number; encore?: boolean }
+interface ClipReq { id: string; caption?: string; max?: number }
 
 /** Akış yöneticisi: Tanıtım → Mini oyun → Sonuç → Meme → Puan tablosu, N tur, sonra Final. */
 export class Flow {
@@ -89,7 +90,7 @@ export class Flow {
   /** Test paneli: bir sonraki karede mini oyun hata fırlatmış gibi davran. */
   crashNext = false;
 
-  constructor(private app: HostApp, private totalRounds: number, private gameIds: string[]) {
+  constructor(private app: HostApp, private totalRounds: number, private gameIds: string[], private sequential = false) {
     this.screen = document.createElement('div');
     document.getElementById('overlay')!.append(this.screen);
     this.hud = document.getElementById('hud')!;
@@ -293,9 +294,14 @@ export class Flow {
     const ids = this.gameIds.filter((id) => gameById(id));
     if (ids.length === 1) return ids[0]!;
     if (!this.bag.length) {
-      this.bag = this.rng.shuffle([...ids]);
-      // Torba sınırında aynı oyun art arda gelmesin.
-      if (this.bag.length > 1 && this.bag[0] === this.lastGameId) this.bag.push(this.bag.shift()!);
+      if (this.sequential) {
+        // Özel seçim: host'un belirlediği sırayla, karıştırmadan.
+        this.bag = [...ids];
+      } else {
+        this.bag = this.rng.shuffle([...ids]);
+        // Torba sınırında aynı oyun art arda gelmesin.
+        if (this.bag.length > 1 && this.bag[0] === this.lastGameId) this.bag.push(this.bag.shift()!);
+      }
     }
     return this.bag.shift()!;
   }
@@ -589,18 +595,12 @@ export class Flow {
     const secondLast = table.length > 2 ? table[table.length - 2] : undefined;
     if (secondLast) clips.push({ id: 'final-sondan-ikinci', caption: `Sondan ikinci: ${this.name(secondLast.id)} 😬` });
     if (seconds && seconds.seconds > 0 && seconds.id !== champ?.id) clips.push({ id: 'final-cok-ikinci', caption: `Hep ikinci: ${this.name(seconds.id)} 🥈` });
-    if (champ) {
-      clips.push({ id: 'final-birinci', caption: `ŞAMPİYON: ${this.name(champ.id)} 👑` });
-      // Şampiyona ikinci kutlama: yalnızca görülmemiş klip kaldıysa (aşağıda kontrol edilir)
-      clips.push({ id: 'final-birinci', caption: `👑 ${this.name(champ.id)} 👑`, encore: true });
-    }
+    if (champ) clips.push({ id: 'final-birinci', caption: `ŞAMPİYON: ${this.name(champ.id)} 👑` });
     const playable = clips.filter((c) => this.app.memes.has(c.id));
     const next = (i: number) => {
       if (this.destroyed) return;
       if (i >= playable.length) return this.showWrapped();
-      const c = playable[i]!;
-      if (c.encore && !this.app.memes.hasUnseen(c.id)) return next(i + 1);
-      this.playClips([c], () => next(i + 1));
+      this.playClips([playable[i]!], () => next(i + 1));
     };
     next(0);
   }

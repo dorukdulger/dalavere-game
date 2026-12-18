@@ -1,4 +1,4 @@
-import { roundsFor, HAND } from '../src/host/minigames/cards-against';
+import { roundsFor } from '../src/host/minigames/cards-against';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACTIVE_GAME_IDS, isPlayedSituation, parseMemesTxt } from '../src/shared/memes';
@@ -30,17 +30,15 @@ describe('meme listesi ve oyunlar', () => {
     expect(music.end).toBe(180);
   });
 
-  it('İnsanlığa Karşı Kartlar destesi: 200 benzersiz cevap, her siyah kartta boşluk, 12 kişiye 12 tur', () => {
-    const d: { black: string[]; white: string[] } = JSON.parse(readFileSync('content/cah.json', 'utf8'));
-    expect(d.white.length).toBeGreaterThanOrEqual(200);
-    expect(new Set(d.white).size).toBe(d.white.length);
+  it('İnsanlığa Karşı Kartlar destesi: her siyah kartta boşluk, herkes hakem olacak kadar tur', () => {
+    const d: { black: string[] } = JSON.parse(readFileSync('content/cah.json', 'utf8'));
     expect(new Set(d.black).size).toBe(d.black.length);
     for (const b of d.black) expect(b).toMatch(/_{3,}/);
-    for (const w of d.white) expect(w.length).toBeLessThanOrEqual(64);
-    // 12 kişi: 60 kart dağıtılır + her tur 11 kart → 12 tur sığar
-    expect(roundsFor(12, d.white.length)).toBe(12);
-    expect(HAND * 12 + 11 * roundsFor(12, d.white.length)).toBeLessThanOrEqual(d.white.length);
-    expect(roundsFor(4, d.white.length)).toBe(8);
     expect(d.black.length).toBeGreaterThanOrEqual(2 * 12);
+    // 12 oyuncu: tur sayısı oyuncu sayısına eşit olmalı ki herkes bir kez hakem olsun
+    expect(roundsFor(12, d.black.length)).toBe(12);
+    expect(roundsFor(10, d.black.length)).toBe(10);
+    // Az oyuncuda en az 8 tur (hakem birden fazla kez döner, kimse dışarıda kalmaz)
+    expect(roundsFor(4, d.black.length)).toBe(8);
   });
 });
