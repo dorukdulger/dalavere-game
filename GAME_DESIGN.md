@@ -57,9 +57,10 @@ Her mini oyun sonunda şunları döndürür: sıralama (beraberlik olabilir), he
 Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzun süre boş beklemez: elenenler telefondan ekrana zararsız tepki (emoji) atabilir.
 
 ### 3.1 Pahalı Araba (`expensive-car`)
-- **Kural:** Bitişe ilk ulaşan kazanır.
+- **Kural:** 3 turu ilk bitiren kazanır.
 - **Kontrol:** Sol/sağ direksiyon ve güç düğmesi. Gaz otomatiktir.
-- **Parkur:** Her oyunda rastgele tohumla, hazır parçalardan kurulur. Hedef süre 60 sn, sınır 90 sn.
+- **Parkur (Mario Kart Faz 1):** Kapalı devre; her oyunda rastgele tohumla düşük frekanslı dalgalı bir oval olarak kurulur (tur ~640 birim, 3 tur). Çok dar virajlı ya da kendine fazla yaklaşan pist reddedilip yeniden üretilir. Başlangıç çizgisi aynı zamanda bitiş çizgisidir, pistin en düz yerine konur; arabalar çizginin hemen arkasına dizilir. Hedef süre ~65 sn, sınır 100 sn. Aynı tohum her zaman aynı pisti verir (telefon da aynı pisti kendisi kurabilsin diye).
+- **Sıralama:** Toplam ilerleme = tur × tur uzunluğu + tur içindeki mesafe; sıralama, yetişme, kartopu hedefi ve performans bununla hesaplanır. Telefonda "Tur x/3 · n. sıradasın" görünür.
 - **Kutular:** Purna (kısa hızlanma), kartopu (öndekini yavaşlatır), buz (arkaya bırakılır), tos (kısa hızlanma + çarptığı rakibi yoldan çıkarır). Gerideki oyuncuya Purna çıkma ihtimali yüksektir.
 - **Gizli kestirme:** Her parkurda 1 tane, yeri değişir. İlk bulan `shortcut_found` olayını tetikler.
 - **Kamera:** Tek kamera herkesi göstermeye çalışır. Çok geride kalan, grubun arkasına ışınlanır, elenmez.
