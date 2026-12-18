@@ -48,6 +48,8 @@ export interface ZoomSnap {
   /** tur (1'den) / toplam */
   r: number;
   rs: number;
+  /** ters kontrol turu: SOL sağa, SAĞ sola döndürür (telefon tahmini de ters döner) */
+  rv: 0 | 1;
   ph: 'count' | 'play' | 'over';
   /** geri sayım (sn) */
   cd: number;

@@ -12,8 +12,11 @@ interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<str
 
 /** Anlık memeler arası en az süre (sn) */
 const INSTANT_GAP = 10;
-/** Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken bu kadar sonra tekrar çalar (sn) */
-const INSTANT_REPEAT_GAP = 90;
+/**
+ * Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken bu kadar sonra tekrar çalar (sn).
+ * Kullanıcı kararı (Aralık 18): 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu → 30.
+ */
+const INSTANT_REPEAT_GAP = 30;
 /** Bu orandan daha dikey görseller (uzun yazı ekran görüntüleri) yukarıdan aşağı kayar */
 const SCROLL_ASPECT = 1.7;
 
