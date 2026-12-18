@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Rng } from '../../rng';
+import type { Rng } from '../rng';
 
 export const STEP = 2;
 

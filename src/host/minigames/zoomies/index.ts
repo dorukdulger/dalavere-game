@@ -10,7 +10,7 @@ import { emptyInput, type ControlLayout, type PlayerInfo, type PlayerInput } fro
 import { SNAP_HZ, r1, r2, type ZoomSnap } from '../../../shared/zoomies';
 import { ZoomWorld, type WorldRider } from '../../../shared/zoomies-world';
 import { HintThrottle, Shake } from '../../fx';
-import { makeRng, type Rng } from '../../rng';
+import { makeRng, type Rng } from '../../../shared/rng';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 import { Z, ZoomSim, noPerks, roundPoints, type PerkId, type Perks } from './sim';
 

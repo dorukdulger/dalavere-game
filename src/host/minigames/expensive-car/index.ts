@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
 import { Character, makeLabel, sharedResources } from '../../characters';
-import { makeRng, type Rng } from '../../rng';
+import { makeRng, type Rng } from '../../../shared/rng';
 import { buildings, disposeTree, ground, nightScene, Snowfall, trees, type BuildingSpec } from '../../world';
 import { Bursts, HintThrottle, Shake } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
-import { carSharedResources, makeCarModel, type CarModel } from './car-model';
-import { STEP, buildTrack, ribbon, type Track } from './track';
+import { carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
+import { STEP, buildTrack, ribbon, type Track } from '../../../shared/expensive-car/track';
 import { CAR_TUNING as T } from './tuning';
 
 type Item = 'purna' | 'snowball' | 'ice' | 'tos';

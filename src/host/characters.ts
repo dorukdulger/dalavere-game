@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../shared/constants';
+import { bodyMaterial, bodyMaterials } from '../shared/player-material';
 import type { PlayerInfo } from '../shared/protocol';
 
 // Paylaşılan geometri ve malzemeler: karakter silinince bunlar silinmez.
@@ -32,16 +33,6 @@ const M = {
   halo: new THREE.MeshBasicMaterial({ color: '#fff3a0' }),
   party: mat('#22e0ff', { emissive: '#004455' }),
 };
-const bodyMats = new Map<number, THREE.MeshStandardMaterial>();
-export function bodyMaterial(colorIndex: number): THREE.MeshStandardMaterial {
-  let m = bodyMats.get(colorIndex);
-  if (!m) {
-    const hex = PLAYER_COLORS[colorIndex]?.hex ?? '#888888';
-    m = mat(hex, { emissive: new THREE.Color(hex).multiplyScalar(0.12), roughness: 0.45 });
-    bodyMats.set(colorIndex, m);
-  }
-  return m;
-}
 
 function mesh(g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) {
   const o = new THREE.Mesh(g, m);
@@ -245,5 +236,5 @@ export class Character {
 
 /** Paylaşılan kaynaklar: sahne temizlenirken bunlar silinmemeli. */
 export function sharedResources(): Set<unknown> {
-  return new Set<unknown>([...Object.values(G), ...Object.values(M), ...bodyMats.values()]);
+  return new Set<unknown>([...Object.values(G), ...Object.values(M), ...bodyMaterials()]);
 }

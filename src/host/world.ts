@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Rng } from './rng';
+import type { Rng } from '../shared/rng';
 
 /** Karlı, neonlu gece şehri için ortak parçalar. Her fonksiyon dispose edilebilir nesne döndürür. */
 
