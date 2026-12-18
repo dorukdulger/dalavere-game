@@ -187,7 +187,8 @@ export function mountArena3D(box: HTMLElement, me: string | undefined): ZoomAren
     // Dönüş noktası: ofsetsiz tahmin (ekrandaki yer = bu + ofset; sıçrama olmasın)
     const now = performance.now();
     target(snap, snapAt, m, now);
-    pending.push({ delta, at: now, px: tg.x, pz: tg.z });
+    // Ters turda TV de ters döndürür: tahmin aynı yöne gitsin
+    pending.push({ delta: snap.rv ? -delta : delta, at: now, px: tg.x, pz: tg.z });
   }
 
   function boost() {
@@ -324,11 +325,12 @@ export function mountArena3D(box: HTMLElement, me: string | undefined): ZoomAren
     topHtml = setHtml(
       topEl,
       `<span class="az-pill">TUR ${s.r}/${s.rs}</span><span class="az-pill"><b>${alive}</b> KALDI</span>` +
+        (s.rv ? '<span class="az-pill az-rev">🔀 TERS</span>' : '') +
         (m ? `<span class="az-pill">💨 ${m.b}${m.k ? ` · 🛡️ ${m.k}` : ''}</span>` : ''),
       topHtml,
     );
     let c = '';
-    if (s.ph === 'count' && s.cd > 0) c = `<div class="n">${Math.ceil(s.cd)}</div><div class="s">Yön hep ileri · ◀ SOL / SAĞ ▶ ile dön</div>`;
+    if (s.ph === 'count' && s.cd > 0) c = `<div class="n">${Math.ceil(s.cd)}</div><div class="s">${s.rv ? '🔀 TERS TUR! SOL sağa, SAĞ sola döndürür' : 'Yön hep ileri · ◀ SOL / SAĞ ▶ ile dön'}</div>`;
     else if (goT > 0) c = '<div class="n go">GAZ!</div>';
     else if (s.ph === 'over') {
       const w = s.p.find((p) => p.id === s.w);

@@ -46,6 +46,8 @@ export const PERKS: Record<PerkId, { icon: string; name: string; desc: string; m
   phase: { icon: '👻', name: 'Hayalet Dash', desc: 'Dash atarken izlerden geç', max: 1 },
 };
 const PERK_IDS = Object.keys(PERKS) as PerkId[];
+/** Bu turda kontroller ters (5 turda 3. tur) */
+const REVERSED_ROUND = Math.floor(T.rounds / 2) + 1;
 
 const PLAY_LAYOUT: ControlLayout = {
   key: 'zoom',
@@ -96,7 +98,7 @@ export class Zoomies implements MiniGame {
   private lastCount = -1;
   private streamT = 0;
   private winner: string | null = null;
-  /** Oyun başına her meme olayı en fazla 1 kez (birini-dusurme, kendi-izine, son-iki, daralma) */
+  /** Tur başına her meme olayı en fazla 1 kez (birini-dusurme, kendi-izine, son-iki, daralma); her turda tekrar çalabilir */
   private memeUsed = new Set<string>();
   private bots = new Map<string, Bot>();
   private hints = new HintThrottle(0.5);
@@ -150,11 +152,24 @@ export class Zoomies implements MiniGame {
   private newRound() {
     this.round++;
     this.winner = null;
+    this.memeUsed.clear();
     const perks = new Map([...this.riders.entries()].map(([id, r]) => [id, r.perks]));
     this.sim.spawn([...this.riders.keys()], perks, this.rng);
     for (const r of this.riders.values()) r.prev = {};
     this.world.newRound(this.round);
     this.place(0);
+    if (this.reversed) this.callout('🔀 TERS TUR! SOL ↔ SAĞ yer değiştirdi');
+  }
+
+  /** Turların yarısından sonraki ilk tur: SOL sağa, SAĞ sola döndürür */
+  private get reversed() {
+    return this.round === REVERSED_ROUND;
+  }
+
+  /** Ters turda basılan düğmenin gerçek yönü */
+  private dir(button: 'l' | 'r'): -1 | 1 {
+    const d = button === 'l' ? -1 : 1;
+    return this.reversed ? (-d as -1 | 1) : d;
   }
 
   private endRound() {
@@ -226,8 +241,8 @@ export class Zoomies implements MiniGame {
     if (!r) return;
     const down = (id: string) => input.buttons[id] === true && !r.prev[id];
     if (this.phase === 'play') {
-      if (down('l')) this.sim.turn(playerId, -1);
-      if (down('r')) this.sim.turn(playerId, 1);
+      if (down('l')) this.sim.turn(playerId, this.dir('l'));
+      if (down('r')) this.sim.turn(playerId, this.dir('r'));
       if (down('boost') && this.sim.boost(playerId)) this.ctx.sfx.boost();
     } else if (this.phase === 'perk') {
       for (const k of [0, 1, 2]) if (down(`p${k}`)) this.pickPerk(r, k);
@@ -321,7 +336,7 @@ export class Zoomies implements MiniGame {
     const perks = PERK_IDS.filter((p) => r.perks[p] > 0).map((p) => PERKS[p].icon.repeat(r.perks[p])).join(' ');
     if (!sr) return perks;
     if (!sr.alive) return `💥 Elendin · ${r.score} puan`;
-    return `💨 Dash: ${sr.charges}${sr.shields ? ` · 🛡️ ${sr.shields}` : ''}${perks ? ` · ${perks}` : ''}`;
+    return `${this.reversed ? '🔀 TERS TUR · ' : ''}💨 Dash: ${sr.charges}${sr.shields ? ` · 🛡️ ${sr.shields}` : ''}${perks ? ` · ${perks}` : ''}`;
   }
 
   private lockAllFinal() {
@@ -334,6 +349,7 @@ export class Zoomies implements MiniGame {
       g: 'zoomies',
       r: this.round,
       rs: T.rounds,
+      rv: this.reversed ? 1 : 0,
       ph: this.phase === 'play' ? 'play' : this.phase === 'over' ? 'over' : 'count',
       cd: this.phase === 'count' ? Math.max(0, T.countdown - this.phaseT) : this.phase === 'ready' ? T.countdown : 0,
       h: r1(this.sim.half),
@@ -426,12 +442,12 @@ export class Zoomies implements MiniGame {
     if (ahead < look) {
       b.cool = 0.12;
       if (Math.max(left, right) < 1.2) return emptyInput();
-      return press(left > right ? 'l' : 'r');
+      return press(this.reversed === (left > right) ? 'r' : 'l');
     }
     // Ara sıra keyfi dönüş, açık alanda dash
     if (this.rng.next() < dt * b.wander && Math.max(left, right) > 12) {
       b.cool = 0.4;
-      return press(left > right ? 'l' : 'r');
+      return press(this.reversed === (left > right) ? 'r' : 'l');
     }
     if (ahead > 30 && sr.charges > 0 && this.rng.next() < dt * 0.15) return press('boost');
     return emptyInput();
@@ -550,7 +566,9 @@ export class Zoomies implements MiniGame {
     if (this.hudT > 0 && !force) return;
     this.hudT = 0.2;
     const alive = this.sim.aliveCount();
-    this.hud.top.textContent = this.phase === 'perk' ? `Güç seçimi · Tur ${this.round + 1}/${T.rounds} geliyor` : `Tur ${this.round}/${T.rounds} · ${alive} canlı`;
+    this.hud.top.textContent = this.phase === 'perk'
+      ? `Güç seçimi · Tur ${this.round + 1}/${T.rounds} geliyor${this.round + 1 === REVERSED_ROUND ? ' · 🔀 ters kontrol turu!' : ''}`
+      : `Tur ${this.round}/${T.rounds} · ${alive} canlı${this.reversed ? ' · 🔀 TERS KONTROL' : ''}`;
     this.hud.top.classList.toggle('warn', this.sim.half < this.sim.H - 0.05 && this.phase === 'play');
     const rows = [...this.riders.values()]
       .sort((a, b) => b.score - a.score || b.wins - a.wins)

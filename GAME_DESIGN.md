@@ -146,7 +146,8 @@ gamebuddies.io'daki Zoomies'ten esinlenen ışık motoru (Tron / snake) oyunu. *
 - **Daralma:** 20. sn'den sonra kenarlar kırmızıya döner ve içeri kayar (en küçük 24×24). Dışarıda kalan elenir. Tur en fazla 75 sn.
 - **Puan:** turda senden önce elenen her oyuncu için 1, tek kalan +1 bonus. Aynı anda elenenler eşit. Toplam puana göre sıralama.
 - **Turlar arası güç seçimi (12 sn):** herkese 3 rastgele güç sunulur, biri seçilir ve oyun sonuna kadar kalır: ⚡ Turbo (+%12 hız, 3 kez), 💨 Ekstra Dash (her tur +1 hak, 3 kez), 🛡️ Kalkan (her tur 1 çarpmadan kurtulur: 1,1 sn hayalet, duvardan seker), ✂️ Kısa İz (izin 80/50/32 birimden sonra arkadan silinir), 👻 Hayalet Dash (dash atarken izlerden geçer).
-- **Ölünce:** izi 1,2 sn içinde söner ve engel olmaktan çıkar. Birinin izine çarpınca `birini-dusurme` anlık klibi (oyun başına bir kez).
+- **Ölünce:** izi 1,2 sn içinde söner ve engel olmaktan çıkar. Birinin izine çarpınca `birini-dusurme` anlık klibi. Zoomies'in anlık klipleri (`birini-dusurme`, `kendi-izine`, `son-iki`, `daralma`) **tur başına** bir kez; sonraki turlarda tekrar çalabilir (Aralık 18, kullanıcı kararı).
+- **Ters kontrol turu (Aralık 18):** turların yarısından sonraki ilk tur (5 turda 3. tur) SOL sağa, SAĞ sola döndürür. TV'de tur başında "🔀 TERS TUR!" duyurusu ve üst satırda uyarı; telefonda geri sayımda açıklama ve üstte yanıp sönen "🔀 TERS". Telefonun gecikmesiz dönüş tahmini de ters döner.
 - **Ağ:** simülasyon TV'de; TV saniyede 12 kez arena durumunu (`stream` mesajı: başlar, yönler, iz köşeleri) sunucu üzerinden bütün telefonlara yollar. Sunucu saklamaz; yavaş telefonda kuyruk birikirse kareyi atlar. Telefon aradaki kareleri hız ve yönle tahmin eder.
 
 ### 3.11 Gecenin Özeti (Wrapped)
@@ -167,7 +168,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 
 - Tur başına **en fazla 1 sonuç klibi**.
 - Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 10 sn. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
-- Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 90 sn sonra tekrar çalar. Oyunlar her anlık olayı oyun başına 1 kez yayar (Kartlar'da `kart-kazandi` 2 kez).
+- Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Kartlar'da `kart-kazandi` 2 kez; Zoomies'te tur başına 1 kez).
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir; hepsi görüldüyse klibi olan ilk durum.
 - Hepsi görüldükten sonra: aynı klip, o durumun havuzu bitmeden tekrar oynamaz.
