@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
-import { Character, sharedResources } from '../../characters';
+import { Character, sharedResources } from '../../../shared/characters';
 import { makeRng, type Rng } from '../../../shared/rng';
-import { disposeTree } from '../../world';
+import { disposeTree } from '../../../shared/world';
 import { Bursts, HintThrottle, Shake, emojiSprite } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 

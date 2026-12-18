@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { PLAYER_COLORS } from '../shared/constants';
-import { bodyMaterial, bodyMaterials } from '../shared/player-material';
-import type { PlayerInfo } from '../shared/protocol';
+import { PLAYER_COLORS } from './constants';
+import { bodyMaterial, bodyMaterials } from './player-material';
+import type { PlayerInfo } from './protocol';
 
 // Paylaşılan geometri ve malzemeler: karakter silinince bunlar silinmez.
 const G = {

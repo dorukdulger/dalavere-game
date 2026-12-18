@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { DEFAULT_ROUNDS, HAT_NAMES, MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS, ROUND_OPTIONS } from '../shared/constants';
 import { MINI_GAMES, gameById } from './minigames/registry';
 import type { NetAddress, PlayerInfo, PlayerInput } from '../shared/protocol';
-import { Character } from './characters';
+import { Character } from '../shared/characters';
 import { makeRng } from '../shared/rng';
 import type { HostApp } from './app';
-import { buildings, ground, nightScene, Snowfall, trees } from './world';
+import { buildings, ground, nightScene, Snowfall, trees } from '../shared/world';
 
 interface Walker {
   char: Character;

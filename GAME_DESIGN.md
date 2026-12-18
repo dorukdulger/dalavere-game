@@ -58,12 +58,13 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
 
 ### 3.1 Pahalı Araba (`expensive-car`)
 - **Kural:** 3 turu ilk bitiren kazanır.
-- **Kontrol:** Sol/sağ direksiyon ve güç düğmesi. Gaz otomatiktir.
+- **Kontrol:** Telefonda altta **SOL · GÜÇ · SAĞ**. Gaz otomatiktir.
+- **Telefon görüntüsü (Mario Kart Faz 2):** Herkes kendi arabasını telefonunda arkadan 3B takip kamerasıyla görür (Zoomies'teki gibi); üstte tur, sıra, kalan süre ve eldeki eşya. Parkur telefonda aynı tohumdan kurulur, TV saniyede 15 durum paketi yollar; aradaki kareler TV ile aynı fizik koduyla tahmin edilir, kendi direksiyonun gecikmesiz uygulanır, TV'nin konumuyla fark yumuşakça kapanır. Kameranın önüne giren arkadaki araba gizlenir. Bitirince lideri izler. TV ortak sahneyi göstermeye devam eder.
 - **Parkur (Mario Kart Faz 1):** Kapalı devre; her oyunda rastgele tohumla düşük frekanslı dalgalı bir oval olarak kurulur (tur ~640 birim, 3 tur). Çok dar virajlı ya da kendine fazla yaklaşan pist reddedilip yeniden üretilir. Başlangıç çizgisi aynı zamanda bitiş çizgisidir, pistin en düz yerine konur; arabalar çizginin hemen arkasına dizilir. Hedef süre ~65 sn, sınır 100 sn. Aynı tohum her zaman aynı pisti verir (telefon da aynı pisti kendisi kurabilsin diye).
-- **Sıralama:** Toplam ilerleme = tur × tur uzunluğu + tur içindeki mesafe; sıralama, yetişme, kartopu hedefi ve performans bununla hesaplanır. Telefonda "Tur x/3 · n. sıradasın" görünür.
+- **Sıralama:** Toplam ilerleme = tur × tur uzunluğu + tur içindeki mesafe; sıralama, lastik bant, kartopu hedefi ve performans bununla hesaplanır. Telefonda "Tur x/3 · n. sıradasın" görünür.
 - **Kutular:** Purna (kısa hızlanma), kartopu (öndekini yavaşlatır), buz (arkaya bırakılır), tos (kısa hızlanma + çarptığı rakibi yoldan çıkarır). Gerideki oyuncuya Purna çıkma ihtimali yüksektir.
 - **Gizli kestirme:** Her parkurda 1 tane, yeri değişir. İlk bulan `shortcut_found` olayını tetikler.
-- **Kamera:** Tek kamera herkesi göstermeye çalışır. Çok geride kalan, grubun arkasına ışınlanır, elenmez.
+- **Kamera ve geride kalanlar (Aralık 18, kullanıcı kararı: ileri ışınlama yok):** TV kamerası lideri ve onun 60 birim gerisindekileri izler. Geride kalan **ışınlanmaz**; TV'nin sol altındaki mini haritada herkes görünür (Faz 2'den sonra herkes kendi arabasını telefonunda da görür). Gerideki araba Mario Kart tarzı hafif bir lastik bantla yetişebilir: liderin gerisinde kaldıkça en yüksek hızı en fazla %12 artar (150 birim geride tam etki). Gerideki oyuncuya Purna çıkma ihtimali de yüksektir.
 - **Performans:** Alınan yol yüzdesi. Bitirenler için 100. Bitirenler arasındaki fark ayrıca saniye olarak kaydedilir.
 
 ### 3.2 Ters Merdiven (`reverse-escalator`)

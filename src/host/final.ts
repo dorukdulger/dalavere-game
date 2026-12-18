@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { PlayerInfo } from '../shared/protocol';
 import type { HostApp } from './app';
-import { Character, sharedResources } from './characters';
-import { disposeTree, ground, nightScene } from './world';
+import { Character, sharedResources } from '../shared/characters';
+import { disposeTree, ground, nightScene } from '../shared/world';
 
 /** Final: kürsü, şampiyonlar, konfeti. */
 export class FinalScene {

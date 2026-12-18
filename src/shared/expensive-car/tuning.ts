@@ -94,9 +94,14 @@ export const CAR_TUNING = {
   padRadius: 3.2,
   padBoostTime: 1.1,
 
-  // --- Kamera & yetişme ---
-  /** Liderin bu kadar gerisinde kalan grubun arkasına ışınlanır. Küçük = herkes ekranda kalır */
-  catchupDistance: 45,
+  // --- Kamera & geride kalanlar ---
+  /** TV kamerası lideri ve onun bu kadar gerisindekileri kadraja alır (geride kalan telefonundan izler; ışınlanma yok) */
+  camPack: 60,
+  /** Gerideki arabanın en yüksek hızına en fazla bu oranda ek (Mario Kart tarzı lastik bant; 0 = kapalı) */
+  rubberBand: 0.12,
+  /** Liderin bu kadar gerisinde lastik bant tam etkiye ulaşır */
+  rubberBandGap: 150,
+  /** Kestirmeden çıkınca çarpışmasız kalma süresi */
   ghostTime: 1.5,
 
   // --- Gizli kestirme ---
