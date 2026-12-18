@@ -1,29 +1,59 @@
 import * as THREE from 'three';
 import { bodyMaterial } from '../player-material';
 
+/** Klasik açık mavi dolmuş; oyuncunun rengi bel şeridinde ve tavandaki tabelada */
+const BLUE = '#46b4e6';
+
 const G = {
-  body: new THREE.BoxGeometry(2.3, 0.7, 4),
-  nose: new THREE.BoxGeometry(2.1, 0.45, 1.2),
-  windshield: new THREE.BoxGeometry(1.9, 0.55, 0.08),
-  wheel: new THREE.CylinderGeometry(0.5, 0.5, 0.45, 12).rotateZ(Math.PI / 2),
-  light: new THREE.BoxGeometry(0.45, 0.2, 0.1),
-  spoiler: new THREE.BoxGeometry(2.4, 0.12, 0.5),
-  post: new THREE.BoxGeometry(0.12, 0.5, 0.12),
+  body: new THREE.BoxGeometry(2.3, 1.05, 4.9),
+  cabin: new THREE.BoxGeometry(2.2, 0.85, 4.6),
+  roof: new THREE.BoxGeometry(2.34, 0.16, 4.8),
+  pillar: new THREE.BoxGeometry(0.12, 0.85, 0.14),
+  stripe: new THREE.BoxGeometry(2.34, 0.2, 4.94),
+  bumper: new THREE.BoxGeometry(2.38, 0.24, 0.2),
+  grille: new THREE.BoxGeometry(1.1, 0.32, 0.06),
+  light: new THREE.BoxGeometry(0.42, 0.24, 0.08),
+  wheel: new THREE.CylinderGeometry(0.48, 0.48, 0.42, 14).rotateZ(Math.PI / 2),
+  sign: new THREE.BoxGeometry(1.2, 0.4, 0.14),
+  signFace: new THREE.PlaneGeometry(1.1, 0.32),
   flame: new THREE.ConeGeometry(0.45, 2.2, 10).rotateX(-Math.PI / 2),
-  stripe: new THREE.BoxGeometry(0.4, 0.02, 4.05),
 };
 const M = {
-  glass: new THREE.MeshStandardMaterial({ color: '#10153a', metalness: 0.6, roughness: 0.15 }),
+  blue: new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.45, metalness: 0.1 }),
+  white: new THREE.MeshStandardMaterial({ color: '#f4f6ff', roughness: 0.5 }),
+  // Yarı saydam cam: sürücü (oyuncunun karakteri ve şapkası) içeriden görünsün
+  glass: new THREE.MeshStandardMaterial({ color: '#1a2348', metalness: 0.3, roughness: 0.15, transparent: true, opacity: 0.4, depthWrite: false }),
+  dark: new THREE.MeshStandardMaterial({ color: '#20233a', roughness: 0.8 }),
   tire: new THREE.MeshStandardMaterial({ color: '#15151c', roughness: 0.9 }),
   head: new THREE.MeshBasicMaterial({ color: '#fff6c0' }),
   tail: new THREE.MeshBasicMaterial({ color: '#ff2040' }),
   flame: new THREE.MeshBasicMaterial({ color: '#ffb020', transparent: true, opacity: 0.85 }),
-  gold: new THREE.MeshStandardMaterial({ color: '#ffd84a', metalness: 0.8, roughness: 0.25 }),
-  white: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 }),
 };
+/** Tabela yazısı tuvalden: ilk araba yapılırken kurulur (testlerde DOM yok) */
+let signText: THREE.MeshBasicMaterial | null = null;
+
+function signMaterial(): THREE.MeshBasicMaterial {
+  if (signText) return signText;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 72;
+  const g = c.getContext('2d')!;
+  g.font = '900 54px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 8;
+  g.strokeStyle = '#0b1030';
+  g.strokeText('DOLMUŞ', 128, 40);
+  g.fillStyle = '#ffffff';
+  g.fillText('DOLMUŞ', 128, 40);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  signText = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+  return signText;
+}
 
 export function carSharedResources(): unknown[] {
-  return [...Object.values(G), ...Object.values(M)];
+  return [...Object.values(G), ...Object.values(M), ...(signText ? [signText, signText.map] : [])];
 }
 
 export interface CarModel {
@@ -33,7 +63,7 @@ export interface CarModel {
   seat: THREE.Group;
 }
 
-/** "Pahalı" spor araba: altın şeritli, spoylerli. +z yönüne bakar. */
+/** Mavi dolmuş. +z yönüne bakar. Sürücü sol koltukta, camdan görünür. */
 export function makeCarModel(colorIndex: number): CarModel {
   const group = new THREE.Group();
   const paint = bodyMaterial(colorIndex);
@@ -43,25 +73,30 @@ export function makeCarModel(colorIndex: number): CarModel {
     group.add(o);
     return o;
   };
-  add(G.body, paint, 0, 0.65, 0);
-  add(G.nose, paint, 0, 0.55, 2.3);
-  add(G.windshield, M.glass, 0, 1.25, 0.75).rotation.x = -0.45; // üstü açık: sürücü görünsün
-  add(G.stripe, M.gold, 0, 1.01, 0);
-  add(G.spoiler, paint, 0, 1.45, -1.85);
-  add(G.post, M.tire, -0.8, 1.15, -1.85);
-  add(G.post, M.tire, 0.8, 1.15, -1.85);
-  for (const s of [-0.75, 0.75]) {
-    add(G.light, M.head, s, 0.65, 2.91);
-    add(G.light, M.tail, s, 0.75, -2.01);
+  add(G.body, M.blue, 0, 0.98, 0);
+  add(G.stripe, paint, 0, 1.22, 0);
+  add(G.cabin, M.glass, 0, 1.92, -0.05);
+  add(G.roof, M.white, 0, 2.42, -0.05);
+  for (const x of [-1.1, 1.1]) for (const z of [2.2, 0.75, -0.8, -2.25]) add(G.pillar, M.blue, x, 1.92, z);
+  for (const z of [2.5, -2.5]) add(G.bumper, M.dark, 0, 0.52, z);
+  add(G.grille, M.dark, 0, 0.92, 2.46);
+  for (const s of [-0.78, 0.78]) {
+    add(G.light, M.head, s, 0.95, 2.47);
+    add(G.light, M.tail, s, 1.05, -2.47);
   }
+  // Tavanda oyuncu renginde "DOLMUŞ" tabelası (önden ve arkadan okunur)
+  add(G.sign, paint, 0, 2.72, 1.7);
+  add(G.signFace, signMaterial(), 0, 2.72, 1.78);
+  add(G.signFace, signMaterial(), 0, 2.72, 1.62).rotation.y = Math.PI;
   const wheels: THREE.Mesh[] = [];
-  for (const [x, z] of [[-1.15, 1.35], [1.15, 1.35], [-1.15, -1.3], [1.15, -1.3]] as const) {
-    wheels.push(add(G.wheel, M.tire, x, 0.5, z));
+  for (const [x, z] of [[-1.1, 1.6], [1.1, 1.6], [-1.1, -1.55], [1.1, -1.55]] as const) {
+    wheels.push(add(G.wheel, M.tire, x, 0.48, z));
   }
-  const flame = add(G.flame, M.flame, 0, 0.7, -3.2);
+  const flame = add(G.flame, M.flame, 0, 0.7, -3.1);
   flame.visible = false;
+  // Sürücü sol koltukta (+x sol taraf), kafası cam bandında
   const seat = new THREE.Group();
-  seat.position.set(0, 0.85, -0.45);
+  seat.position.set(0.5, 0.95, 1.2);
   seat.scale.setScalar(0.62);
   group.add(seat);
   return { group, wheels, flame, seat };

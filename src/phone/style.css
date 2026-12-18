@@ -195,5 +195,7 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .az-center .n.go { color: #ffe066; font-size: 80px; }
 .az-center .t { font-size: 32px; padding: 0 12px; }
 .az-center .s { font-size: 16px; margin-top: 8px; padding: 0 16px; }
+.az-center .lapflash { color: #ffe066; font-size: 44px; animation: azlap .35s cubic-bezier(.2,1.6,.4,1); }
+@keyframes azlap { from { transform: scale(.3); opacity: 0; } }
 .az-center .zip { font-size: 86px; font-style: italic; color: #9ef0ff; transform: rotate(-8deg); animation: azzip .6s ease-out both; }
 @keyframes azzip { 0% { transform: rotate(-8deg) scale(.4); opacity: 0; } 25% { transform: rotate(-8deg) scale(1.15); opacity: 1; } 100% { transform: rotate(-8deg) scale(1) translateY(-14px); opacity: 0; } }

@@ -95,7 +95,9 @@ export class ExpensiveCar implements MiniGame {
   private streamT = 0;
   private camPos = new THREE.Vector3();
   private camLook = new THREE.Vector3();
-  private hud!: { root: HTMLElement; timer: HTMLElement; pos: HTMLElement; count: HTMLElement; callout: HTMLElement };
+  private hud!: { root: HTMLElement; timer: HTMLElement; lap: HTMLElement; pos: HTMLElement; count: HTMLElement; callout: HTMLElement };
+  /** Liderin son tura girdiği duyuruldu mu */
+  private finalLapCalled = false;
   private minimap: { canvas: HTMLCanvasElement; base: HTMLCanvasElement; map: (x: number, z: number) => [number, number]; dpr: number } | null = null;
   private hudTimer = 0;
   private calloutT = 0;
@@ -342,7 +344,7 @@ export class ExpensiveCar implements MiniGame {
   private buildHud() {
     const root = document.createElement('div');
     root.className = 'race-hud';
-    root.innerHTML = '<div class="timer"></div><div class="pos"></div><div class="count"></div><div class="callout"></div>';
+    root.innerHTML = '<div class="timer"></div><div class="lap"></div><div class="pos"></div><div class="count"></div><div class="callout"></div>';
     this.ctx.hud.append(root);
     this.hud = {
       root,
@@ -350,6 +352,7 @@ export class ExpensiveCar implements MiniGame {
       pos: root.querySelector('.pos')!,
       count: root.querySelector('.count')!,
       callout: root.querySelector('.callout')!,
+      lap: root.querySelector('.lap')!,
     };
     this.hud.callout.style.display = 'none';
     this.buildMinimap(root);
@@ -745,6 +748,13 @@ export class ExpensiveCar implements MiniGame {
     this.leaderCooldown -= dt;
     const lead = this.liveOrder()[0];
     if (!lead || lead.finished) return;
+    // Lider son tura girdi
+    if (!this.finalLapCalled && lead.lap + 1 >= T.laps) {
+      this.finalLapCalled = true;
+      this.callout('🏁 SON TUR!');
+      this.ctx.sfx.whoosh();
+      this.hud.lap.classList.add('final');
+    }
     if (lead.info.id !== this.leaderId) {
       const first = this.leaderId === null;
       this.leaderId = lead.info.id;
@@ -787,6 +797,8 @@ export class ExpensiveCar implements MiniGame {
     const left = this.timeLeft();
     this.hud.timer.textContent = `${Math.ceil(left)}`;
     this.hud.timer.classList.toggle('warn', left <= 10);
+    const lead = this.liveOrder()[0];
+    this.hud.lap.textContent = `TUR ${lead ? Math.min(T.laps, Math.max(1, lead.lap + 1)) : 1}/${T.laps}`;
     const rows = this.liveOrder().map((c, k) => {
       const color = PLAYER_COLORS[c.info.colorIndex]?.hex ?? '#fff';
       const cls = c.finished ? 'done' : this.isActive(c) ? '' : 'gone';
