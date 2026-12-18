@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { imageSeconds, parseMemesTxt, parseRange, parseTime } from '../src/shared/memes';
+import { imageSeconds, parseMemesTxt, parseRange, parseTime, sourceHandle, videoSources } from '../src/shared/memes';
 
 describe('memes.txt okuma', () => {
   it('zaman ve aralık', () => {
@@ -78,5 +78,22 @@ describe('meme oynatıcı: gece boyunca önce görülmemiş klip', () => {
     m.newNight();
     expect(m.unseen().map((c) => c.name).sort()).toEqual(['a.mp4', 'b.mp4', 'c.mp4']);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('jenerik: video kaynakları', () => {
+  it('linkten hesap adı', () => {
+    expect(sourceHandle('https://x.com/yalcdb/status/2077483104692744593')).toBe('@yalcdb');
+    expect(sourceHandle('https://twitter.com/Virtuoz_arsiv/status/1')).toBe('@Virtuoz_arsiv');
+    expect(sourceHandle('https://www.tiktok.com/@mahir._721/video/7660757748866485520')).toBe('@mahir._721');
+    expect(sourceHandle('https://example.com/video')).toBeNull();
+  });
+
+  it('memes.txt kaynakları: çok kullanılan önce, tekrarsız', () => {
+    const list = videoSources([{ link: 'https://x.com/b/status/1' }, { link: 'https://x.com/a/status/2' }, { link: 'https://x.com/b/status/3' }, { link: null }]);
+    expect(list).toEqual(['@b', '@a']);
+    const real = videoSources(parseMemesTxt(readFileSync('content/memes.txt', 'utf8')).entries);
+    expect(real[0]).toBe('@yalcdb');
+    expect(new Set(real).size).toBe(real.length);
   });
 });

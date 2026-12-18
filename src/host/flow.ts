@@ -2,6 +2,7 @@ import { MIN_PLAYERS, PLAYER_COLORS } from '../shared/constants';
 import { MAX_INTRO_SECONDS, RESULT_SITUATIONS } from '../shared/memes';
 import type { ControlLayout, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
 import type { HostApp } from './app';
+import { creditsRoll, type Credits } from './credits';
 import { FinalScene } from './final';
 import { gameById } from './minigames/registry';
 import type { GameContext, MiniGame } from './minigames/types';
@@ -43,6 +44,8 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
 const OUTTAKES = { minRounds: 10, maxClips: 15, maxSeconds: 8, imageSeconds: 6, longImage: 12 };
 /** Köşe doluyken gelen anlık olay en fazla bu kadar bekler */
 const PENDING_INSTANT_SECONDS = 8;
+/** Kayan jenerik süresi: mutlu son klibiyle (en fazla 35 sn) aşağı yukarı aynı */
+const CREDITS_SECONDS = 34;
 
 interface ClipReq { id: string; caption?: string; max?: number }
 
@@ -109,6 +112,7 @@ export class Flow {
   destroy() {
     this.destroyed = true;
     this.slides?.stop();
+    this.credits?.stop();
     this.clipToken++;
     this.app.memes.skip();
     this.disposeGame();
@@ -200,6 +204,7 @@ export class Flow {
     if (e.key === 'p' || e.key === 'P') {
       this.paused = !this.paused;
       this.app.memes.setPaused(this.paused);
+      this.credits?.pause(this.paused);
       if (this.paused) {
         this.pausedEl = document.createElement('div');
         this.pausedEl.className = 'paused';
@@ -211,6 +216,8 @@ export class Flow {
       }
     } else if (e.key === ' ') {
       e.preventDefault();
+      // Jenerikte Boşluk hepsini geçer (klip + kayan yazı)
+      this.credits?.skip();
       if (this.step === 'clip' || (this.step === 'play' && this.app.memes.playing)) this.app.memes.skip();
       else if (this.step === 'wrapped') this.slides?.skip();
       else if (['announce', 'result', 'scoreboard'].includes(this.step) || (this.step === 'intro' && this.initDone)) this.timer = 0;
@@ -653,21 +660,46 @@ export class Flow {
   }
 
   private personal: Record<string, string[]> = {};
+  private credits: Credits | null = null;
 
-  /** Jenerik: yapımcılar ve oyuncular (klipleri varsa), sonra kürsü */
+  /** Jenerik: yapımcılar ve oyuncular (klipleri varsa), sonra mutlu son + kayan yazı, sonra kürsü */
   private playCredits() {
     const players = [...this.known].map((id) => this.name(id));
     const list: ClipReq[] = [
       { id: 'jenerik-yapimcilar', caption: '🛠️ Oyunu yaparken: Claude ve ben' },
       { id: 'jenerik-oyuncular', caption: `🎮 Oyunu oynayanlar: ${players.join(' · ')}` },
-      { id: 'jenerik-kapanis', caption: '🦁 Mutlu son' },
     ].filter((c) => this.app.memes.has(c.id));
     const next = (i: number) => {
       if (this.destroyed) return;
-      if (i >= list.length) return this.showPodium();
+      if (i >= list.length) return this.playFinale(players);
       this.playClips([list[i]!], () => next(i + 1));
     };
     next(0);
+  }
+
+  /** Film jeneriği: "mutlu son" klibi oynarken önünde kayan yazı; ikisi de bitince kürsü */
+  private playFinale(players: string[]) {
+    this.step = 'clip';
+    this.app.viewAll({ screen: 'watch' });
+    const roll = creditsRoll(CREDITS_SECONDS, { players, sources: this.app.memes.sources() });
+    this.credits = roll;
+    let clipDone = !this.playClips([{ id: 'jenerik-kapanis' }], () => {
+      clipDone = true;
+      roll.solo(); // yazı hâlâ kayıyorsa karanlık zeminde sürsün
+      maybeEnd();
+    });
+    if (clipDone) roll.solo();
+    let rollDone = false;
+    const maybeEnd = () => {
+      if (!clipDone || !rollDone || this.destroyed || this.credits !== roll) return;
+      this.credits = null;
+      roll.stop();
+      this.showPodium();
+    };
+    void roll.done.then(() => {
+      rollDone = true;
+      maybeEnd();
+    });
   }
 
   private showPodium() {

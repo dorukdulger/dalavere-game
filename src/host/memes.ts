@@ -8,7 +8,7 @@ interface Clip { name: string; url: string; kind: 'video' | 'image'; test: boole
 export interface MediaClip { situation: string; name: string; url: string; kind: 'video' | 'image'; title: string; thumb?: string; seconds?: number }
 
 const MUSIC_VOLUME = 0.55;
-interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<string, Omit<Clip, 'test'>[]> }
+interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<string, Omit<Clip, 'test'>[]>; sources?: string[] }
 
 /** Anlık memeler arası en az süre (sn) */
 const INSTANT_GAP = 10;
@@ -41,6 +41,8 @@ export class MemeManager {
   private preloaded = new Map<string, HTMLVideoElement>();
   private normalVolume = 0.5;
   private real: MediaClip[] = [];
+  /** Videoların alındığı hesaplar (jenerik) */
+  private videoSources: string[] = [];
   private music: HTMLVideoElement | null = null;
 
   constructor(private sfx: Sfx, private useTestClips: boolean) {}
@@ -57,6 +59,7 @@ export class MemeManager {
         }
       }
       this.lib = lib;
+      this.videoSources = data.sources ?? [];
       // Kart oyunu için gerçek klipler (müzik hariç), aynı dosya bir kez
       const seen = new Set<string>();
       this.real = [];
@@ -75,6 +78,10 @@ export class MemeManager {
     } catch (err) {
       console.warn('Meme listesi alınamadı, memesiz devam', err);
     }
+  }
+
+  sources(): string[] {
+    return this.videoSources;
   }
 
   has(situation: string): boolean {

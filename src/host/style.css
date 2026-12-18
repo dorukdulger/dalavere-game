@@ -392,3 +392,18 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .cmpslot { display: flex; justify-content: center; }
 .cmp-board { border-radius: 1rem; box-shadow: 0 16px 50px #0008; }
 .cmptitle small { font-size: 1.1rem; color: var(--muted); font-weight: 700; margin-left: .6rem; }
+
+/* Film jeneriği: mutlu son klibi (meme-full, z 25) oynarken önünde kayan yazı */
+.credits { position: fixed; inset: 0; z-index: 26; pointer-events: none; overflow: hidden; background: linear-gradient(90deg, #000b 0%, #0005 28%, #0005 72%, #000b 100%); transition: background .8s; }
+.credits.solo { background: radial-gradient(circle at 50% 40%, #1a1450, #05061a 75%); }
+.cr-inner { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 0 2rem 4rem; text-shadow: 0 3px 0 #000, 0 0 18px #000; }
+.cr-title { font-size: 4rem; font-weight: 900; color: var(--gold); }
+.cr-sub { font-size: 1.6rem; color: #cfd6ff; font-style: italic; margin-bottom: 2.5rem; }
+.cr-block { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; row-gap: .8rem; width: min(52rem, 90vw); }
+.cr-row { display: contents; }
+.cr-row span { text-align: right; font-size: 1.4rem; color: #cfd6ff; text-transform: uppercase; letter-spacing: .08em; align-self: center; }
+.cr-row b { text-align: left; font-size: 1.9rem; font-weight: 900; }
+.cr-head { margin-top: 3rem; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); font-weight: 900; }
+.cr-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 2rem; width: min(60rem, 92vw); font-size: 1.9rem; font-weight: 800; }
+.cr-grid.small { font-size: 1.4rem; font-weight: 700; color: #e8ecff; }
+.cr-end { margin-top: 5rem; font-size: 3.2rem; font-weight: 900; color: var(--gold); }

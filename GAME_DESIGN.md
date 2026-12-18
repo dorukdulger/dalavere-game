@@ -230,6 +230,8 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 
 Final klipleri: sonuncu → sondan ikinci → en çok ikinci → şampiyon. Sonra Gecenin Özeti (Wrapped), kesilen sahneler (uzun gecelerde), jenerik (yapımcılar → oyuncular → `jenerik-kapanis`: mutlu son) ve kürsü.
 
+**Film jeneriği (Aralık 18, kullanıcı kararı):** `jenerik-kapanis` (mutlu son) klibi oynarken önünde ~34 sn'de aşağıdan yukarı kayan yazı: "Yılbaşı Partisi · bir Doruk Dülger oyunu"; Yapımcı, Yönetmen, Fikir, Oyun tasarımı, Program, Sanat ve grafik, Videoları bulan, Kurgu, Müzik seçimi, Test → **Doruk Dülger**; Hesap kitap → **Levent Alpöge**; Oynayanlar (o gecenin oyuncuları); Video kaynakları (memes.txt linklerindeki hesaplar, en çok kullanılandan aza, `/api/memes` `sources`); "🦁 Mutlu son". Klip yazıdan önce biterse yazı karanlık zeminde sürer; klip yoksa yalnız yazı. Boşluk: hepsini geç, P: duraklat. Sonra kürsü.
+
 **Puan durumu (Kahoot tarzı):** Tur sonucunda kazanılan puanın yanında toplam puan görünür; puan tablosunda toplam puana göre uzayan çubuklar ve sıra değişimi (▲/▼) vardır.
 
 ### 4.3 Ayarlar
