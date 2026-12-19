@@ -17,9 +17,18 @@ import { CAR_TUNING as T } from '../shared/expensive-car/tuning';
 import type { Arena } from './arena';
 
 /** Kamera: arabanın ne kadar arkası/üstü, ne kadar önüne bakar */
-const CAM = { back: 9, height: 5.4, ahead: 7, lookY: 1.6, hFov: 74 };
-/** Arabanın alt kenarı düğmelerin üst kenarından en az bu kadar (px) yukarıda kalsın */
-const ABOVE_BUTTONS = 10;
+/**
+ * Kullanıcı isteği (Aralık 20): kamera daha yukarıda, araba ekranın ortasında değil aşağıda (düğmelerin
+ * hemen üstünde), önündeki yol daha çok görünsün.
+ */
+const CAM = { back: 9.5, height: 8.2, ahead: 10, lookY: 0.4, hFov: 74 };
+/**
+ * Ekran boyutuna uyum (Unity'deki ekran ölçekli tuval gibi): arabanın arka alt kenarı her telefonda
+ * düğmelerin üst kenarının bu kadar (px) üstüne oturur. Görüntü gerektiği kadar yukarı ya da aşağı kayar.
+ */
+const ABOVE_BUTTONS = 8;
+/** Düğme yoksa (izleyici) arabanın arka alt kenarı ekran yüksekliğinin bu oranında */
+const ANCHOR_NO_BUTTONS = 0.86;
 /** İsim etiketi bundan yakındaysa ekranı kaplamasın diye gizlenir */
 const LABEL_NEAR = 14;
 /** Fizik alt adımı (TV ile aynı his) */
@@ -410,15 +419,16 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       measureButtons();
     }
     let want = 0;
-    if (follow && Number.isFinite(buttonsTop)) {
+    if (follow) {
       camera.updateMatrixWorld();
       const g = follow.model.group;
       projected.set(g.position.x - Math.sin(g.rotation.y) * 2.6, 0.3, g.position.z - Math.cos(g.rotation.y) * 2.6).project(camera);
       const py = ((1 - projected.y) / 2) * viewH;
-      want = Math.max(0, Math.min(viewH * 0.45, py - (buttonsTop - ABOVE_BUTTONS)));
+      const anchor = Number.isFinite(buttonsTop) ? Math.min(viewH * 0.95, buttonsTop - ABOVE_BUTTONS) : viewH * ANCHOR_NO_BUTTONS;
+      want = Math.max(-viewH * 0.4, Math.min(viewH * 0.45, py - anchor));
     }
     shift += (want - shift) * Math.min(1, fdt * 6);
-    if (shift > 0.5) camera.setViewOffset(viewW, viewH, 0, shift, viewW, viewH);
+    if (Math.abs(shift) > 0.5) camera.setViewOffset(viewW, viewH, 0, shift, viewW, viewH);
     // Arkamızdaki araba kamerayla bizim aramıza girip görüşü kapatmasın: bizden kameraya yakın olanlar gizlenir
     if (follow) {
       const near = Math.max(5, camera.position.distanceTo(follow.model.group.position) - 2);
