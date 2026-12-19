@@ -69,8 +69,13 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .intro .rule { font-size: 2.6rem; font-weight: 700; max-width: 75vw; }
 .intro .ctrl { display: flex; gap: 1.2rem; margin-top: 2rem; }
 .intro .ctrl div { padding: .6em 1.2em; border-radius: 1rem; background: #ffffff18; font-size: 1.8rem; font-weight: 800; border-bottom: 6px solid #0006; }
-.intro .bar { margin-top: 2.4rem; width: 40vw; height: .5rem; border-radius: 1rem; background: #ffffff20; overflow: hidden; }
-.intro .bar i { display: block; height: 100%; background: var(--cyan); transform-origin: left; animation: shrink linear forwards; }
+.intro .ready-box { margin-top: 2rem; display: flex; flex-direction: column; align-items: center; gap: .9rem; max-width: 86vw; }
+.intro .ready-box .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.intro .ready-box .chip { padding: .3em .8em; border-radius: 999px; background: #ffffff14; font-size: 1.3rem; font-weight: 700; color: #ffffffa0; transition: background .3s, color .3s; }
+.intro .ready-box .chip.ok { background: #2bd96b33; color: #fff; }
+.intro .ready-box .wait { font-size: 1.4rem; color: #ffffffb0; }
+.intro .ready-box .wait b { color: var(--cyan); }
+.intro .ready-box .go { font-size: 2.6rem; font-weight: 900; color: var(--gold); animation: zoomin .4s cubic-bezier(.2,1.6,.4,1); }
 .intro .double { margin-top: 1rem; font-size: 2rem; color: var(--gold); font-weight: 900; animation: throb 1s infinite; }
 @keyframes shrink { to { transform: scaleX(0); } }
 

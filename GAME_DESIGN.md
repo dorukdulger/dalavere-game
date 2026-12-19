@@ -29,7 +29,7 @@ Lobi → [Tanıtım → Mini oyun → Sonuç → Meme → Puan tablosu] × N tur
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
 | Lobi | serbest | QR, katılanlar, ayarlar | İsim, renk, meme yükleme, "Hazırım" |
-| Tanıtım | 8 sn | Oyun adı, tek cümle kural, kontrol görseli | Kontrolün kendisi (denenebilir) |
+| Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (⏳/✅ çipleri) | Kontrolün kendisi (denenebilir) + "✅ Hazırım" düğmesi |
 | Mini oyun | 60-90 sn | Oyun | Kontrol |
 | Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
 | Meme | en fazla 30 sn | Tam ekran klip | Kilitli: "Ekrana bak" |

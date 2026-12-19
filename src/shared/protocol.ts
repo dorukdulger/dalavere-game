@@ -76,7 +76,11 @@ export interface ControlLayout {
 
 export type PhoneView =
   | { screen: 'wait'; title: string; message?: string }
-  | { screen: 'controls'; title: string; hint?: string; layout: ControlLayout; practice?: boolean }
+  | {
+      screen: 'controls'; title: string; hint?: string; layout: ControlLayout; practice?: boolean;
+      /** Tanıtımda "Hazırım": me = bu telefon hazır mı, n/total = kaç kişi hazır */
+      ready?: { me: boolean; n: number; total: number };
+    }
   | { screen: 'spectate'; title: string; message?: string }
   | { screen: 'result'; title: string; place: number | null; points: number; total: number }
   | { screen: 'watch' }
@@ -91,7 +95,9 @@ export type PhoneToServer =
   | { type: 'profile'; name?: string; colorIndex?: number }
   | { type: 'ready'; ready: boolean }
   | { type: 'input'; seq: number; state: PlayerInput }
-  | { type: 'emoji'; emoji: string };
+  | { type: 'emoji'; emoji: string }
+  /** Oyun tanıtımında "Hazırım" */
+  | { type: 'intro_ready' };
 
 export type ServerToPhone =
   | { type: 'welcome'; playerId: string; resumed: boolean }
@@ -115,7 +121,8 @@ export type ServerToHost =
   | { type: 'host_welcome'; addresses: NetAddress[]; port: number; players: PlayerInfo[]; phase: Phase }
   | { type: 'players'; players: PlayerInfo[] }
   | { type: 'input'; playerId: string; state: PlayerInput }
-  | { type: 'emoji'; playerId: string; emoji: string };
+  | { type: 'emoji'; playerId: string; emoji: string }
+  | { type: 'intro_ready'; playerId: string };
 
 export const WS_PHONE_PATH = '/ws/phone';
 export const WS_HOST_PATH = '/ws/host';

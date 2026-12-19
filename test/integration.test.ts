@@ -111,6 +111,27 @@ describe('sunucu', () => {
     }
   });
 
+  it('tanıtımda "Hazırım" büyük ekrana iletilir', async () => {
+    // İlk test odayı doldurur: boş odayla ayrı sunucu
+    const app2 = await createApp({ port: 0, host: '127.0.0.1', mode: 'api-only', log: () => undefined });
+    const prev = base;
+    base = `ws://127.0.0.1:${app2.port}`;
+    try {
+      const host = socket(WS_HOST_PATH);
+      await host.ready;
+      host.send({ type: 'host_hello' });
+      await host.next<ServerToHost>((m) => m.type === 'host_welcome');
+      const p = await phone();
+      const w = await p.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome');
+      p.send({ type: 'intro_ready' });
+      const r = await host.next<Extract<ServerToHost, { type: 'intro_ready' }>>((m) => m.type === 'intro_ready');
+      expect(r.playerId).toBe(w.playerId);
+    } finally {
+      base = prev;
+      await app2.close();
+    }
+  });
+
   it('bozuk girdiyi temizler', async () => {
     const { sanitizeInput } = await import('../src/shared/protocol');
     expect(sanitizeInput({ stick: { x: 9, y: 'a' }, buttons: { a: 1, b: true } })).toEqual({ stick: { x: 1, y: 0 }, buttons: { a: false, b: true } });

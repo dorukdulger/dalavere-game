@@ -96,10 +96,46 @@ function updateBar() {
 
 let controlsKey = '';
 
-function setPracticeBadge(head: HTMLElement, on: boolean) {
-  const badge = head.querySelector('.practice');
-  if (on && !badge) head.append(el('span', 'practice', 'Deneme: şimdi basabilirsin, sayılmaz'));
-  else if (!on) badge?.remove();
+type ReadyInfo = { me: boolean; n: number; total: number } | undefined;
+
+/** Tanıtımdaki deneme rozeti ve "Hazırım" düğmesi (kontroller yeniden kurulmadan güncellenir) */
+function setPracticeBadge(head: HTMLElement, on: boolean, ready: ReadyInfo) {
+  let row = head.querySelector<HTMLElement>('.intro-row');
+  if (!on) {
+    row?.remove();
+    return;
+  }
+  if (!row) {
+    row = el('div', 'intro-row');
+    row.append(el('span', 'practice', 'Deneme: şimdi basabilirsin, sayılmaz'));
+    head.append(row);
+  }
+  let btn = row.querySelector<HTMLButtonElement>('.ready-btn');
+  let note = row.querySelector<HTMLElement>('.ready-note');
+  if (!ready) {
+    btn?.remove();
+    note?.remove();
+    return;
+  }
+  if (!ready.me) {
+    note?.remove();
+    if (!btn) {
+      btn = el('button', 'ready-btn', '✅ Hazırım') as HTMLButtonElement;
+      btn.onclick = () => {
+        net.send({ type: 'intro_ready' });
+        btn!.disabled = true;
+      };
+      row.append(btn);
+    }
+    btn.textContent = `✅ Hazırım (${ready.n}/${ready.total})`;
+  } else {
+    btn?.remove();
+    if (!note) {
+      note = el('span', 'ready-note');
+      row.append(note);
+    }
+    note.textContent = ready.n >= ready.total ? '✅ Herkes hazır!' : `✅ Hazırsın · diğerleri bekleniyor (${ready.n}/${ready.total})`;
+  }
 }
 
 function render(force = false) {
@@ -110,7 +146,7 @@ function render(force = false) {
     const hint = document.getElementById('hint');
     if (k === controlsKey && hint && controls) {
       hint.textContent = view.hint ?? '';
-      setPracticeBadge(hint.parentElement!, !!view.practice);
+      setPracticeBadge(hint.parentElement!, !!view.practice, view.ready);
       renderedKey = JSON.stringify(view);
       return;
     }
@@ -144,7 +180,7 @@ function render(force = false) {
       const hint = el('p', 'hint', view.hint ?? '');
       hint.id = 'hint';
       head.append(hint);
-      setPracticeBadge(head, !!view.practice);
+      setPracticeBadge(head, !!view.practice, view.ready);
       const wrap = el('div', 'pad-wrap');
       wrap.style.flex = '1';
       full.append(head, wrap);

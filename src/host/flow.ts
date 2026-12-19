@@ -16,7 +16,9 @@ import { instantCaption } from './captions';
 
 type Step = 'waiting' | 'announce' | 'clip' | 'intro' | 'play' | 'result' | 'scoreboard' | 'wrapped' | 'final';
 
-const DUR = { announce: 4, intro: 8, result: 5, scoreboard: 6, failed: 4 };
+const DUR = { announce: 4, result: 5, scoreboard: 6, failed: 4 };
+/** Herkes hazır olduktan sonra "Herkes hazır! 🚀" yazısının kalma süresi */
+const INTRO_GO = 1;
 
 /** Mini oyun olayı → anlık meme durumu */
 const INSTANT_FOR_EVENT: Record<string, string> = {
@@ -71,6 +73,10 @@ export class Flow {
   private layouts = new Map<string, ControlLayout>();
   private playStarted = 0;
   private initDone = false;
+  /** Tanıtımda "Hazırım" diyenler */
+  private introReady = new Set<string>();
+  /** Herkes hazır (ya da Boşluk): kısa "Herkes hazır" sonrası oyun başlar */
+  private introGo = false;
   private announcedLast3 = false;
   private announcedLast = false;
   /** Kesilen sahneler oynuyor (Escape hepsini geçer) */
@@ -138,6 +144,15 @@ export class Flow {
         this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:' });
       }
     }
+    // Tanıtımda biri koparsa hazır sayılır (beklemeyelim)
+    if (this.step === 'intro') this.refreshReady();
+  }
+
+  /** Telefon tanıtımda "Hazırım"a bastı */
+  onIntroReady(pid: string) {
+    if (this.step !== 'intro' || !this.game || !this.participants.includes(pid) || this.introReady.has(pid)) return;
+    this.introReady.add(pid);
+    this.refreshReady();
   }
 
   onInput(id: string, input: PlayerInput) {
@@ -177,7 +192,16 @@ export class Flow {
       return;
     }
     if (this.step === 'final' || this.step === 'clip' || this.step === 'wrapped') return;
-    if (this.step === 'intro' && !this.initDone) return;
+    if (this.step === 'intro') {
+      // Süre yok: oyun hazır ve herkes "Hazırım" deyince (sahte ve kopuk oyuncular hazır sayılır) başlar
+      if (!this.initDone) return;
+      if (!this.introGo) {
+        if (!this.allReady()) return;
+        this.introGo = true;
+        this.timer = INTRO_GO;
+        this.renderReady();
+      }
+    }
     this.timer -= dt;
     if (this.timer <= 0) this.advance();
   }
@@ -224,7 +248,12 @@ export class Flow {
       this.credits?.skip();
       if (this.step === 'clip' || (this.step === 'play' && this.app.memes.playing)) this.app.memes.skip();
       else if (this.step === 'wrapped') this.slides?.skip();
-      else if (['announce', 'result', 'scoreboard'].includes(this.step) || (this.step === 'intro' && this.initDone)) this.timer = 0;
+      else if (['announce', 'result', 'scoreboard'].includes(this.step)) this.timer = 0;
+      else if (this.step === 'intro' && this.initDone) {
+        // Boşluk: hazır olmayanları beklemeden başlat
+        this.introGo = true;
+        this.timer = 0;
+      }
     } else if (e.key === 'Escape') {
       if (this.outtakes) {
         this.outtakes = false;
@@ -394,7 +423,9 @@ export class Flow {
   private showIntro(game: MiniGame) {
     if (this.game !== game) return;
     this.step = 'intro';
-    this.timer = DUR.intro;
+    this.timer = 0;
+    this.introReady.clear();
+    this.introGo = false;
     const mult = multiplierFor(this.round, this.totalRounds);
     const legend = game.controlsLegend.map((c) => `<div>${escapeHtml(c)}</div>`).join('');
     this.setScreen(`
@@ -404,12 +435,52 @@ export class Flow {
         <div class="rule">${escapeHtml(game.rule)}</div>
         <div class="ctrl">${legend}</div>
         ${mult > 1 ? '<div class="double">🔥 PUANLAR 2 KAT 🔥</div>' : ''}
-        <div class="bar"><i style="animation-duration:${DUR.intro}s"></i></div>
+        <div class="ready-box"></div>
       </div>`);
     for (const pid of this.known) {
-      if (this.participants.includes(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), true));
+      if (this.participants.includes(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), true, pid));
       else this.app.view(pid, { screen: 'spectate', title: 'Bu turu izliyorsun', message: 'Bir sonraki turda katılacaksın. Tepki gönder:' });
     }
+    this.renderReady();
+  }
+
+  /** Tanıtımda hazır sayılır mı: "Hazırım" dedi, sahte telefon, ya da bağlantısı kopuk */
+  private isReady(pid: string): boolean {
+    const p = this.everyone.get(pid);
+    return this.introReady.has(pid) || !p || p.fake || !p.connected;
+  }
+
+  private allReady(): boolean {
+    return this.participants.every((pid) => this.isReady(pid));
+  }
+
+  private readyInfo(pid: string): { me: boolean; n: number; total: number } {
+    return { me: this.isReady(pid), n: this.participants.filter((id) => this.isReady(id)).length, total: this.participants.length };
+  }
+
+  /** Hazır sayısı değişti: TV çiplerini ve telefonlardaki sayacı güncelle */
+  private refreshReady() {
+    const game = this.game;
+    if (this.step !== 'intro' || !game) return;
+    for (const pid of this.participants) this.app.view(pid, this.controlsView(game, this.hints.get(pid), true, pid));
+    this.renderReady();
+  }
+
+  private renderReady() {
+    const box = this.screen.querySelector('.intro .ready-box');
+    if (!box) return;
+    const n = this.participants.filter((id) => this.isReady(id)).length;
+    const chips = this.participants
+      .map((pid) => {
+        const p = this.everyone.get(pid);
+        const ok = this.isReady(pid);
+        return `<span class="chip${ok ? ' ok' : ''}">${ok ? '✅' : '⏳'} ${escapeHtml(p?.name ?? '?')}</span>`;
+      })
+      .join('');
+    const status = this.introGo
+      ? '<div class="go">Herkes hazır! 🚀</div>'
+      : `<div class="wait"><b>${n}/${this.participants.length} hazır</b> · Telefondan <b>✅ Hazırım</b> deyin · Boşluk: beklemeden başlat</div>`;
+    box.innerHTML = `<div class="chips">${chips}</div>${status}`;
   }
 
   /** Köşe dolu olduğu için çalamayan son anlık olay: birkaç saniye içinde köşe boşalırsa çalar */
@@ -438,7 +509,9 @@ export class Flow {
   private controlsView(game: MiniGame, hint: string | undefined, practice: boolean, pid?: string): PhoneView {
     // Tanıtımda oyunun genel düzeni (deneme), oyun sırasında oyuncuya özel düzen varsa o
     const layout = (!practice && pid && this.layouts.get(pid)) || game.layout;
-    return { screen: 'controls', title: game.title, layout, hint, practice };
+    const view: PhoneView = { screen: 'controls', title: game.title, layout, hint, practice };
+    if (practice && pid) view.ready = this.readyInfo(pid);
+    return view;
   }
 
   private startGame() {
