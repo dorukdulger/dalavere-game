@@ -11,7 +11,7 @@ import type { PlayerInfo } from '../shared/protocol';
 import { disposeTree, nightScene, Snowfall } from '../shared/world';
 import { carSharedResources, makeCarModel, type CarModel } from '../shared/expensive-car/car-model';
 import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, type Course } from '../shared/expensive-car/course';
-import { progressOf, stepMotion, type Motion, type MotionEnv } from '../shared/expensive-car/physics';
+import { driftLevel, isWrongWay, progressOf, spinAngle, stepMotion, type Motion, type MotionEnv } from '../shared/expensive-car/physics';
 import type { CarSnap, CarSnapCar } from '../shared/expensive-car/snap';
 import { CAR_TUNING as T } from '../shared/expensive-car/tuning';
 import type { Arena } from './arena';
@@ -45,6 +45,13 @@ interface Ride {
 
 const angDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const vibrate = (ms: number) => {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    /* iPhone'da yok */
+  }
+};
 
 export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
   let renderer: THREE.WebGLRenderer;
@@ -105,6 +112,8 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
   /** Tur geçişinde ortada kısa uyarı ("TUR 2", "SON TUR!") */
   let lapFlash = '';
   let lapFlashT = 0;
+  /** Ters yönde geçen süre (kendi tahmininden) */
+  let wrongT = 0;
   let aspect = 1;
   let viewW = 1;
   let viewH = 1;
@@ -184,6 +193,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       x: d.x, z: d.z, heading: d.h, vx: d.vx, vz: d.vz, speed: Math.hypot(d.vx, d.vz),
       hint: loc.i, s: d.s, lap: d.l, lateral: loc.lateral, offroad: Math.abs(loc.lateral) > T.roadHalfWidth,
       boostT: d.b, slowT: d.sl, spinT: d.sp, spinDir: d.sd, iceT: d.ic,
+      drift: d.dr, driftT: d.dt, holdT: d.hd, holdDir: d.hdr, counterT: d.ct,
     };
   }
 
@@ -331,7 +341,8 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       r.oh -= r.oh * k;
       const g = r.model.group;
       g.position.set(r.sim.x + r.ox, 0, r.sim.z + r.oz);
-      g.rotation.y = r.sim.heading + r.oh;
+      // Driftte gövde viraja doğru açılı durur (TV ile aynı)
+      g.rotation.y = r.sim.heading + r.oh - r.sim.drift * 0.3 + spinAngle(r.sim);
       const roll = r.sim.spinT > 0 ? 0 : -steerFor(r) * 0.08;
       g.rotation.z += (roll - g.rotation.z) * Math.min(1, fdt * 8);
       for (const w of r.model.wheels) w.rotation.x += r.sim.speed * fdt * 2;
@@ -425,19 +436,30 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     goT = Math.max(0, goT - fdt);
     lapFlashT = Math.max(0, lapFlashT - fdt);
     const d = mine?.data;
+    // Ters yön: kendi tahmininden hemen (TV'yi beklemeden); başlarken bir kez titret
+    const wasWrong = wrongT >= T.wrongWayAfter;
+    wrongT = mine && s.ph === 'race' && !d?.f && isWrongWay(mine.sim, course.track) ? wrongT + fdt * rate : 0;
+    if (!wasWrong && wrongT >= T.wrongWayAfter) vibrate(200);
     const lap = d ? Math.min(s.laps, Math.max(1, d.l + 1)) : 0;
+    const level = mine?.sim.drift ? driftLevel(mine.sim.driftT) : 0;
     topHtml = setHtml(
       topEl,
       (d ? `<span class="az-pill">TUR <b>${lap}</b>/${s.laps}</span><span class="az-pill"><b>${d.pl}</b>/${s.p.length}</span>` : '') +
         (s.ph === 'race' ? `<span class="az-pill">⏱ ${s.tl}</span>` : '') +
-        (d?.it ? `<span class="az-pill">${d.it} → GÜÇ</span>` : ''),
+        (d?.it ? `<span class="az-pill">${d.it} → GÜÇ</span>` : '') +
+        (mine?.sim.drift ? `<span class="az-pill az-drift lv${level}">DRİFT${level ? ' ' + '●'.repeat(level) : ''}</span>` : '') +
+        (d?.df ? '<span class="az-pill az-draft">💨 RÜZGÂR</span>' : ''),
       topHtml,
     );
+    const hint = "Gaz otomatik · ◀ SOL / SAĞ ▶ · '1'de GÜÇ = 🚀 roket";
     let c = '';
-    if (s.ph === 'preview') c = '<div class="t">🏎️ Yarış birazdan</div><div class="s">Gaz otomatik · ◀ SOL / SAĞ ▶ direksiyon</div>';
-    else if (s.ph === 'count' && s.cd > 0) c = `<div class="n">${Math.ceil(s.cd)}</div><div class="s">Gaz otomatik · ◀ SOL / SAĞ ▶ direksiyon</div>`;
+    if (s.ph === 'preview') c = `<div class="t">🏎️ Yarış birazdan</div><div class="s">${hint}</div>`;
+    else if (s.ph === 'count' && s.cd > 0) c = `<div class="n">${Math.ceil(s.cd)}</div><div class="s">${hint}</div>`;
+    else if (d?.sf === 1) c = '<div class="t lapflash">🚀 ROKET START!</div>';
+    else if (d?.sf === -1) c = '<div class="t">💨 Motor boğuldu</div><div class="s">"1"de bas, daha erken değil</div>';
     else if (goT > 0) c = '<div class="n go">BAŞLA!</div>';
     else if (d?.f) c = `<div class="t">🏁 ${d.pl}. oldun!</div>`;
+    else if (wrongT >= T.wrongWayAfter) c = '<div class="t az-wrong">↩ TERS YÖN!</div>';
     else if (lapFlashT > 0) c = `<div class="t lapflash">${lapFlash}</div>`;
     centerHtml = setHtml(centerEl, c, centerHtml);
   }

@@ -8,7 +8,7 @@ import { Bursts, HintThrottle, Shake } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 import { carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
 import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, type Course } from '../../../shared/expensive-car/course';
-import { stepMotion, steerOf, type Motion } from '../../../shared/expensive-car/physics';
+import { NO_DRIFT, addBoost, driftLevel, isWrongWay, spinAngle, stepMotion, steerOf, type Motion } from '../../../shared/expensive-car/physics';
 import { CAR_SNAP_HZ, r2, r3, type CarSnap } from '../../../shared/expensive-car/snap';
 import type { Track } from '../../../shared/expensive-car/track';
 import { CAR_TUNING as T } from '../../../shared/expensive-car/tuning';
@@ -32,12 +32,23 @@ interface Car extends Motion {
   finishTime: number;
   input: PlayerInput;
   prevPower: boolean;
+  /** Geri sayımda GÜÇ'e basıldığında kalan süre (roket start) */
+  startPress: number | null;
+  /** Kalkış sonucu (telefonda yazı): 1 roket, −1 boğuldu */
+  startFx: number;
+  /** Rüzgârlıkta geçen süre */
+  draftT: number;
+  /** Ters yönde geçen süre */
+  wwT: number;
 }
 
 interface Box { mesh: THREE.Mesh; x: number; z: number; respawn: number }
 interface Ice { mesh: THREE.Mesh; x: number; z: number; owner: string; arm: number; life: number }
 interface Ball { mesh: THREE.Mesh; from: Car; target: Car | null; t: number; sx: number; sz: number; dx: number; dz: number }
-interface BotState { lane: number; laneT: number; usePending: boolean; wobble: number }
+interface BotState { lane: number; laneT: number; usePending: boolean; wobble: number; rocket: boolean }
+
+/** Mini-turbo seviye renkleri: mavi, turuncu, mor */
+const DRIFT_COLORS = ['#3fa8ff', '#ff9a1a', '#c04dff'];
 
 /** Telefonda kendi arabanın arkasından 3B görüntü; altta SOL · GÜÇ · SAĞ */
 const PLAY_LAYOUT: ControlLayout = {
@@ -80,6 +91,8 @@ export class ExpensiveCar implements MiniGame {
   private ice: Ice[] = [];
   private balls: Ball[] = [];
   private fuzeUsed = false;
+  /** Yarış başına bir kez çalan sürüş meme'leri (mor-turbo, roket-start, ters-yon) */
+  private memesUsed = new Set<string>();
   private ramUsed = false;
   private bots = new Map<string, BotState>();
   private snow = new Snowfall(1500, 70, 40);
@@ -163,7 +176,10 @@ export class ExpensiveCar implements MiniGame {
     if (!car) return;
     car.input = input;
     const power = input.buttons.power === true;
-    if (power && !car.prevPower && this.phase === 'race') this.useItem(car);
+    if (power && !car.prevPower) {
+      if (this.phase === 'race') this.useItem(car);
+      else if (this.phase === 'countdown' && car.startPress === null) car.startPress = this.countdown;
+    }
     car.prevPower = power;
   }
 
@@ -182,6 +198,7 @@ export class ExpensiveCar implements MiniGame {
           this.ctx.sfx.go();
           this.hud.count.innerHTML = '<span>BAŞLA!</span>';
           this.phase = 'race';
+          this.rocketStarts();
           setTimeout(() => this.hud && (this.hud.count.innerHTML = ''), 700);
         }
       }
@@ -194,6 +211,7 @@ export class ExpensiveCar implements MiniGame {
     this.time += dt;
     this.leadProgress = Math.max(...[...this.cars.values()].map((c) => this.progress(c)));
     for (const car of this.cars.values()) this.stepCar(car, dt);
+    this.updateDraft(dt);
     this.collide();
     this.updateBoxes(dt);
     this.updateBalls(dt);
@@ -276,12 +294,21 @@ export class ExpensiveCar implements MiniGame {
   // ------------------------------------------------------------ geliştirici otopilotu
   devAutopilot(playerId: string, dt: number): PlayerInput {
     const car = this.cars.get(playerId);
-    if (!car || this.phase !== 'race') return emptyInput();
+    if (!car) return emptyInput();
     let b = this.bots.get(playerId);
     if (!b) {
-      b = { lane: this.rng.range(-6, 6), laneT: this.rng.range(2, 5), usePending: false, wobble: this.rng.range(0.03, 0.12) };
+      b = { lane: this.rng.range(-6, 6), laneT: this.rng.range(2, 5), usePending: false, wobble: this.rng.range(0.03, 0.12), rocket: this.rng.next() < 0.5 };
       this.bots.set(playerId, b);
     }
+    // Botların yarısı roket start dener
+    if (this.phase === 'countdown') {
+      if (b.rocket && this.countdown < 0.35) {
+        b.rocket = false;
+        return { stick: { x: 0, y: 0 }, buttons: { power: true } };
+      }
+      return emptyInput();
+    }
+    if (this.phase !== 'race') return emptyInput();
     b.laneT -= dt;
     if (b.laneT <= 0) {
       b.lane = this.rng.range(-7, 7);
@@ -333,7 +360,8 @@ export class ExpensiveCar implements MiniGame {
         z: t.pz[i]! + t.tx[i]! * lat,
         heading: Math.atan2(t.tx[i]!, t.tz[i]!),
         vx: 0, vz: 0, speed: 0, hint: i, s, lap: -1, lateral: lat, offroad: false,
-        boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, steer: 0, ramT: 0, ghostT: 0,
+        boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ...NO_DRIFT, steer: 0, ramT: 0, ghostT: 0,
+        startPress: null, startFx: 0, draftT: 0, wwT: 0,
         item: null, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
       };
       this.cars.set(info.id, car);
@@ -452,10 +480,22 @@ export class ExpensiveCar implements MiniGame {
     // Lastik bant: liderden uzaklaştıkça en yüksek hız biraz artar (ışınlama yerine)
     const behind = Math.max(0, Math.min(1, (this.leadProgress - this.progress(c)) / T.rubberBandGap));
     // Hareket telefondaki tahminle AYNI kod (shared/expensive-car/physics.ts)
-    if (stepMotion(c, c.steer, dt, { track: this.track, pads: this.course.pads, behind, stopped })) {
+    const ev = stepMotion(c, c.steer, dt, { track: this.track, pads: this.course.pads, behind, stopped });
+    if (ev.pad) {
       this.ctx.sfx.boost();
       this.bursts.emit(new THREE.Vector3(c.x, 0.6, c.z), '#23d5ff', 18, 7);
     }
+    // Drift: arka tekerleklerden seviye renginde kıvılcım; bırakınca mini-turbo
+    const level = c.drift ? driftLevel(c.driftT) : 0;
+    if (level && Math.random() < dt * 25) this.bursts.emit(this.rearOf(c), DRIFT_COLORS[level - 1]!, 3, 3);
+    if (ev.turbo) {
+      this.ctx.sfx.boost();
+      this.bursts.emit(this.rearOf(c), DRIFT_COLORS[ev.turbo - 1]!, 16, 6);
+      if (ev.turbo === 3) this.memeOnce('mor-turbo', c.info.id);
+    }
+    // Ters yön: bir süre sürerse TV satırında ↩ (telefon kendi tahmininden hemen gösterir)
+    c.wwT = !stopped && isWrongWay(c, this.track) ? c.wwT + dt : 0;
+    if (c.wwT >= T.wrongWayAfter) this.memeOnce('ters-yon', c.info.id);
 
     // gizli kestirme
     if (!c.finished && Math.hypot(c.x - this.course.gate.x, c.z - this.course.gate.z) < T.shortcutGateRadius) {
@@ -483,10 +523,62 @@ export class ExpensiveCar implements MiniGame {
     this.placeModel(c, dt);
   }
 
+  private rearOf(c: Car) {
+    return new THREE.Vector3(c.x - Math.sin(c.heading) * 2.4, 0.4, c.z - Math.cos(c.heading) * 2.4);
+  }
+
+  private memeOnce(event: string, pid: string) {
+    if (this.memesUsed.has(event)) return;
+    this.memesUsed.add(event);
+    this.ctx.emit(event, pid);
+  }
+
+  /** Geri sayımda GÜÇ: "1"in son anında basan roketle kalkar, çok erken basan boğulur */
+  private rocketStarts() {
+    for (const c of this.cars.values()) {
+      if (c.startPress === null) continue;
+      if (c.startPress <= T.rocketWindow) {
+        addBoost(c, T.rocketBoost);
+        c.startFx = 1;
+        this.bursts.emit(this.rearOf(c), '#ffb020', 20, 7);
+        this.memeOnce('roket-start', c.info.id);
+      } else if (c.startPress > T.stallBefore) {
+        c.slowT = T.stallTime;
+        c.startFx = -1;
+      }
+    }
+  }
+
+  /** Rüzgârlık: birinin hemen arkasında bir süre kalan hızlanır */
+  private updateDraft(dt: number) {
+    for (const c of this.cars.values()) {
+      if (c.finished || !this.isActive(c) || c.speed < T.driftMinSpeed) {
+        c.draftT = 0;
+        continue;
+      }
+      const fx = Math.sin(c.heading);
+      const fz = Math.cos(c.heading);
+      const drafting = [...this.cars.values()].some((o) => {
+        if (o === c || o.finished) return false;
+        const dx = o.x - c.x;
+        const dz = o.z - c.z;
+        const d = Math.hypot(dx, dz);
+        return d > 2.5 && d < T.draftDistance && Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))) < T.draftAngle;
+      });
+      c.draftT = drafting ? c.draftT + dt : 0;
+      if (c.draftT >= T.draftTime) {
+        addBoost(c, T.draftBoost);
+        c.draftT = 0;
+        this.ctx.sfx.boost();
+      }
+    }
+  }
+
   private placeModel(c: Car, dt: number) {
     const g = c.model.group;
     g.position.set(c.x, 0, c.z);
-    g.rotation.y = c.heading;
+    // Driftte gövde viraja doğru açılı durur
+    g.rotation.y = c.heading - c.drift * 0.3 + spinAngle(c);
     const roll = c.spinT > 0 ? 0 : -c.steer * 0.08;
     g.rotation.z += (roll - g.rotation.z) * Math.min(1, dt * 8);
     for (const w of c.model.wheels) w.rotation.x += c.speed * dt * 2;
@@ -606,7 +698,7 @@ export class ExpensiveCar implements MiniGame {
     if (!item || c.finished) return;
     c.item = null;
     if (item === 'purna') {
-      c.boostT = T.boostTime;
+      addBoost(c, T.boostTime);
       c.slowT = 0;
       c.spinT = 0;
       this.ctx.sfx.boost();
@@ -802,7 +894,7 @@ export class ExpensiveCar implements MiniGame {
     const rows = this.liveOrder().map((c, k) => {
       const color = PLAYER_COLORS[c.info.colorIndex]?.hex ?? '#fff';
       const cls = c.finished ? 'done' : this.isActive(c) ? '' : 'gone';
-      const tail = c.finished ? '🏁' : c.item ? ITEM_ICON[c.item] : '';
+      const tail = c.finished ? '🏁' : `${c.wwT >= T.wrongWayAfter ? '↩️' : ''}${c.item ? ITEM_ICON[c.item] : ''}`;
       return `<div class="${cls}"><span>${k + 1}.</span><span class="sw" style="background:${color}"></span><span>${escapeHtml(c.info.name)}</span><span class="it">${tail}</span></div>`;
     });
     this.hud.pos.innerHTML = rows.join('');
@@ -837,6 +929,14 @@ export class ExpensiveCar implements MiniGame {
         vx: r2(c.vx),
         vz: r2(c.vz),
         st: r2(c.steer),
+        dr: c.drift,
+        dt: r2(c.driftT),
+        hd: r2(c.holdT),
+        hdr: c.holdDir,
+        ct: r2(c.counterT),
+        sf: this.time < 1.6 ? c.startFx : 0,
+        df: c.draftT > 0.3 ? 1 : 0,
+        ww: c.wwT >= T.wrongWayAfter ? 1 : 0,
         i: c.hint,
         s: r2(c.s),
         l: c.lap,

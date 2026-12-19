@@ -20,6 +20,18 @@ export interface CarSnapCar {
   vz: number;
   /** direksiyon −1..1 (diğer arabalar bununla tahmin edilir) */
   st: number;
+  /** drift: yön, süre; basılı tutma süresi ve yönü; karşı yöne basma süresi (tahmin aynı devam etsin) */
+  dr: number;
+  dt: number;
+  hd: number;
+  hdr: number;
+  ct: number;
+  /** kalkış: 1 roket start, −1 boğuldu, 0 yok (yarışın ilk anında) */
+  sf: number;
+  /** rüzgârlıkta (arkasındakinin hızlanmasına yaklaşıyor) */
+  df: 0 | 1;
+  /** ters yönde gidiyor */
+  ww: 0 | 1;
   /** pist noktası, tur içi mesafe, tur */
   i: number;
   s: number;

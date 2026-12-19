@@ -61,6 +61,13 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
 - **Kontrol:** Telefonda altta **SOL · GÜÇ · SAĞ**. Gaz otomatiktir.
 - **Araç (Aralık 18, kullanıcı kararı):** Arabalar klasik **açık mavi dolmuş**: beyaz tavan, yarı saydam camlar (sürücü karakter ve şapkası içeriden görünür), tavanda "DOLMUŞ" tabelası. Oyuncuyu ayırt etmek için bel şeridi ve tabela oyuncunun renginde.
 - **Tur bildirimleri (Mario Kart Faz 3):** TV'de süre sayacının altında liderin turu ("TUR 2/3"); lider son tura girince "🏁 SON TUR!" duyurusu ve gösterge altın renge döner. Telefonda kendi turun artınca ortada "TUR 2/3", son turda "SON TUR! 🏁" (titreşimle).
+- **Sürüş (Mario Kart v2 Faz A, Aralık 19):**
+  - **Otomatik drift:** hızlıyken (18+) aynı yöne 0,4 sn basılı tutunca drift başlar; gövde viraja açılı durur, arka tekerleklerden kıvılcım çıkar. Tuttukça seviye artar: mavi (0,8 sn) → turuncu (1,6 sn) → mor (2,6 sn). Bırakınca (ya da 0,15 sn'den uzun karşı yöne basınca) 0,6 / 1,0 / 1,5 sn mini-turbo. Karşı yöne kısa dokunuş drifti bozmaz, viraj genişler. Duvar, kar ya da savrulma drifti ödülsüz bitirir. Telefonda üstte renkli "DRİFT ●●●" hapı.
+  - **Hızlanmalar üst üste birikir** (en fazla 3 sn): drift, Purna, roket start, rüzgârlık (hız şeridi kendi süresini tazeler).
+  - **Roket start:** geri sayımda "1"in son 0,5 sn'sinde GÜÇ → 1,2 sn hızlanma ("🚀 ROKET START!"); "3"te basan motoru boğar (0,8 sn yavaş).
+  - **Rüzgârlık:** bir arabanın ≤10 birim arkasında, ±15° açıyla 1,2 sn kalan 0,8 sn hızlanır (telefonda "💨 RÜZGÂR").
+  - **Ters yön:** 1,5 sn pistin tersine gidince telefonda ortada "↩ TERS YÖN!" (titreşimle), TV satırında ↩.
+  - **Savrulma (kartopu, buz, tos) Mario Kart gibi:** yön değişmez, gövde döner ve bitince eski yöne bakar; savrulurken hız düşer, tutuş azalır (tos yine yoldan çıkarır). Savrulurken ters yön sayılmaz.
 - **Telefon görüntüsü (Mario Kart Faz 2):** Herkes kendi arabasını telefonunda arkadan 3B takip kamerasıyla görür (Zoomies'teki gibi); üstte tur, sıra, kalan süre ve eldeki eşya. Parkur telefonda aynı tohumdan kurulur, TV saniyede 15 durum paketi yollar; aradaki kareler TV ile aynı fizik koduyla tahmin edilir, kendi direksiyonun gecikmesiz uygulanır, TV'nin konumuyla fark yumuşakça kapanır. Kameranın önüne giren arkadaki araba gizlenir. Bitirince lideri izler. TV ortak sahneyi göstermeye devam eder. Düğmeler yerinde kalır; araba hep GÜÇ düğmesinin üstünde görünsün diye görüntü gerektiği kadar yukarı kaydırılır, telefon yan tutulunca kamera biraz geri/yukarı çekilip görüş açısı genişler (dolmuş, önündeki yol ve ufuk birlikte sığar).
 - **Parkur (Mario Kart Faz 1):** Kapalı devre; her oyunda rastgele tohumla düşük frekanslı dalgalı bir oval olarak kurulur (tur ~640 birim, 3 tur). Çok dar virajlı ya da kendine fazla yaklaşan pist reddedilip yeniden üretilir. Başlangıç çizgisi aynı zamanda bitiş çizgisidir, pistin en düz yerine konur; arabalar çizginin hemen arkasına dizilir. Hedef süre ~65 sn, sınır 100 sn. Aynı tohum her zaman aynı pisti verir (telefon da aynı pisti kendisi kurabilsin diye).
 - **Sıralama:** Toplam ilerleme = tur × tur uzunluğu + tur içindeki mesafe; sıralama, lastik bant, kartopu hedefi ve performans bununla hesaplanır. Telefonda "Tur x/3 · n. sıradasın" görünür.
@@ -213,6 +220,9 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `daralma` | Zoomies'te arena daralmaya başlayınca (anlık) |
 | `fuze` | Pahalı Araba'da güdümlü kartopu birini vurunca (anlık) |
 | `yoldan-cikardi` | Pahalı Araba'da tos ile rakip yoldan çıkarılınca (anlık) |
+| `mor-turbo` | Pahalı Araba'da mor seviye drift mini-turbosu (yarış başına 1, anlık) |
+| `roket-start` | Pahalı Araba'da roket start (yarış başına 1, anlık) |
+| `ters-yon` | Pahalı Araba'da biri 1,5 sn ters yönde gidince (yarış başına 1, anlık) |
 | `cevapsiz` | Hızlı Hesap / Emoji Film / Bilgi Yarışması / Nadir Cevap'ta süre doldu, bağlı bir oyuncu hiç cevap vermedi (anlık) |
 | `son-saniye` | Yazılı bilgi oyunlarında son 1,5 sn'de doğru cevap (anlık) |
 | `mukemmel` | Renk Hafızası'nda 9+/10 renk (anlık) |
