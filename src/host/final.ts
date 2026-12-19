@@ -27,21 +27,31 @@ export class FinalScene {
       box.position.set(slots[k]!, heights[k]! / 2, 0);
       this.scene.add(box);
     }
+    // Beraberlikte aynı basamaktakiler basamağa eşit aralıkla yayılır (isimler üst üste binmesin);
+    // basamağa sığmayan fazlası (4+) önde, yerdeki sıraya geçer
+    const total = new Map<number, number>();
+    for (const r of rows) if (r.place <= 3) total.set(r.place - 1, (total.get(r.place - 1) ?? 0) + 1);
     const countAt = new Map<number, number>();
     let rest = 0;
     for (const r of rows) {
       const c = new Character(r.info);
       const placeIdx = r.place - 1;
-      if (placeIdx <= 2) {
-        const n = countAt.get(placeIdx) ?? 0;
+      const n = placeIdx <= 2 ? countAt.get(placeIdx) ?? 0 : 0;
+      if (placeIdx <= 2 && n < 3) {
         countAt.set(placeIdx, n + 1);
-        c.root.position.set(slots[placeIdx]! + (n % 2 ? 1 : -1) * Math.min(n, 1) * 1.1, heights[placeIdx]!, 0);
+        const k = Math.min(3, total.get(placeIdx) ?? 1);
+        c.root.position.set(slots[placeIdx]! + (n - (k - 1) / 2) * 1.35, heights[placeIdx]!, (n % 2) * 0.6);
+        if (k > 1) {
+          c.root.scale.setScalar(0.85);
+          c.setLabelHeight(3.3 + (n % 2) * 1.1);
+        }
       } else {
         c.root.position.set(-10.5 + (rest % 8) * 3, 0, 8 + Math.floor(rest / 8) * 2.5);
         c.root.scale.setScalar(0.85);
+        c.setLabelHeight(3.3 + (rest % 2) * 1.1);
         rest++;
       }
-      if (r.place === 1) c.root.scale.setScalar(1.25);
+      if (r.place === 1) c.root.scale.setScalar((total.get(0) ?? 1) > 1 ? 1.05 : 1.25);
       this.scene.add(c.root);
       this.chars.push({ c, jump: r.place === 1 ? 1 : r.place <= 3 ? 0.5 : 0.15 });
     }

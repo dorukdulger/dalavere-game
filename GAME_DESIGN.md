@@ -160,7 +160,7 @@ gamebuddies.io'daki Zoomies'ten esinlenen ışık motoru (Tron / snake) oyunu. *
 
 ### 3.11 Gecenin Özeti (Wrapped)
 
-Final kliplerinden sonra, kürsüden önce: Spotify Wrapped tarzı tam ekran slaytlar (en çok oynanan oyun, tur birinciliği kralı, hep ikinci, gecenin yükselişi, sonunculuk abonesi, oyun ustaları, ilk 5). Aynı anda her telefonda kişisel özet (sıran, birinciliklerin, en iyi ve en zor oyunun). Boşluk: sonraki slayt.
+Son turun klibi ve puan tablosundan hemen sonra (Aralık 20, kullanıcı isteği; önceden final klipleri Wrapped'den önce arka arkaya geliyordu): Spotify Wrapped tarzı tam ekran slaytlar (en çok oynanan oyun, tur birinciliği kralı, hep ikinci, gecenin yükselişi, sonunculuk abonesi, oyun ustaları, ilk 5). Aynı anda her telefonda kişisel özet (sıran, birinciliklerin, en iyi ve en zor oyunun). Boşluk: sonraki slayt. İlk 5 slaytından önce "🏆 İşte sıralamalar · Sondan başlıyoruz" slaytı ve final klipleri (sonuncu → sondan ikinci → hep ikinci → şampiyon) girer; sonra ilk 5, sonra jenerik.
 
 ## 4. Meme sistemi
 
@@ -181,7 +181,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir; hepsi görüldüyse klibi olan ilk durum.
 - Hepsi görüldükten sonra: aynı klip, o durumun havuzu bitmeden tekrar oynamaz.
-- **Kesilen sahneler:** 10 ve üstü turluk gecelerde Wrapped'tan sonra, jenerikten önce hâlâ görülmemiş klipler kısa kısa gösterilir (en fazla 15 klip, her biri en fazla 8 sn; uzun yazı görselleri hariç). Boşluk: sıradaki, Escape: hepsini geç. Ayar: `flow.ts` `OUTTAKES`.
+- **Kesilen sahneler:** 10 ve üstü turluk gecelerde jenerik klipleri (yapımcılar, oyuncular) ile mutlu son arasında hâlâ görülmemiş klipler kısa kısa gösterilir (en fazla 15 klip, her biri en fazla 8 sn; uzun yazı görselleri hariç). Boşluk: sıradaki, Escape: hepsini geç. Ayar: `flow.ts` `OUTTAKES`.
 - Kaba hesap: 10 turluk gecede 35-40 klip anı var, kütüphanede ~64 ayrı klip. Görülmemiş önce + oyun içi anlar + kesilen sahneler ile neredeyse hepsi görünür; 20 turda hepsi.
 - Durumun klibi yoksa listedeki bir sonraki uygun duruma geçilir. Hiçbiri yoksa meme aşaması atlanır. **Eksik klip asla hata vermez.**
 
@@ -240,7 +240,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `final-sonuncu` | Finalde sonuncu için |
 | `final-birinci` | Finalde şampiyon için, tek klip |
 
-Final klipleri: sonuncu → sondan ikinci → en çok ikinci → şampiyon. Sonra Gecenin Özeti (Wrapped), kesilen sahneler (uzun gecelerde), jenerik (yapımcılar → oyuncular → `jenerik-kapanis`: mutlu son) ve kürsü.
+Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Özeti (Wrapped) → "İşte sıralamalar" → final klipleri (sonuncu → sondan ikinci → en çok ikinci → şampiyon) → ilk 5 slaytı → jenerik klipleri (yapımcılar → oyuncular) → kesilen sahneler (uzun gecelerde) → `jenerik-kapanis` (mutlu son + kayan yazı) → kürsü. Kürsüde butonlar yan yana (üst üste biniyordu), beraberlikte aynı basamaktakiler eşit aralıkla yayılır ve isimleri farklı yükseklikte durur.
 
 **Film jeneriği (Aralık 18, kullanıcı kararı):** `jenerik-kapanis` (mutlu son) klibi oynarken önünde ~34 sn'de aşağıdan yukarı kayan yazı: "Yılbaşı Partisi · bir Doruk Dülger oyunu"; Yapımcı, Yönetmen, Fikir, Oyun tasarımı, Program, Sanat ve grafik, Videoları bulan, Kurgu, Müzik seçimi, Test → **Doruk Dülger**; Hesap kitap → **Levent Alpöge**; Oynayanlar (o gecenin oyuncuları); Video kaynakları (memes.txt linklerindeki hesaplar, en çok kullanılandan aza, `/api/memes` `sources`); "🦁 Mutlu son". Klip yazıdan önce biterse yazı karanlık zeminde sürer; klip yoksa yalnız yazı. Boşluk: hepsini geç, P: duraklat. Sonra kürsü.
 

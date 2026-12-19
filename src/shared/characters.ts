@@ -205,6 +205,11 @@ export class Character {
     }
   }
 
+  /** İsim etiketinin yüksekliği (yan yana duranların isimleri üst üste binmesin diye) */
+  setLabelHeight(y: number) {
+    if (this.label) this.label.position.y = y;
+  }
+
   setConnected(connected: boolean) {
     if (this.label) this.label.material.opacity = connected ? 1 : 0.35;
   }
