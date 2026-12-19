@@ -41,7 +41,7 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .seg button.on { background: var(--cyan); color: #04202b; }
 .seg small { display: block; font-size: .65rem; font-weight: 600; opacity: .8; }
 .seg.wrap { flex-wrap: wrap; }
-.seg.wrap button { flex: 1 1 4.2rem; min-width: 0; }
+.seg.wrap button { flex: 1 1 3rem; min-width: 0; padding: .45em .15em; }
 .startbtn { width: 100%; margin-top: 1rem; padding: .8em; border-radius: 1rem; font-size: 1.5rem; font-weight: 900; background: var(--pink); box-shadow: 0 0 30px #ff3fa488; transition: .2s; }
 .startbtn:disabled { background: #3a3f66; box-shadow: none; color: #a4acd8; cursor: not-allowed; font-size: 1.05rem; }
 .plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
