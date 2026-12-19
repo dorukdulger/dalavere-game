@@ -1,3 +1,4 @@
+import type { ThemeId } from './themes';
 /**
  * Pahalı Araba TV → telefon canlı durum paketi. Simülasyonun yetkilisi TV'dir; telefon parkuru aynı tohumdan
  * kendi kurar, arabaları bu paketlerden alıp aradaki kareleri aynı fizikle (physics.ts) tahmin eder.
@@ -55,8 +56,10 @@ export interface CarSnapCar {
 
 export interface CarSnap {
   g: 'expensive-car';
-  /** parkur tohumu: telefon createCourse(seed) ile aynı parkuru kurar */
+  /** parkur tohumu: telefon createCourse(seed, th) ile aynı parkuru kurar */
   seed: number;
+  /** pist teması (Faz C) */
+  th: ThemeId;
   laps: number;
   ph: 'preview' | 'count' | 'race' | 'done';
   /** geri sayım (sn) */

@@ -5,6 +5,7 @@ import type { NetAddress, PlayerInfo, PlayerInput } from '../shared/protocol';
 import { Character } from '../shared/characters';
 import { makeRng } from '../shared/rng';
 import type { HostApp } from './app';
+import { THEMES, THEME_IDS, THEME_STORE_KEY, isThemeId } from '../shared/expensive-car/themes';
 import { buildings, ground, nightScene, Snowfall, trees } from '../shared/world';
 
 interface Walker {
@@ -212,6 +213,7 @@ export class Lobby {
       }
       row.append(seg);
       box.append(row);
+      if (c.kind === 'single' && c.id === 'expensive-car') box.append(this.carThemeRow(() => this.renderChoice()));
     }
     const start = document.createElement('button');
     start.className = 'startbtn';
@@ -284,6 +286,7 @@ export class Lobby {
     }
     row.append(seg);
     this.els.hub.append(row);
+    if (item.id === 'expensive-car') this.els.hub.append(this.carThemeRow(() => this.renderChoice(), true));
     const exit = document.createElement('button');
     exit.className = 'back';
     exit.textContent = '← Çıkış (listeye dön)';
@@ -292,6 +295,33 @@ export class Lobby {
       this.renderChoice();
     };
     this.els.hub.append(exit);
+  }
+
+  /**
+   * Pahalı Araba pisti (Faz C, kullanıcı isteği: "mapi değiştirmemiz lazım ki test edelim").
+   * Rastgele: her yarışta tohumdan. Ayar bütün Pahalı Araba yarışları için geçerli, saklanır.
+   */
+  private carThemeRow(rerender: () => void, note = false): HTMLElement {
+    const cur = store.get(THEME_STORE_KEY);
+    const now = isThemeId(cur) ? cur : 'rastgele';
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<label>Pist${note ? ' <small>(bütün Pahalı Araba yarışları)</small>' : ''}</label>`;
+    const seg = document.createElement('div');
+    seg.className = 'seg wrap';
+    const opts: { id: string; icon: string; name: string }[] = [{ id: 'rastgele', icon: '🎲', name: 'Rastgele' }, ...THEME_IDS.map((id) => ({ id, icon: THEMES[id].icon, name: THEMES[id].name }))];
+    for (const o of opts) {
+      const b = document.createElement('button');
+      b.innerHTML = `${o.icon}<small>${o.name}</small>`;
+      b.classList.toggle('on', o.id === now);
+      b.onclick = () => {
+        store.set(THEME_STORE_KEY, o.id);
+        rerender();
+      };
+      seg.append(b);
+    }
+    row.append(seg);
+    return row;
   }
 
   /** sol panel: eklenen sıra, hep görünür */

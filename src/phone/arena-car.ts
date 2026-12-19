@@ -8,7 +8,9 @@ import * as THREE from 'three';
 import { PLAYER_COLORS } from '../shared/constants';
 import { Character, makeLabel, sharedResources } from '../shared/characters';
 import type { PlayerInfo } from '../shared/protocol';
-import { disposeTree, nightScene, Snowfall } from '../shared/world';
+import { disposeTree, type Snowfall } from '../shared/world';
+import { themeParticles } from '../shared/expensive-car/decor';
+import { THEMES, themeScene, type ThemeId } from '../shared/expensive-car/themes';
 import { carSharedResources, makeCarModel, type CarModel } from '../shared/expensive-car/car-model';
 import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, type Course } from '../shared/expensive-car/course';
 import { driftLevel, isWrongWay, progressOf, spinAngle, stepMotion, type Motion, type MotionEnv } from '../shared/expensive-car/physics';
@@ -96,6 +98,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
   let scene: THREE.Scene | null = null;
   let course: Course | null = null;
   let seed = NaN;
+  let themeId: ThemeId | null = null;
   let snow: Snowfall | null = null;
   const ballMat = makeBallMaterial();
   const iceMat = makeIceMaterial();
@@ -164,14 +167,17 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
 
   // ---------------------------------------------------------------- dünya
   function ensureWorld(s: CarSnap) {
-    if (scene && seed === s.seed) return;
+    const th = s.th ?? 'kar';
+    if (scene && seed === s.seed && themeId === th) return;
     teardownWorld();
     seed = s.seed;
-    scene = nightScene();
-    course = createCourse(s.seed);
+    themeId = th;
+    const theme = THEMES[th] ?? THEMES.kar;
+    scene = themeScene(theme);
+    course = createCourse(s.seed, theme.id);
     scene.add(course.group);
-    snow = new Snowfall(500, 40, 30);
-    scene.add(snow.points);
+    snow = themeParticles(theme, 500, 40, 30);
+    if (snow) scene.add(snow.points);
   }
 
   function teardownWorld() {
@@ -439,7 +445,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
         if (r.label) r.label.visible = d > LABEL_NEAR;
       }
     }
-    snow!.update(fdt, camera.position);
+    snow?.update(fdt, camera.position);
     renderer.render(scene, camera);
 
     // HUD

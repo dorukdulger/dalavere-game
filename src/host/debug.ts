@@ -1,6 +1,7 @@
 import { ALL_SITUATIONS, INSTANT_SITUATIONS } from '../shared/memes';
 import type { HostApp } from './app';
 import { MINI_GAMES } from './minigames/registry';
+import { THEMES, THEME_IDS, THEME_STORE_KEY } from '../shared/expensive-car/themes';
 
 /** /?debug=1 : FPS, sahte telefon, mini oyunu doğrudan açma, meme durumu tetikleme, olay kaydı. YALNIZCA GELİŞTİRME. */
 export class DebugPanel {
@@ -19,7 +20,8 @@ export class DebugPanel {
       <div class="dbody">
         <div><button data-a="add1">+1 sahte</button><button data-a="add3">+3</button><button data-a="add11">doldur</button><button data-a="rm">sahteleri sil</button></div>
         <div>1 tur: ${games}<button data-a="mix">🎲 karışık 6</button></div>
-        <div><button data-a="lobby">⏹ lobi</button><button data-a="crash">💥 hata fırlat</button></div>
+        <div><button data-a="lobby">⏹ lobi</button><button data-a="crash">💥 hata fırlat</button>
+          <label title="Pahalı Araba pisti">🏎️ pist <select class="track"><option value="rastgele">🎲 rastgele</option>${THEME_IDS.map((id) => `<option value="${id}">${THEMES[id].icon} ${THEMES[id].name}</option>`).join('')}</select></label></div>
         <div class="memes"><select></select><button data-a="full">▶ tam</button><button data-a="inst">▶ anlık</button><button data-a="reload">↻</button><div class="mi"></div></div>
         <div class="log"></div>
       </div>`;
@@ -28,7 +30,13 @@ export class DebugPanel {
     this.logEl = this.el.querySelector('.log')!;
     this.info = this.el.querySelector('.info')!;
     this.memeInfo = this.el.querySelector('.mi')!;
-    this.sel = this.el.querySelector('select')!;
+    this.sel = this.el.querySelector('.memes select')!;
+    const track = this.el.querySelector<HTMLSelectElement>('select.track')!;
+    track.value = localStorage.getItem(THEME_STORE_KEY) ?? 'rastgele';
+    track.onchange = () => {
+      localStorage.setItem(THEME_STORE_KEY, track.value);
+      this.log(`pist: ${track.value} (sonraki Pahalı Araba yarışı)`);
+    };
     this.sel.innerHTML = ALL_SITUATIONS.map((s) => `<option>${s}</option>`).join('');
     this.el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;

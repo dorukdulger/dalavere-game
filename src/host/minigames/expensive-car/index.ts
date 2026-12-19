@@ -3,7 +3,9 @@ import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type ControlLayout, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
 import { Character, makeLabel, sharedResources } from '../../../shared/characters';
 import { makeRng, type Rng } from '../../../shared/rng';
-import { disposeTree, nightScene, Snowfall } from '../../../shared/world';
+import { disposeTree, type Snowfall } from '../../../shared/world';
+import { themeParticles } from '../../../shared/expensive-car/decor';
+import { THEMES, THEME_STORE_KEY, isThemeId, pickTheme, themeScene, type ThemeChoice, type ThemeId } from '../../../shared/expensive-car/themes';
 import { Bursts, HintThrottle, Shake } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 import { carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
@@ -12,6 +14,16 @@ import { NO_DRIFT, addBoost, driftLevel, isWrongWay, spinAngle, stepMotion, stee
 import { CAR_SNAP_HZ, r2, r3, type CarSnap } from '../../../shared/expensive-car/snap';
 import type { Track } from '../../../shared/expensive-car/track';
 import { CAR_TUNING as T } from '../../../shared/expensive-car/tuning';
+
+/** Lobide / test panelinde seçilen pist (yoksa rastgele) */
+function readThemeChoice(): ThemeChoice {
+  try {
+    const v = localStorage.getItem(THEME_STORE_KEY);
+    return isThemeId(v) ? v : 'rastgele';
+  } catch {
+    return 'rastgele';
+  }
+}
 
 type Item = 'purna' | 'snowball' | 'ice' | 'tos';
 const ITEM_LABEL: Record<Item, string> = { purna: '🚀 PURNA', snowball: '❄️ KARTOPU', ice: '🧊 BUZ', tos: '💥 TOS' };
@@ -95,7 +107,8 @@ export class ExpensiveCar implements MiniGame {
   private memesUsed = new Set<string>();
   private ramUsed = false;
   private bots = new Map<string, BotState>();
-  private snow = new Snowfall(1500, 70, 40);
+  private snow: Snowfall | null = null;
+  private themeId: ThemeId = 'kar';
   private shortcutFound = false;
   private phase: 'preview' | 'countdown' | 'race' | 'done' = 'preview';
   private countdown = T.countdown;
@@ -130,9 +143,12 @@ export class ExpensiveCar implements MiniGame {
   async init(ctx: GameContext): Promise<void> {
     this.ctx = ctx;
     this.rng = makeRng(ctx.seed);
-    this.scene = nightScene();
-    // Parkur aynı tohumla telefonda da birebir kurulur (createCourse)
-    this.course = createCourse(ctx.seed);
+    // Pist teması: lobideki / test panelindeki ayar, "rastgele" ise tohumdan (Faz C)
+    this.themeId = pickTheme(ctx.seed, readThemeChoice());
+    const theme = THEMES[this.themeId];
+    this.scene = themeScene(theme);
+    // Parkur aynı tohum + temayla telefonda da birebir kurulur (createCourse)
+    this.course = createCourse(ctx.seed, this.themeId);
     this.track = this.course.track;
     this.scene.add(this.course.group);
     this.boxes = this.course.boxes.map((b) => ({ ...b, respawn: 0 }));
@@ -140,7 +156,8 @@ export class ExpensiveCar implements MiniGame {
     this.buildCars();
     this.buildHud();
     this.drawMinimap();
-    this.scene.add(this.snow.points);
+    this.snow = themeParticles(theme, 1500, 70, 40);
+    if (this.snow) this.scene.add(this.snow.points);
     this.scene.add(this.bursts.points);
     ctx.stage.show({ scene: this.scene, camera: this.camera });
     // Tanıtım sırasında pistin üstünden yavaş uçuş.
@@ -151,7 +168,7 @@ export class ExpensiveCar implements MiniGame {
       const j = this.track.index(this.previewS + 60);
       this.camera.position.set(this.track.px[i]! - 25, 32, this.track.pz[i]! - 10);
       this.camera.lookAt(this.track.px[j]!, 0, this.track.pz[j]!);
-      this.snow.update(dt, this.camera.position);
+      this.snow?.update(dt, this.camera.position);
       animateCourse(this.course, dt);
     });
     // Telefonlara canlı durum: tanıtımdan bitişe kadar (her telefon kendi arabasını arkadan çizer)
@@ -169,6 +186,8 @@ export class ExpensiveCar implements MiniGame {
     this.stopPreview?.();
     this.stopPreview = null;
     this.updateCamera(1, true);
+    const theme = THEMES[this.themeId];
+    this.callout(`${theme.icon} ${theme.name}`);
   }
 
   onInput(playerId: string, input: PlayerInput): void {
@@ -184,7 +203,7 @@ export class ExpensiveCar implements MiniGame {
   }
 
   update(dt: number): void {
-    this.snow.update(dt, this.camera.position);
+    this.snow?.update(dt, this.camera.position);
     animateCourse(this.course, dt);
     if (this.phase === 'countdown') {
       this.countdown -= dt;
@@ -283,7 +302,7 @@ export class ExpensiveCar implements MiniGame {
       disposeTree(this.scene, keep);
       this.scene.clear();
     }
-    this.snow.dispose();
+    this.snow?.dispose();
     this.bursts.dispose();
     this.ballMat.dispose();
     this.iceMat.dispose();
@@ -912,6 +931,7 @@ export class ExpensiveCar implements MiniGame {
     const snap: CarSnap = {
       g: 'expensive-car',
       seed: this.ctx.seed,
+      th: this.themeId,
       laps: T.laps,
       ph: this.phase === 'countdown' ? 'count' : this.phase,
       cd: Math.max(0, r2(this.countdown)),
