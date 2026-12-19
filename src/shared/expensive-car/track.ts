@@ -23,6 +23,10 @@ export interface LoopOptions {
   minRadius: number;
   /** Pistin uzak iki parçası arası en az mesafe: karşılıklı duvarlar çakışmasın */
   minGap: number;
+  /** Tema (Faz C): harmonik genlik çarpanı (1 = ilk pist; büyük = daha dolambaçlı) */
+  wiggle?: number;
+  /** Tema: basıklık aralığı (ilk pist 1,1–1,4; büyük = uzun ince pist) */
+  aspect?: [number, number];
 }
 
 const ATTEMPTS = 30;
@@ -39,16 +43,16 @@ const SAMPLES = 720;
 export function buildLoopTrack(rng: Rng, length: number, opt: LoopOptions): Track {
   const n = Math.max(16, Math.round(length / STEP));
   for (let attempt = 0; attempt < ATTEMPTS - 1; attempt++) {
-    const pts = resample(shape(rng, 1), n);
+    const pts = resample(shape(rng, opt.wiggle ?? 1, opt.aspect), n);
     if (valid(pts, n, opt)) return makeTrack(pts, n);
   }
-  return makeTrack(resample(shape(rng, 0), n), n);
+  return makeTrack(resample(shape(rng, 0, opt.aspect), n), n);
 }
 
 /** wiggle 0: düzgün elips (hep geçerli yedek). Çıktı: yoğun kapalı çizgi x,z,... */
-function shape(rng: Rng, wiggle: number): number[] {
+function shape(rng: Rng, wiggle: number, aspectRange: [number, number] = [1.1, 1.4]): number[] {
   const terms = HARMONICS.map((max, k) => ({ h: k + 2, a: rng.range(0, max) * wiggle, p: rng.range(0, Math.PI * 2) }));
-  const aspect = 1.1 + rng.range(0, 0.3);
+  const aspect = aspectRange[0] + rng.range(0, aspectRange[1] - aspectRange[0]);
   const rot = rng.range(0, Math.PI * 2);
   const out: number[] = [];
   for (let i = 0; i < SAMPLES; i++) {

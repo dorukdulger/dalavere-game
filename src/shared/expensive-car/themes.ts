@@ -1,0 +1,163 @@
+/**
+ * Pahalı Araba pist temaları (Faz C, Aralık 20).
+ * Kullanıcı isteği: "mapi değiştirmemiz lazım ki test edelim". Her tema kendi gökyüzü, ışık, zemin,
+ * yol renkleri, dekor ve pist şekli ayarlarıyla gelir. Tema TV'de seçilir (ayar ya da tohum) ve
+ * pakette (`th`) telefona gider; telefon aynı tohum + tema ile birebir aynı parkuru kurar.
+ * Saf veri + sahne kurucu; dekor course.ts'te.
+ */
+import * as THREE from 'three';
+
+export const THEME_IDS = ['kar', 'bogaz', 'kapadokya', 'neon'] as const;
+export type ThemeId = (typeof THEME_IDS)[number];
+/** Ayar: belirli bir tema ya da her yarışta rastgele */
+export type ThemeChoice = ThemeId | 'rastgele';
+
+export interface Theme {
+  id: ThemeId;
+  name: string;
+  icon: string;
+  /** gök ve sis */
+  sky: string;
+  fog: { color: string; near: number; far: number };
+  hemi: { sky: string; ground: string; intensity: number };
+  sun: { color: string; intensity: number; x: number; y: number; z: number };
+  fill: { color: string; intensity: number };
+  /** zemin (pistten uzak) */
+  ground: string;
+  road: string;
+  /** orta çizgi */
+  line: string;
+  /** sol / sağ kenar şeridi */
+  edgeL: string;
+  edgeR: string;
+  /** yol dışı şerit (yavaşlatan) ve kenar seti */
+  verge: string;
+  bank: string;
+  /** yol dışı şeridin adı (telefonda "❄️ Karda!" gibi) */
+  offroad: string;
+  /** direk ampulleri */
+  bulbs: string[];
+  post: string;
+  /** yağan parçacık: kar / toz / yok */
+  particles: { kind: 'snow' | 'dust' | 'none'; color: string; size: number };
+  /** Pist şekli: harmonik genlik çarpanı (büyük = dolambaçlı) ve basıklık aralığı */
+  shape: { wiggle: number; aspect: [number, number] };
+}
+
+export const THEMES: Record<ThemeId, Theme> = {
+  kar: {
+    id: 'kar',
+    name: 'Karlı Şehir',
+    icon: '❄️',
+    sky: '#0a0f33',
+    fog: { color: '#0a0f33', near: 60, far: 260 },
+    hemi: { sky: '#8fb4ff', ground: '#2a1a40', intensity: 1.3 },
+    sun: { color: '#cfe0ff', intensity: 1.6, x: -40, y: 80, z: -30 },
+    fill: { color: '#ff5fb8', intensity: 0.6 },
+    ground: '#dfe8ff',
+    road: '#272c48',
+    line: '#ffffff',
+    edgeL: '#23d5ff',
+    edgeR: '#ff3fa4',
+    verge: '#dfe8ff',
+    bank: '#ffffff',
+    offroad: '❄️ Karda!',
+    bulbs: ['#ff3fa4', '#23d5ff', '#ffd84a'],
+    post: '#30365e',
+    particles: { kind: 'snow', color: '#ffffff', size: 0.35 },
+    shape: { wiggle: 1, aspect: [1.1, 1.4] },
+  },
+  bogaz: {
+    id: 'bogaz',
+    name: 'Boğaz Sahili',
+    icon: '🌉',
+    sky: '#ff9a6b',
+    fog: { color: '#f7a27a', near: 80, far: 330 },
+    hemi: { sky: '#ffd2a8', ground: '#3a5a7a', intensity: 1.25 },
+    sun: { color: '#ffb070', intensity: 1.9, x: 90, y: 35, z: -120 },
+    fill: { color: '#8a6dff', intensity: 0.45 },
+    ground: '#2f6f9a',
+    road: '#3b3f4f',
+    line: '#ffe9b0',
+    edgeL: '#ffffff',
+    edgeR: '#e8343a',
+    verge: '#6fae5a',
+    bank: '#4e8a3f',
+    offroad: '🌿 Çimlerde!',
+    bulbs: ['#ffd27a', '#fff0c0', '#ffb070'],
+    post: '#2b2b33',
+    particles: { kind: 'none', color: '#ffffff', size: 0.3 },
+    shape: { wiggle: 1.15, aspect: [1.25, 1.5] },
+  },
+  kapadokya: {
+    id: 'kapadokya',
+    name: 'Kapadokya',
+    icon: '🎈',
+    sky: '#9fd3ff',
+    fog: { color: '#e8d5b8', near: 70, far: 300 },
+    hemi: { sky: '#cfe9ff', ground: '#b8875a', intensity: 1.35 },
+    sun: { color: '#fff2d8', intensity: 2.0, x: -60, y: 90, z: 40 },
+    fill: { color: '#ffc58a', intensity: 0.5 },
+    ground: '#e0b98a',
+    road: '#5a4a44',
+    line: '#fff6e0',
+    edgeL: '#ff8a3d',
+    edgeR: '#ffffff',
+    verge: '#d9a873',
+    bank: '#c48b5c',
+    offroad: '🏜️ Kumda!',
+    bulbs: ['#ff8a3d', '#ffd84a', '#ff5f5f'],
+    post: '#6b4a34',
+    particles: { kind: 'dust', color: '#f3dcb8', size: 0.25 },
+    shape: { wiggle: 1.35, aspect: [1.0, 1.25] },
+  },
+  neon: {
+    id: 'neon',
+    name: 'Neon Gece',
+    icon: '🌃',
+    sky: '#05010f',
+    fog: { color: '#12002a', near: 50, far: 240 },
+    hemi: { sky: '#7a5cff', ground: '#1a0030', intensity: 1.1 },
+    sun: { color: '#b48cff', intensity: 1.1, x: 30, y: 70, z: 50 },
+    fill: { color: '#ff3fa4', intensity: 0.9 },
+    ground: '#0b0420',
+    road: '#1c1238',
+    line: '#ffd84a',
+    edgeL: '#23d5ff',
+    edgeR: '#ff3fa4',
+    verge: '#22104a',
+    bank: '#8a4dff',
+    offroad: '⚡ Pist dışı!',
+    bulbs: ['#23d5ff', '#ff3fa4', '#5dff8a'],
+    post: '#2a1a5e',
+    particles: { kind: 'none', color: '#ffffff', size: 0.3 },
+    shape: { wiggle: 1.15, aspect: [1.15, 1.45] },
+  },
+};
+
+export const isThemeId = (v: unknown): v is ThemeId => typeof v === 'string' && (THEME_IDS as readonly string[]).includes(v);
+
+/** Ayar "rastgele" ise tohumdan (aynı tohum → aynı tema), değilse seçilen tema */
+export function pickTheme(seed: number, choice: ThemeChoice = 'rastgele'): ThemeId {
+  if (choice !== 'rastgele' && isThemeId(choice)) return choice;
+  // tohumun yüksek bitlerini karıştır: ardışık tohumlar farklı temaya düşsün
+  const h = Math.imul((seed >>> 0) ^ 0x5bd1e995, 0x27d4eb2d) >>> 0;
+  return THEME_IDS[(h >>> 13) % THEME_IDS.length]!;
+}
+
+/** Temanın gök, sis ve ışıklarıyla boş sahne (TV ve telefon aynı) */
+export function themeScene(t: Theme): THREE.Scene {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(t.sky);
+  scene.fog = new THREE.Fog(t.fog.color, t.fog.near, t.fog.far);
+  const hemi = new THREE.HemisphereLight(t.hemi.sky, t.hemi.ground, t.hemi.intensity);
+  const sun = new THREE.DirectionalLight(t.sun.color, t.sun.intensity);
+  sun.position.set(t.sun.x, t.sun.y, t.sun.z);
+  const fill = new THREE.DirectionalLight(t.fill.color, t.fill.intensity);
+  fill.position.set(50, 20, 40);
+  scene.add(hemi, sun, fill);
+  return scene;
+}
+
+/** Ayar deposu anahtarı (TV'de, lobi ve test paneli yazar, oyun okur) */
+export const THEME_STORE_KEY = 'yp_car_theme';

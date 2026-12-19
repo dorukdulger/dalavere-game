@@ -5,8 +5,10 @@
  */
 import * as THREE from 'three';
 import { makeRng } from '../rng';
-import { buildings, ground, trees, type BuildingSpec } from '../world';
-import { buildLoopTrack, distanceToTrack, ribbon, type Track } from './track';
+import { ground } from '../world';
+import { buildDecor } from './decor';
+import { THEMES, type Theme, type ThemeId } from './themes';
+import { buildLoopTrack, ribbon, type Track } from './track';
 import { CAR_TUNING as T } from './tuning';
 
 /** Oyunlar arasında paylaşılır, silinmez */
@@ -21,17 +23,21 @@ export const makeIceMaterial = () => new THREE.MeshBasicMaterial({ color: '#9fe8
 
 export interface Course {
   track: Track;
+  theme: Theme;
   /** Sahneye eklenecek her şey */
   group: THREE.Group;
   /** Sırası TV ile telefonda aynıdır (telefon görünürlüğü indeksle alır) */
   boxes: { mesh: THREE.Mesh; x: number; z: number }[];
   pads: { x: number; z: number }[];
   gate: { x: number; z: number; mesh: THREE.Mesh };
+  /** temanın hareketli dekoru (balonlar vb.) */
+  animateDecor?: (dt: number, time: number) => void;
   dispose(): void;
 }
 
-export function createCourse(seed: number): Course {
-  const track = buildLoopTrack(makeRng(seed), T.lapLength, { minRadius: T.minCurveRadius, minGap: T.minTrackGap });
+export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
+  const theme = THEMES[themeId];
+  const track = buildLoopTrack(makeRng(seed), T.lapLength, { minRadius: T.minCurveRadius, minGap: T.minTrackGap, wiggle: theme.shape.wiggle, aspect: theme.shape.aspect });
   const rng = makeRng((seed ^ 0x9e3779b9) >>> 0);
   const t = track;
   const group = new THREE.Group();
@@ -44,7 +50,7 @@ export function createCourse(seed: number): Course {
     minX = Math.min(minX, t.px[i]!); maxX = Math.max(maxX, t.px[i]!);
     minZ = Math.min(minZ, t.pz[i]!); maxZ = Math.max(maxZ, t.pz[i]!);
   }
-  const g = ground(Math.max(maxX - minX, maxZ - minZ) + 300);
+  const g = ground(Math.max(maxX - minX, maxZ - minZ) + 300, theme.ground);
   g.position.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
   group.add(g);
 
@@ -53,12 +59,14 @@ export function createCourse(seed: number): Course {
     group.add(m);
     return m;
   };
-  add(ribbon(t, -hw, hw, 0.02), new THREE.MeshLambertMaterial({ color: '#272c48' }));
-  add(ribbon(t, -0.25, 0.25, 0.04, (i) => Math.floor(i / 4) % 2 === 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-  add(ribbon(t, -hw - 0.6, -hw, 0.05), new THREE.MeshBasicMaterial({ color: '#23d5ff' }));
-  add(ribbon(t, hw, hw + 0.6, 0.05), new THREE.MeshBasicMaterial({ color: '#ff3fa4' }));
-  add(ribbon(t, -wall - 2, -wall, 0.3), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
-  add(ribbon(t, wall, wall + 2, 0.3), new THREE.MeshLambertMaterial({ color: '#ffffff' }));
+  // Yol dışı şerit (kar / çim / kum): zemin başka renkteyse de görünsün
+  add(ribbon(t, -wall, wall, 0.015), new THREE.MeshLambertMaterial({ color: theme.verge }));
+  add(ribbon(t, -hw, hw, 0.02), new THREE.MeshLambertMaterial({ color: theme.road }));
+  add(ribbon(t, -0.25, 0.25, 0.04, (i) => Math.floor(i / 4) % 2 === 0), new THREE.MeshBasicMaterial({ color: theme.line }));
+  add(ribbon(t, -hw - 0.6, -hw, 0.05), new THREE.MeshBasicMaterial({ color: theme.edgeL }));
+  add(ribbon(t, hw, hw + 0.6, 0.05), new THREE.MeshBasicMaterial({ color: theme.edgeR }));
+  add(ribbon(t, -wall - 2, -wall, 0.3), new THREE.MeshLambertMaterial({ color: theme.bank }));
+  add(ribbon(t, wall, wall + 2, 0.3), new THREE.MeshLambertMaterial({ color: theme.bank }));
 
   // Kapalı devre: başlangıç çizgisi aynı zamanda bitiş
   group.add(finishLine(t, '#ffd84a', 'BAŞLA · BİTİŞ'));
@@ -73,10 +81,10 @@ export function createCourse(seed: number): Course {
     const side = (i / 16) % 2 < 1 ? 1 : -1;
     posts.push(new THREE.Vector3(t.px[i]! - t.tz[i]! * side * (hw + 2.5), 0, t.pz[i]! + t.tx[i]! * side * (hw + 2.5)));
   }
-  const postMesh = new THREE.InstancedMesh(postGeo, new THREE.MeshLambertMaterial({ color: '#30365e' }), posts.length);
+  const postMesh = new THREE.InstancedMesh(postGeo, new THREE.MeshLambertMaterial({ color: theme.post }), posts.length);
   const bulbMesh = new THREE.InstancedMesh(bulbGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' }), posts.length);
   const m4 = new THREE.Matrix4();
-  const neon = ['#ff3fa4', '#23d5ff', '#ffd84a'];
+  const neon = theme.bulbs;
   posts.forEach((p, k) => {
     m4.makeTranslation(p.x, 0, p.z);
     postMesh.setMatrixAt(k, m4);
@@ -85,33 +93,10 @@ export function createCourse(seed: number): Course {
   });
   group.add(postMesh, bulbMesh);
 
-  // Binalar ve ağaçlar (kapalı devrede iç taraftaki dekor pistin karşı kısmına düşebilir: piste çok yakın olan atlanır)
-  const bspecs: BuildingSpec[] = [];
-  const tspecs: { x: number; z: number; s: number }[] = [];
-  for (let i = 0; i < t.n; i += 9) {
-    for (const side of [-1, 1]) {
-      const nx = -t.tz[i]! * side;
-      const nz = t.tx[i]! * side;
-      if (rng.next() < 0.7) {
-        const d = wall + rng.range(14, 40);
-        const spec = {
-          x: t.px[i]! + nx * d, z: t.pz[i]! + nz * d,
-          w: rng.range(8, 16), d: rng.range(8, 16), h: rng.range(10, 45),
-          rot: Math.atan2(t.tx[i]!, t.tz[i]!),
-        };
-        if (distanceToTrack(t, spec.x, spec.z) > wall + 4 + Math.max(spec.w, spec.d) * 0.72) bspecs.push(spec);
-      }
-      if (rng.next() < 0.8) {
-        const d = wall + rng.range(3, 10);
-        const spec = { x: t.px[i]! + nx * d, z: t.pz[i]! + nz * d, s: rng.range(0.8, 1.6) };
-        if (distanceToTrack(t, spec.x, spec.z) > wall + 2) tspecs.push(spec);
-      }
-    }
-  }
-  const b = buildings(bspecs, rng);
-  const tr = trees(tspecs);
-  group.add(b, tr);
-  disposables.push(b, tr);
+  // Temanın dekoru (binalar, ağaçlar, köprü, peri bacaları, neon kemerler…)
+  const decor = buildDecor(theme, t, rng, wall);
+  group.add(decor.group);
+  disposables.push(...decor.disposables);
 
   // Hız şeritleri: yolda parlayan oklar
   const padTex = chevronTexture();
@@ -164,7 +149,9 @@ export function createCourse(seed: number): Course {
 
   return {
     track,
+    theme,
     group,
+    animateDecor: decor.animate,
     boxes,
     pads,
     gate: { x: gx, z: gz, mesh: gateMesh },
@@ -179,6 +166,7 @@ export function animateCourse(c: Course, dt: number) {
     b.mesh.rotation.x += dt * 0.7;
   }
   (c.gate.mesh.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(performance.now() / 300) * 0.2;
+  c.animateDecor?.(dt, performance.now() / 1000);
 }
 
 function finishLine(t: Track, color: string, text: string): THREE.Group {
