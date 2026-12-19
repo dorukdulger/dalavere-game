@@ -1,7 +1,7 @@
 import { PLAYER_COLORS } from '../shared/constants';
 import type { PhoneView, PlayerInfo } from '../shared/protocol';
 import { DebugPanel } from './debug';
-import { Flow } from './flow';
+import { Flow, type NightMode } from './flow';
 import { Lobby } from './lobby';
 import { MemeManager } from './memes';
 import { HostNet } from './net';
@@ -16,6 +16,8 @@ export class HostApp {
   readonly memes: MemeManager;
   private flow: Flow | null = null;
   private playerMap = new Map<string, PlayerInfo>();
+  /** Oyuncu başına yüklenen foto sayısı (2026 foto sunumu) */
+  readonly photoCounts = new Map<string, number>();
   private debugPanel: DebugPanel | null = null;
 
   constructor(readonly debug: boolean) {
@@ -54,6 +56,13 @@ export class HostApp {
         case 'intro_ready':
           this.flow?.onIntroReady(m.playerId);
           break;
+        case 'photos_done':
+          this.flow?.onPhotosDone(m.playerId);
+          break;
+        case 'photo_count':
+          this.photoCounts.set(m.playerId, m.count);
+          this.flow?.onPhotoCount();
+          break;
       }
     };
     this.net.connect();
@@ -68,10 +77,11 @@ export class HostApp {
     this.debugPanel?.refresh();
   }
 
-  startGame(rounds: number, gameIds: string[], sequential = false) {
+  /** mode: single = tek oyun (test) · mixed = Karışık Gece · custom = Özel Seçim (sırayla). Foto sunumu yalnızca parti modlarında. */
+  startGame(rounds: number, gameIds: string[], mode: NightMode = 'single') {
     if (this.flow || !gameIds.length) return;
     this.lobby.hide();
-    this.flow = new Flow(this, rounds, gameIds, sequential);
+    this.flow = new Flow(this, rounds, gameIds, mode);
   }
 
   /** keepChoice: aynı oyunun lobisine dön; değilse ana menü (oyun seçimi). */

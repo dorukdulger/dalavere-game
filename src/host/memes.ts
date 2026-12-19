@@ -254,6 +254,46 @@ export class MemeManager {
     return true;
   }
 
+  /** Bir kez baştan çalan müzik (foto sunumu). Yoksa false. */
+  playMusicOnce(situation: string, volume = 0.9): boolean {
+    this.stopMusic();
+    const clip = this.take(situation, 'video');
+    if (!clip) return false;
+    const v = document.createElement('video');
+    v.src = clip.url;
+    v.loop = false;
+    v.playsInline = true;
+    v.volume = volume;
+    v.style.display = 'none';
+    document.body.append(v);
+    this.music = v;
+    this.startVideo(v);
+    return true;
+  }
+
+  /** Müziği ms içinde kısarak durdurur */
+  fadeOutMusic(ms: number) {
+    const v = this.music;
+    if (!v) return;
+    const from = v.volume;
+    const t0 = performance.now();
+    const step = () => {
+      if (this.music !== v) return;
+      const k = Math.min(1, (performance.now() - t0) / Math.max(1, ms));
+      v.volume = Math.max(0, from * (1 - k));
+      if (k < 1) requestAnimationFrame(step);
+      else this.stopMusic();
+    };
+    requestAnimationFrame(step);
+  }
+
+  /** Duraklatma (P): arkadaki müzik de durur */
+  pauseMusic(paused: boolean) {
+    if (!this.music) return;
+    if (paused) this.music.pause();
+    else void this.music.play().catch(() => undefined);
+  }
+
   stopMusic() {
     if (!this.music) return;
     this.music.pause();

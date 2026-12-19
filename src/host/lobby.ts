@@ -218,7 +218,7 @@ export class Lobby {
     const start = document.createElement('button');
     start.className = 'startbtn';
     start.onclick = () => {
-      if (this.canStart()) this.app.startGame(this.rounds, this.gameIds(), c.kind === 'custom');
+      if (this.canStart()) this.app.startGame(this.rounds, this.gameIds(), c.kind);
     };
     box.append(start);
     this.updateStart();
