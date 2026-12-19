@@ -621,7 +621,7 @@ export class ExpensiveCar implements MiniGame {
           this.shake.shake(0.5);
           if (!this.ramUsed) {
             this.ramUsed = true;
-            this.ctx.emit('yoldan-cikardi', victim.info.id);
+            this.ctx.emit('yoldan-cikardi', victim.info.id, `💥 ${(ramA ? A : B).info.name} tosladı, ${victim.info.name} yoldan çıktı`);
           }
         } else if (rel < 0) {
           const imp = Math.min(12, -rel * 0.6 + T.bumpPush * 0.1);
@@ -755,7 +755,7 @@ export class ExpensiveCar implements MiniGame {
           // Güdümlü kartopu = füze (yarışta 1 kez)
           if (!this.fuzeUsed) {
             this.fuzeUsed = true;
-            this.ctx.emit('fuze', b.from.info.id);
+            this.ctx.emit('fuze', b.from.info.id, `🎯 ${b.from.info.name} güdümlü kartopuyla vurdu: ${b.target.info.name}`);
           }
         }
         this.scene.remove(b.mesh);

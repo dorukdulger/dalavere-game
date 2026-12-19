@@ -437,7 +437,7 @@ export class ReverseEscalator implements MiniGame {
     const kind = this.rng.pick<EventKind>(['blackout', 'sale', 'rain']);
     this.event = { kind, t: T.eventTime };
     this.callout(EVENT_TEXT[kind].long);
-    if (kind === 'blackout') this.ctx.emit('kacin');
+    if (kind === 'blackout') this.ctx.emit('kacin', undefined, '⚡ Elektrikler kesildi, kaçın!');
     this.ctx.sfx.fanfare();
     if (kind === 'rain') {
       for (const r of this.runners.values()) {
