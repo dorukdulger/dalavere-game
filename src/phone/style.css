@@ -201,3 +201,9 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 @keyframes azzip { 0% { transform: rotate(-8deg) scale(.4); opacity: 0; } 25% { transform: rotate(-8deg) scale(1.15); opacity: 1; } 100% { transform: rotate(-8deg) scale(1) translateY(-14px); opacity: 0; } }
 .az-pill.az-rev { background: #ff3fa4; color: #fff; animation: azrev .8s ease-in-out infinite alternate; }
 @keyframes azrev { to { transform: scale(1.08); } }
+.az-pill.az-drift { color: #fff; border-color: #2c2342; background: #6b7394; }
+.az-pill.az-drift.lv1 { background: #3fa8ff; }
+.az-pill.az-drift.lv2 { background: #ff9a1a; }
+.az-pill.az-drift.lv3 { background: #c04dff; animation: azrev .4s ease-in-out infinite alternate; }
+.az-pill.az-draft { background: #d8f4ff; }
+.az-center .az-wrong { color: #ff5a5a; font-size: 42px; animation: azrev .35s ease-in-out infinite alternate; }

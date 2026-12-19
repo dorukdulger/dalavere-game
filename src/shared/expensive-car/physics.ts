@@ -25,6 +25,15 @@ export interface Motion {
   spinT: number;
   spinDir: number;
   iceT: number;
+  /** Otomatik drift: −1 sol, 1 sağ, 0 yok */
+  drift: number;
+  /** Bu drift ne zamandır sürüyor (mini-turbo seviyesi) */
+  driftT: number;
+  /** Aynı yöne ne zamandır basılı (drift başlatır) ve hangi yöne */
+  holdT: number;
+  holdDir: number;
+  /** Drift sırasında karşı yöne ne zamandır basılı */
+  counterT: number;
 }
 
 export interface MotionEnv {
@@ -36,6 +45,16 @@ export interface MotionEnv {
   stopped: boolean;
 }
 
+/** Bir adımda olanlar (TV ses/efekt/meme için) */
+export interface StepEvents {
+  /** hız şeridine girdi */
+  pad: boolean;
+  /** drift bitti ve mini-turbo verdi: 1 mavi, 2 turuncu, 3 mor (0 yok) */
+  turbo: number;
+}
+
+export const NO_DRIFT = { drift: 0, driftT: 0, holdT: 0, holdDir: 0, counterT: 0 };
+
 export const progressOf = (c: Pick<Motion, 'lap' | 's'>, track: Track) => c.lap * track.length + c.s;
 
 /** Düğmeler + yön çubuğu → −1 (sol) .. 1 (sağ) */
@@ -44,9 +63,48 @@ export function steerOf(input: { buttons: Record<string, boolean>; stick: { x: n
   return Math.max(-1, Math.min(1, s));
 }
 
-/** Bir adım ilerlet. Hız şeridine girip hızlandıysa true (TV ses/efekt çalsın). */
-export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEnv): boolean {
+/** Drift süresine göre mini-turbo seviyesi: 0 yok, 1 mavi, 2 turuncu, 3 mor */
+export function driftLevel(driftT: number): number {
+  let level = 0;
+  T.driftLevels.forEach((t, i) => {
+    if (driftT >= t) level = i + 1;
+  });
+  return level;
+}
+
+/** Hızlanma ekle (üst üste birikir, en fazla boostMax) */
+export function addBoost(c: Pick<Motion, 'boostT'>, t: number) {
+  c.boostT = Math.min(T.boostMax, c.boostT + t);
+}
+
+/**
+ * Savrulma yalnızca görseldir (Mario Kart gibi): fizikteki yön değişmez, gövde döner ve
+ * süre bitince tam olarak eski yönde durur. Çizimde gövdenin yönüne eklenir.
+ */
+export const spinAngle = (c: Pick<Motion, 'spinT' | 'spinDir'>) => c.spinT * 11 * c.spinDir;
+
+/** Gidiş yönü pistin tersine mi (yavaşken ve savrulurken sayılmaz) */
+export function isWrongWay(c: Pick<Motion, 'vx' | 'vz' | 'speed' | 'hint' | 'spinT'>, track: Track): boolean {
+  if (c.speed < 4 || c.spinT > 0) return false;
+  return (c.vx * track.tx[c.hint]! + c.vz * track.tz[c.hint]!) / c.speed < -0.3;
+}
+
+function endDrift(c: Motion, reward: boolean): number {
+  const level = reward ? driftLevel(c.driftT) : 0;
+  if (level) addBoost(c, T.miniTurbo[level - 1]!);
+  c.drift = 0;
+  c.driftT = 0;
+  c.counterT = 0;
+  // Yeniden drift için tuşu bırakıp tekrar basılı tutmak gerekir
+  c.holdT = 0;
+  c.holdDir = 0;
+  return level;
+}
+
+/** Bir adım ilerlet. */
+export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEnv): StepEvents {
   const { track } = env;
+  const ev: StepEvents = { pad: false, turbo: 0 };
   c.boostT = Math.max(0, c.boostT - dt);
   c.slowT = Math.max(0, c.slowT - dt);
   c.spinT = Math.max(0, c.spinT - dt);
@@ -60,27 +118,54 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   let target: number = c.boostT > 0 ? T.boostSpeed : T.maxSpeed * (1 + T.rubberBand * env.behind);
   if (c.offroad && c.boostT <= 0) target = Math.min(target, T.snowMaxSpeed);
   // Hız şeridi
-  let padHit = false;
   if (!env.stopped) {
     for (const pad of env.pads) {
       if (Math.hypot(c.x - pad.x, c.z - pad.z) < T.padRadius && c.boostT < T.padBoostTime * 0.5) {
-        c.boostT = T.padBoostTime;
-        padHit = true;
+        c.boostT = Math.max(c.boostT, T.padBoostTime);
+        ev.pad = true;
       }
     }
   }
   if (c.slowT > 0) target *= T.snowballSpeedFactor;
+  if (c.spinT > 0) target *= T.spinSpeedFactor;
   if (env.stopped) target = 0;
   const accel = c.boostT > 0 ? T.boostAccel : T.accel;
   if (forward < target) forward = Math.min(target, forward + accel * dt);
   else forward = Math.max(target, forward - (c.offroad ? T.drag * 2 : T.drag) * dt);
 
   const steer = env.stopped ? 0 : steerIn;
-  if (c.spinT > 0) {
-    c.heading += c.spinDir * 11 * dt;
+
+  // Otomatik drift: hızlıyken aynı yöne basılı tut → drift; tuttukça mini-turbo seviyesi artar, bırakınca hızlanma
+  const dir = Math.abs(steer) > 0.6 ? Math.sign(steer) : 0;
+  if (!c.drift) {
+    if (dir && dir === c.holdDir) c.holdT += dt;
+    else {
+      c.holdDir = dir;
+      c.holdT = dir ? dt : 0;
+    }
+    if (dir && c.holdT >= T.driftStartHold && forward > T.driftMinSpeed && !c.offroad && c.spinT <= 0) {
+      c.drift = dir;
+      c.driftT = 0;
+      c.counterT = 0;
+    }
+  } else if (c.spinT > 0 || c.offroad || forward < T.driftMinSpeed * 0.7) {
+    endDrift(c, false);
+  } else if (dir === c.drift) {
+    c.driftT += dt;
+    c.counterT = 0;
+  } else if (dir === -c.drift) {
+    c.driftT += dt * 0.5;
+    c.counterT += dt;
+    if (c.counterT > T.driftCounterRelease) ev.turbo = endDrift(c, true);
   } else {
+    ev.turbo = endDrift(c, true);
+  }
+
+  if (c.spinT <= 0) {
     const sf = Math.max(T.lowSpeedTurn, Math.min(1, Math.abs(forward) / T.maxSpeed));
-    c.heading -= steer * T.turnRate * sf * dt; // sağ = saat yönü (kamera arkadan bakar)
+    // Driftte araba hep drift yönüne döner: aynı yöne basınca keskin, karşı yöne basınca geniş
+    const turn = c.drift ? c.drift * (dir === -c.drift ? T.driftCounterTurn : T.driftTurn) : steer;
+    c.heading -= turn * T.turnRate * sf * dt; // sağ = saat yönü (kamera arkadan bakar)
   }
   fx = Math.sin(c.heading);
   fz = Math.cos(c.heading);
@@ -88,7 +173,8 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   const rx = -fz;
   const rz = fx;
   let lat = c.vx * rx + c.vz * rz;
-  const grip = c.iceT > 0 ? T.iceGrip : Math.abs(steer) > 0.3 && forward > T.driftSpeed ? T.driftGrip : T.grip;
+  // Savrulurken tutuş az: çarpmanın itmesi arabayı kaydırır (tos yoldan çıkarır)
+  const grip = c.iceT > 0 ? T.iceGrip : c.spinT > 0 ? T.spinGrip : c.drift || (Math.abs(steer) > 0.3 && forward > T.driftSpeed) ? T.driftGrip : T.grip;
   lat *= Math.exp(-grip * dt);
   c.vx = fx * forward + rx * lat;
   c.vz = fz * forward + rz * lat;
@@ -114,6 +200,8 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
     c.vx *= Math.exp(-T.wallFriction * dt);
     c.vz *= Math.exp(-T.wallFriction * dt);
     loc.lateral = Math.sign(loc.lateral) * limit;
+    // Duvara sürtünen drift ödülsüz biter
+    if (c.drift) endDrift(c, false);
   }
   // Çizgiyi ileri geçince s sondan başa sarar → tur arttı (geri geçerse azalır)
   const ds = loc.s - c.s;
@@ -122,5 +210,5 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   c.s = loc.s;
   c.lateral = loc.lateral;
   c.offroad = Math.abs(loc.lateral) > T.roadHalfWidth;
-  return padHit;
+  return ev;
 }

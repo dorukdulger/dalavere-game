@@ -26,6 +26,48 @@ export const CAR_TUNING = {
   /** Bu hızın üstünde dönerken drift tutuşu kullanılır */
   driftSpeed: 22,
 
+  // --- Otomatik drift ve mini-turbo (Mario Kart) ---
+  /** Bu hızın üstünde aynı yöne bu kadar basılı tutunca drift başlar */
+  driftMinSpeed: 18,
+  driftStartHold: 0.4,
+  /** Drift yönüne dönüş çarpanı (daha keskin) */
+  driftTurn: 1.3,
+  /** Karşı yöne basılırken drift yönüne dönüş çarpanı (viraj genişler) */
+  driftCounterTurn: 0.45,
+  /** Karşı yöne bundan uzun basılırsa drift biter (ödüllü) */
+  driftCounterRelease: 0.15,
+  /** Seviye eşikleri (sn): mavi, turuncu, mor */
+  driftLevels: [0.8, 1.6, 2.6],
+  /** Seviyeye göre mini-turbo süresi (sn) */
+  miniTurbo: [0.6, 1.0, 1.5],
+  /** Hızlanmalar üst üste eklenir, en fazla bu kadar birikir (sn) */
+  boostMax: 3,
+
+  // --- Roket start ---
+  /** "BAŞLA!"dan önceki bu kadar sn içinde GÜÇ'e basan hızlanır */
+  rocketWindow: 0.5,
+  rocketBoost: 1.2,
+  /** Bundan erken basan motoru boğar: bu kadar sn yavaş kalkar */
+  stallBefore: 2,
+  stallTime: 0.8,
+
+  // --- Rüzgârlık (slipstream) ---
+  draftDistance: 10,
+  /** Arkasında sayılmak için en fazla açı (radyan, ~15°) */
+  draftAngle: 0.26,
+  draftTime: 1.2,
+  draftBoost: 0.8,
+
+  // --- Savrulma (kartopu, buz, tos): yalnızca görsel dönüş, yön korunur ---
+  /** Savrulurken en yüksek hız çarpanı */
+  spinSpeedFactor: 0.35,
+  /** Savrulurken yanal tutuş (az: çarpmanın itmesi arabayı kaydırır) */
+  spinGrip: 1,
+
+  // --- Ters yön ---
+  /** Bu kadar sn ters gidince uyarı */
+  wrongWayAfter: 1.5,
+
   // --- Pist ---
   roadHalfWidth: 11,
   /** Yol kenarından duvara kadar karlı alan */

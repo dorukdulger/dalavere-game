@@ -79,6 +79,10 @@ daralma | batuhanfurkan-panik-yap-her-sey-bitti | https://x.com/yalcdb/status/20
 # Pahalı Araba: kartopu (güdümlü füze) hedefi vurdu · tos ile rakip yoldan çıktı
 fuze | fettah-fuzesi-bos-bardak | https://x.com/yugusugufarsiv/status/2126051218833432587 | 0:10-0:22 | Fettah füzesi: boş bardak
 yoldan-cikardi | olamaz-kadin-surucu | https://x.com/Virtuoz_arsiv/status/2044749149678027167 | 0:05-0:11 | Olamaz kadın sürücü
+# Pahalı Araba sürüş anları (klip bekleniyor: linki gelince satır eklenir)
+#   mor-turbo   → mor seviye drift mini-turbosu
+#   roket-start → geri sayımda doğru anda GÜÇ ile roketle kalkış
+#   ters-yon    → biri 1,5 sn ters yönde gidince
 # Bilgi oyunları: süre bitti cevap yok · son saniyede doğru cevap
 cevapsiz | cakmagini-unutan-adam | https://x.com/yugusugufarsiv/status/2103536360749502529 |  | Çakmağını evde unutan adam
 son-saniye | muslera-kurtarisi-bunu-nasil-cikariyosun | https://x.com/yalcdb/status/2125921912119239002 | 0:00-0:07 | Muslera'ya deliren Fenerbahçeli: bunu nasıl çıkarıyosun
