@@ -341,6 +341,8 @@ export class Zoomies implements MiniGame {
       if (!r) continue;
       this.ctx.sfx.boost();
       if (this.calloutT <= 0) this.callout(`⚡ ${r.info.name} iz dibinde!`);
+      // Köşe klibi: başkasının izine yapışmış gidiyor (tur başına 1 kez)
+      this.meme('yakin-takip', r.info.id);
     }
   }
 

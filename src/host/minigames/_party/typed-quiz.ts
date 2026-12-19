@@ -21,6 +21,22 @@ const PARTIAL = 0.3;
 const MAX_POINTS = 1000;
 /** Bu kadar saniye kala gelen doğru cevap "son saniye" sayılır */
 const LAST_SECOND = 1.5;
+/** Bu kadar soru üst üste doğru bilen için köşe klibi (oyun başına 1) */
+export const STREAK_MEME = 3;
+
+/**
+ * Soru sonunda doğru serilerini günceller (tam doğru +1, gerisi 0).
+ * Serisi tam STREAK_MEME'ye ulaşan ilk oyuncuyu döndürür.
+ */
+export function advanceStreaks(streak: Map<string, number>, ids: string[], ok: (pid: string) => boolean): string | undefined {
+  let hit: string | undefined;
+  for (const id of ids) {
+    const n = ok(id) ? (streak.get(id) ?? 0) + 1 : 0;
+    streak.set(id, n);
+    if (n === STREAK_MEME && !hit) hit = id;
+  }
+  return hit;
+}
 
 export abstract class TypedQuizGame extends PartyGame {
   protected questionTime = 20;
@@ -30,6 +46,9 @@ export abstract class TypedQuizGame extends PartyGame {
   private answers = new Map<string, { text: string; at: number; ok: boolean; partial: boolean }>();
   private askedAt = 0;
   private bots = new Map<string, { at: number; smart: number }>();
+  /** Oyuncu başına üst üste doğru cevap sayısı (3 olunca köşe klibi) */
+  private streak = new Map<string, number>();
+  private streakMemed = false;
 
   layout: ControlLayout = {
     text: { placeholder: 'Cevabını yaz…', maxLength: 40 },
@@ -111,10 +130,17 @@ export abstract class TypedQuizGame extends PartyGame {
       this.lock(p.id, a?.ok ? `Doğru! 🎉 +${g}` : a?.partial ? `Seri doğru, film yanlış 😅 +${g}\nSen: ${a.text}\nDoğrusu: ${right}` : a ? `Yanlış 😬\nSen: ${a.text}\nDoğrusu: ${right}` : `Süre doldu ⏰\nDoğrusu: ${right}`);
     }
     if (gained.size) this.ctx.sfx.pickup();
+    // Doğru serisi: tam doğru seriyi uzatır, gerisi sıfırlar
+    const hot = advanceStreaks(this.streak, this.players.map((p) => p.id), (pid) => !!this.answers.get(pid)?.ok);
+    const onFire = this.streakMemed ? undefined : hot;
     // Köşe klipleri: son saniyede doğru cevap · süre doldu, cevap yok
     const late = rows.find((r) => r.a?.ok && r.a.at >= this.questionTime - LAST_SECOND);
     const silent = rows.find((r) => !r.a && this.ctx.isConnected(r.pid));
-    if (late) this.memeOnce('son-saniye', late.pid);
+    if (onFire) {
+      this.streakMemed = true;
+      this.memeOnce('seri-dogru', onFire);
+    }
+    else if (late) this.memeOnce('son-saniye', late.pid);
     else if (silent) this.memeOnce('cevapsiz', silent.pid);
   }
 

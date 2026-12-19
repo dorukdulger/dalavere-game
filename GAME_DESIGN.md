@@ -185,7 +185,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 - Tur başına **en fazla 1 sonuç klibi**.
 - Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 10 sn. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
 - Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "🤦 Ayşe kendi izine çarptı", "😈 Cem izine çarptırdı: Burak", "⚡ Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
-- Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Kartlar'da `kart-kazandi` 2 kez; Zoomies'te tur başına 1 kez).
+- Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Kartlar'da `kart-kazandi` 3 kez; Zoomies'te tur başına 1 kez).
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir; hepsi görüldüyse klibi olan ilk durum.
 - Hepsi görüldükten sonra: aynı klip, o durumun havuzu bitmeden tekrar oynamaz.
@@ -237,7 +237,10 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `son-saniye` | Yazılı bilgi oyunlarında son 1,5 sn'de doğru cevap (anlık) |
 | `mukemmel` | Renk Hafızası'nda 9+/10 renk (anlık) |
 | `berbat` | Renk Hafızası'nda denemiş ama 2,5/10 ya da altı (anlık) |
-| `kart-kazandi` | İnsanlığa Karşı Kartlar'da kazanan kart (oyunun ilk iki kartında, anlık) |
+| `kart-kazandi` | İnsanlığa Karşı Kartlar'da kazanan kart (oyunun ilk üç kartında, anlık) |
+| `seri-dogru` | Hızlı Hesap / Emoji Film / Bilgi Yarışması'nda biri 3 soru üst üste tam doğru bilince (oyun başına 1, anlık) |
+| `yakin-takip` | Pahalı Araba'da rüzgârlık hızlandırması ilk verilince (yarışta 1) · Zoomies'te iz dibi hızlanması başlayınca (tur başına 1) (anlık) |
+| `foto-sunumu` | Gecenin sonundaki 2026 foto sunumunun müziği (Instant Crush, 2,5 dk) |
 | `muzik-<oyun>` | O oyun sürerken arkada döngüde çalan müzik (tam ekran klipte durur, köşe klibinde kısılır) |
 | `jenerik-yapimcilar` | Gecenin sonunda, Wrapped'tan sonra: "Oyunu yaparken: Claude ve ben" |
 | `jenerik-oyuncular` | Hemen ardından: "Oyunu oynayanlar: …" (tüm oyuncu adları) |

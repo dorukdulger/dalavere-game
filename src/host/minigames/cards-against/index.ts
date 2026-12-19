@@ -220,8 +220,8 @@ export class CardsAgainst extends PartyGame {
       else this.lock(pl.id, 'Bu turda kazanan yok');
     }
     if (win) this.ctx.sfx.fanfare();
-    // Köşe klibi: oyunun ilk iki kazanan kartında (iki klip var; sonrası tekrar olur)
-    if (win && this.cardMemes < 2) {
+    // Köşe klibi: oyunun ilk üç kazanan kartında (üç klip var; sonrası tekrar olur)
+    if (win && this.cardMemes < 3) {
       this.cardMemes++;
       this.ctx.emit('kart-kazandi', win.pid);
     }
