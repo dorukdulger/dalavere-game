@@ -39,6 +39,8 @@ export interface ZoomRider {
   o: 0 | 1;
   /** kalan kalkan */
   k: number;
+  /** iz dibi: 0 yok · 1 başkasının izinin dibinde, doluyor · 2 hızlandı */
+  gr: 0 | 1 | 2;
   /** iz köşeleri: x0,z0,x1,z1,... (baş hariç; son köşeden başa çizgi çekilir) */
   tr: number[];
 }

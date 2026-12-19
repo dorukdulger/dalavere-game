@@ -266,7 +266,7 @@ export function mountArena3D(box: HTMLElement, me: string | undefined): ZoomAren
       r.d = t.d;
       r.alive = !!p.a;
       r.ghost = !!p.g;
-      r.boost = !!p.o;
+      r.boost = !!p.o || p.gr === 2;
       // Kendi tahmini dönüşlerin TV onaylayana kadar köşe olarak eklenir
       r.trail = !solid ? NO_TRAIL : p.id === me && pending.length ? p.tr.concat(pending.flatMap((q) => [q.px, q.pz])) : p.tr;
       r.fade = solid ? (p.a ? 1 : 0.4) : 0;
@@ -326,7 +326,8 @@ export function mountArena3D(box: HTMLElement, me: string | undefined): ZoomAren
       topEl,
       `<span class="az-pill">TUR ${s.r}/${s.rs}</span><span class="az-pill"><b>${alive}</b> KALDI</span>` +
         (s.rv ? '<span class="az-pill az-rev">🔀 TERS</span>' : '') +
-        (m ? `<span class="az-pill">💨 ${m.b}${m.k ? ` · 🛡️ ${m.k}` : ''}</span>` : ''),
+        (m ? `<span class="az-pill">💨 ${m.b}${m.k ? ` · 🛡️ ${m.k}` : ''}</span>` : '') +
+        (m?.a && m.gr ? `<span class="az-pill az-grind${m.gr === 2 ? ' on' : ''}">⚡ İZ DİBİ${m.gr === 2 ? '!' : '…'}</span>` : ''),
       topHtml,
     );
     let c = '';

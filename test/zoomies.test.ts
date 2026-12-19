@@ -147,3 +147,44 @@ describe('Zoomies simülasyonu', () => {
     expect(Object.fromEntries(pts)).toEqual({ a: 0, b: 1, c: 1, d: 4 });
   });
 });
+
+describe('Zoomies iz dibi', () => {
+  /** a: x=0'da kuzeye uzun duvar bıraksın, sonra yolumuzdan çekilsin */
+  function wall() {
+    const s = sim(['a', 'b'], {}, 60);
+    put(s, 'a', 0, 50, 0);
+    run(s, 6); // ~78 birim iz
+    s.turn('a', -1);
+    return s;
+  }
+
+  it('başkasının izinin dibinden 1 sn giden hızlanır, uzaklaşınca normale döner', () => {
+    const s = wall();
+    const b = put(s, 'b', 1.1, 45, 0); // izin 1.1 yanında, paralel
+    run(s, 0.8);
+    expect(b.grinding).toBe(false);
+    expect(s.speedOf(b)).toBeCloseTo(Z.speed);
+    run(s, 0.4);
+    expect(b.alive).toBe(true);
+    expect(b.grinding).toBe(true);
+    expect(s.speedOf(b)).toBeCloseTo(Z.speed * Z.grindMul);
+    s.turn('b', 1); // doğuya: izden uzaklaş
+    run(s, 0.6);
+    expect(b.grinding).toBe(false);
+  });
+
+  it('uzaktan giden hızlanmaz; kendi izinin dibi sayılmaz', () => {
+    const s = wall();
+    const b = put(s, 'b', 4, 45, 0);
+    run(s, 2);
+    expect(b.grinding).toBe(false);
+    const solo = sim(['a'], {}, 60);
+    const a = put(solo, 'a', 0, 50, 0);
+    run(solo, 1);
+    solo.turn('a', 1);
+    run(solo, 0.1);
+    solo.turn('a', 1); // kendi izine paralel geri dön
+    run(solo, 1.5);
+    expect(a.grinding).toBe(false);
+  });
+});

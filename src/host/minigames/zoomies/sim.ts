@@ -27,6 +27,14 @@ export const Z = {
   shrinkFrom: 20,
   shrinkRate: 1.2,
   minHalf: 12,
+  /**
+   * İz dibi (kullanıcı isteği, Aralık 20): başkasının izine bu kadar yakın (baştan ize uzaklık) giden,
+   * grindAfter sn sonra hızlanır ve yakın kaldığı sürece hızlı gider. Köşelerde kısa kopukluk (grindGrace) bozmaz.
+   */
+  grindR: 1.6,
+  grindAfter: 1.0,
+  grindMul: 1.45,
+  grindGrace: 0.2,
 };
 
 export type PerkId = 'turbo' | 'dash' | 'shield' | 'short' | 'phase';
@@ -52,6 +60,12 @@ export interface SimRider {
   diedAt: number;
   /** kimin izine çarptı (duvar: null) */
   killer: string | null;
+  /** başkasının izinin dibinde geçen süre (sn) */
+  grindT: number;
+  /** izden uzak kalınan süre (sn): grindGrace'i aşınca iz dibi biter */
+  grindOff: number;
+  /** iz dibi hızlanması açık */
+  grinding: boolean;
 }
 
 export interface CrashEvent {
@@ -97,6 +111,7 @@ export class ZoomSim {
         this.riders.push({
           id, x, z, d, alive: true, pts: [x, z], queue: [], turns: 0, boostT: 0,
           charges: 1 + p.dash, shields: p.shield, ghostT: 0, perks: { ...p }, diedAt: -1, killer: null,
+          grindT: 0, grindOff: 0, grinding: false,
         });
       });
     });
@@ -120,7 +135,7 @@ export class ZoomSim {
   }
 
   speedOf(r: SimRider) {
-    return Z.speed * (1 + Z.turboPerLevel * r.perks.turbo) * (r.boostT > 0 ? Z.boostMul : 1);
+    return Z.speed * (1 + Z.turboPerLevel * r.perks.turbo) * (r.boostT > 0 ? Z.boostMul : 1) * (r.grinding ? Z.grindMul : 1);
   }
 
   isGhost(r: SimRider) {
@@ -172,6 +187,7 @@ export class ZoomSim {
       }
       r.boostT = Math.max(0, r.boostT - dt);
       r.ghostT = Math.max(0, r.ghostT - dt);
+      if (r.alive) this.updateGrind(r, dt);
       if (r.perks.short > 0) this.trim(r, Z.shortTrail[Math.min(3, r.perks.short)]!);
     }
     // Kafa kafaya
@@ -192,6 +208,41 @@ export class ZoomSim {
       if (r.alive && (Math.abs(r.x) > this.half || Math.abs(r.z) > this.half)) events.push(this.crash(r, null, r.x, r.z, true));
     }
     return events;
+  }
+
+  /** İz dibi: başkasının izine yakın kalan 1 sn sonra hızlanır, uzaklaşınca (kısa pay ile) biter */
+  private updateGrind(r: SimRider, dt: number) {
+    if (this.otherTrailDistance(r) < Z.grindR) {
+      r.grindOff = 0;
+      r.grindT += dt;
+      if (r.grindT >= Z.grindAfter) r.grinding = true;
+      return;
+    }
+    r.grindOff += dt;
+    if (r.grindOff > Z.grindGrace) {
+      r.grindT = 0;
+      r.grinding = false;
+    }
+  }
+
+  /** Başın, BAŞKA motorların (duvar sayılan) izlerine en kısa uzaklığı */
+  otherTrailDistance(r: SimRider): number {
+    let best = Infinity;
+    for (const o of this.riders) {
+      if (o === r || !this.trailSolid(o)) continue;
+      const p = o.pts;
+      const corners = p.length / 2;
+      for (let i = 0; i < corners; i++) {
+        const ax = p[i * 2]!;
+        const az = p[i * 2 + 1]!;
+        const bx = i + 1 < corners ? p[i * 2 + 2]! : o.x;
+        const bz = i + 1 < corners ? p[i * 2 + 3]! : o.z;
+        // Kaba eleme: parçanın kutusu uzaksa hesaplama
+        if (r.x < Math.min(ax, bx) - Z.grindR || r.x > Math.max(ax, bx) + Z.grindR || r.z < Math.min(az, bz) - Z.grindR || r.z > Math.max(az, bz) + Z.grindR) continue;
+        best = Math.min(best, segDist(r.x, r.z, ax, az, bx, bz));
+      }
+    }
+    return best;
   }
 
   private crash(r: SimRider, by: string | null, x: number, z: number, wall: boolean): CrashEvent {
@@ -215,6 +266,8 @@ export class ZoomSim {
     r.diedAt = this.time;
     r.killer = by;
     r.boostT = 0;
+    r.grinding = false;
+    r.grindT = 0;
     return { id: r.id, by, x, z, saved: false };
   }
 

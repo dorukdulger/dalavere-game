@@ -153,6 +153,7 @@ export class Zoomies implements MiniGame {
     this.round++;
     this.winner = null;
     this.memeUsed.clear();
+    this.grinding.clear();
     const perks = new Map([...this.riders.entries()].map(([id, r]) => [id, r.perks]));
     this.sim.spawn([...this.riders.keys()], perks, this.rng);
     for (const r of this.riders.values()) r.prev = {};
@@ -274,6 +275,7 @@ export class Zoomies implements MiniGame {
       const over = (n >= 2 && alive <= 1) || alive === 0 || this.sim.time >= T.roundCap;
       if (!over) {
         for (const e of this.sim.step(dt)) this.onCrash(e);
+        this.checkGrind();
         this.endT = 0;
         // Arena daralmaya başladı · 3+ kişilik turda son iki motor kaldı
         if (this.sim.half < this.sim.H - 0.05) this.meme('daralma');
@@ -325,6 +327,23 @@ export class Zoomies implements MiniGame {
     else if (e.by === e.id) this.meme('kendi-izine', r.info.id);
   }
 
+  /** İz dibi hızlanması yeni başlayanlar: ses, telefon ipucu, TV'de (boşsa) kısa duyuru */
+  private grinding = new Set<string>();
+  private checkGrind() {
+    for (const sr of this.sim.riders) {
+      if (sr.grinding === this.grinding.has(sr.id)) continue;
+      if (!sr.grinding) {
+        this.grinding.delete(sr.id);
+        continue;
+      }
+      this.grinding.add(sr.id);
+      const r = this.riders.get(sr.id);
+      if (!r) continue;
+      this.ctx.sfx.boost();
+      if (this.calloutT <= 0) this.callout(`⚡ ${r.info.name} iz dibinde!`);
+    }
+  }
+
   private meme(event: string, pid?: string, note?: string) {
     if (this.memeUsed.has(event)) return;
     this.memeUsed.add(event);
@@ -336,7 +355,7 @@ export class Zoomies implements MiniGame {
     const perks = PERK_IDS.filter((p) => r.perks[p] > 0).map((p) => PERKS[p].icon.repeat(r.perks[p])).join(' ');
     if (!sr) return perks;
     if (!sr.alive) return `💥 Elendin · ${r.score} puan`;
-    return `${this.reversed ? '🔀 TERS TUR · ' : ''}💨 Dash: ${sr.charges}${sr.shields ? ` · 🛡️ ${sr.shields}` : ''}${perks ? ` · ${perks}` : ''}`;
+    return `${this.reversed ? '🔀 TERS TUR · ' : ''}${sr.grinding ? '⚡ İz dibi: yakın kaldıkça hızlısın · ' : ''}💨 Dash: ${sr.charges}${sr.shields ? ` · 🛡️ ${sr.shields}` : ''}${perks ? ` · ${perks}` : ''}`;
   }
 
   private lockAllFinal() {
@@ -373,6 +392,7 @@ export class Zoomies implements MiniGame {
           b: sr.charges,
           o: sr.boostT > 0 ? 1 : 0,
           k: sr.shields,
+          gr: sr.grinding ? 2 : sr.alive && sr.grindT > 0 ? 1 : 0,
           tr: solid ? sr.pts.map(r1) : [],
         };
       }),
@@ -472,7 +492,7 @@ export class Zoomies implements MiniGame {
         d: sr.d,
         alive: sr.alive,
         ghost: this.sim.isGhost(sr),
-        boost: sr.boostT > 0,
+        boost: sr.boostT > 0 || sr.grinding,
         trail: solid ? sr.pts : [],
         fade,
       });
