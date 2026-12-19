@@ -41,6 +41,8 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
   mukemmel: 'mukemmel',
   berbat: 'berbat',
   'kart-kazandi': 'kart-kazandi',
+  'seri-dogru': 'seri-dogru',
+  'yakin-takip': 'yakin-takip',
 };
 
 /**

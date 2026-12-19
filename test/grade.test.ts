@@ -148,3 +148,19 @@ describe('arama ve İngilizce', () => {
     expect(isCorrect({ answer: 'Diriliş', accept: ['The Revenant'] }, 'Diriliş: Ertuğrul')).toBe(false);
   });
 });
+
+describe('üst üste doğru serisi (seri-dogru köşe klibi)', () => {
+  it('3. doğru cevapta bir kez tetiklenir, yanlış seriyi sıfırlar', async () => {
+    const { advanceStreaks, STREAK_MEME } = await import('../src/host/minigames/_party/typed-quiz');
+    expect(STREAK_MEME).toBe(3);
+    const s = new Map<string, number>();
+    const ids = ['a', 'b'];
+    const round = (okIds: string[]) => advanceStreaks(s, ids, (p) => okIds.includes(p));
+    expect(round(['a', 'b'])).toBeUndefined();
+    expect(round(['a'])).toBeUndefined(); // b sıfırlandı
+    expect(round(['a', 'b'])).toBe('a'); // a: 3
+    expect(round(['a', 'b'])).toBeUndefined(); // a: 4 (tam 3 değil), b: 2
+    expect(round(['b'])).toBe('b'); // b: 3
+    expect(s.get('a')).toBe(0);
+  });
+});

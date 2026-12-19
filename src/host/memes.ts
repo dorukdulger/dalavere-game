@@ -1,4 +1,4 @@
-import { IMAGE_SECONDS, MAX_CLIP_SECONDS, MAX_IMAGE_SECONDS, MAX_INSTANT_SECONDS, MUSIC_PREFIX, isPlayedSituation } from '../shared/memes';
+import { IMAGE_SECONDS, MAX_CLIP_SECONDS, MAX_IMAGE_SECONDS, MAX_INSTANT_SECONDS, isMusicSituation, isPlayedSituation } from '../shared/memes';
 import type { Sfx } from './sfx';
 
 /** seconds: görselin ekranda kalma süresi (memes.txt aralığından) */
@@ -64,7 +64,7 @@ export class MemeManager {
       const seen = new Set<string>();
       this.real = [];
       for (const [sit, clips] of Object.entries(data.real ?? {})) {
-        if (sit.startsWith(MUSIC_PREFIX)) continue;
+        if (isMusicSituation(sit)) continue;
         for (const c of clips) {
           if (seen.has(c.name)) continue;
           seen.add(c.name);
@@ -106,7 +106,7 @@ export class MemeManager {
     const out: MediaClip[] = [];
     const names = new Set<string>();
     for (const [sit, clips] of Object.entries(this.lib)) {
-      if (sit.startsWith(MUSIC_PREFIX) || !isPlayedSituation(sit)) continue;
+      if (isMusicSituation(sit) || !isPlayedSituation(sit)) continue;
       for (const c of clips) {
         if (c.test || this.seen.has(c.name) || names.has(c.name)) continue;
         names.add(c.name);

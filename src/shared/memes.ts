@@ -21,15 +21,17 @@ export const RESULT_SITUATIONS = [
  * Oyun sürerken köşede çalan anlık klipler.
  * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
  * kendi-izine / son-iki / daralma: Zoomies · fuze / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
- * cevapsiz / son-saniye: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Kartlar
+ * cevapsiz / son-saniye / seri-dogru: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Kartlar ·
+ * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi
  */
 export const INSTANT_SITUATIONS = [
   'kestirme', 'purna', 'birini-dusurme', 'yanlis-top', 'bocek-isirdi', 'kacin',
   'kendi-izine', 'son-iki', 'daralma', 'fuze', 'yoldan-cikardi', 'mor-turbo', 'roket-start', 'ters-yon', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
+  'seri-dogru', 'yakin-takip',
 ] as const;
-/** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce */
+/** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce · foto-sunumu: 2026 foto sunumunun müziği */
 export const EVENT_SITUATIONS = [
-  'tanitim-genel', 'son-3-tur', 'son-tur', 'final-sonuncu', 'final-sondan-ikinci', 'final-cok-ikinci', 'final-birinci',
+  'tanitim-genel', 'foto-sunumu', 'son-3-tur', 'son-tur', 'final-sonuncu', 'final-sondan-ikinci', 'final-cok-ikinci', 'final-birinci',
   'jenerik-yapimcilar', 'jenerik-oyuncular', 'jenerik-kapanis',
 ] as const;
 
@@ -43,6 +45,13 @@ export const PLANNED_GAME_IDS = ['helicopter', 'ice-cream', 'dance', 'finish-the
 export const KNOWN_GAME_IDS = [...ACTIVE_GAME_IDS, ...PLANNED_GAME_IDS] as const;
 
 export const MUSIC_PREFIX = 'muzik-';
+/** Gecenin sonundaki 2026 foto sunumunun müziği */
+export const PHOTO_SHOW_MUSIC = 'foto-sunumu';
+
+/** Müzik durumu mu (uzun aralık alır; kartlarda ve kesilen sahnelerde çıkmaz) */
+export function isMusicSituation(s: string): boolean {
+  return s.startsWith(MUSIC_PREFIX) || s === PHOTO_SHOW_MUSIC;
+}
 
 export const ALL_SITUATIONS: string[] = [
   ...RESULT_SITUATIONS,
@@ -153,7 +162,7 @@ export function parseMemesTxt(text: string): ParseResult {
     const [situation = '', name = '', link = '', range = '', title = ''] = parts;
     if (!SAFE.test(situation)) return void errors.push({ line, message: `Geçersiz durum: "${situation}"` });
     if (!SAFE.test(name)) return void errors.push({ line, message: `Geçersiz ad (küçük harf, rakam, tire): "${name}"` });
-    const music = situation.startsWith(MUSIC_PREFIX);
+    const music = isMusicSituation(situation);
     const r = music ? parseRange(range, MAX_MUSIC_SECONDS, MAX_MUSIC_SECONDS) : parseRange(range);
     if (!r) return void errors.push({ line, message: `Geçersiz aralık: "${range}" (örnek 0:03-0:15)` });
     const isLink = /^https?:\/\//i.test(link);

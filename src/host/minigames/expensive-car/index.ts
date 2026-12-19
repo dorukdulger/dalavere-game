@@ -589,6 +589,8 @@ export class ExpensiveCar implements MiniGame {
         addBoost(c, T.draftBoost);
         c.draftT = 0;
         this.ctx.sfx.boost();
+        // Köşe klibi: çok yakından takip (yarışta 1 kez)
+        this.memeOnce('yakin-takip', c.info.id);
       }
     }
   }

@@ -19,7 +19,7 @@ describe('meme listesi ve oyunlar', () => {
 
   it('final-birinci, jenerik ve araba müziği tanımlı', () => {
     const sits = new Set(entries.filter((e) => e.link).map((e) => e.situation));
-    for (const s of ['final-birinci', 'jenerik-yapimcilar', 'jenerik-oyuncular', 'muzik-expensive-car', 'basabas-zirve', 'kacin', 'orta-sirada', 'uyanis', 'son-tur', 'tanitim-zoomies', 'kendi-izine', 'fuze', 'cevapsiz', 'berbat']) expect(sits.has(s), s).toBe(true);
+    for (const s of ['final-birinci', 'jenerik-yapimcilar', 'jenerik-oyuncular', 'muzik-expensive-car', 'basabas-zirve', 'kacin', 'orta-sirada', 'uyanis', 'son-tur', 'tanitim-zoomies', 'kendi-izine', 'fuze', 'cevapsiz', 'berbat', 'seri-dogru', 'yakin-takip', 'foto-sunumu']) expect(sits.has(s), s).toBe(true);
   });
 
   it('her satırın okunur bir başlığı var; müzik 35 sn sınırına takılmaz', () => {
@@ -28,6 +28,18 @@ describe('meme listesi ve oyunlar', () => {
     expect(kuytul.end - kuytul.start).toBe(35);
     const music = entries.find((e) => e.situation === 'muzik-expensive-car')!;
     expect(music.end).toBe(180);
+    // Foto sunumu müziği 2,5 dk (sunumun üst sınırı)
+    const show = entries.find((e) => e.situation === 'foto-sunumu')!;
+    expect(show.end - show.start).toBe(150);
+  });
+
+  it('yeni klipler doğru durumlarda: baldız tanıtımı, Abdullah Avcı serisi, Fatih Tekke, bro cookin', () => {
+    const where = (name: string) => entries.filter((e) => e.name === name).map((e) => e.situation);
+    expect(where('gelin-promosyonu-baldiz')).toEqual(['tanitim-trivia']);
+    expect(where('abdullah-avci-bilgi-tecrube')).toEqual(['seri-dogru']);
+    expect(where('fatih-tekke-basarisizliktan-korkuyor')).toEqual(['acik-ara-sonuncu']);
+    expect(where('bro-cookin-alevler-icinde')).toEqual(['kart-kazandi']);
+    expect(entries.filter((e) => e.situation === 'kart-kazandi')).toHaveLength(3);
   });
 
   it('İnsanlığa Karşı Kartlar destesi: her siyah kartta boşluk, herkes hakem olacak kadar tur', () => {
