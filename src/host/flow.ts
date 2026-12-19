@@ -11,7 +11,7 @@ import {
   applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, scoreboard, standings,
 } from './scoring';
 import { freshMemory, markPlayed, pickSituations, type SituationPick } from './situations';
-import { nightSummary, playSlides, type RoundRecord } from './wrapped';
+import { nightSummary, playSlides, type RoundRecord, type Slide } from './wrapped';
 import { instantCaption } from './captions';
 
 type Step = 'waiting' | 'announce' | 'clip' | 'intro' | 'play' | 'result' | 'scoreboard' | 'wrapped' | 'final';
@@ -593,11 +593,19 @@ export class Flow {
       <span class="gain">${gain}</span><span class="tot">${total}</span></div>`;
   }
 
+  /**
+   * Gece sonu sırası (kullanıcı isteği, Aralık 20; önceden final klipleri arka arkaya, Wrapped'den önce geliyordu):
+   * son turun klibi → Wrapped → "İşte sıralamalar" → final klipleri (sondan başa, şampiyon en son) → ilk 5 →
+   * jenerik klipleri → kesilen sahneler → mutlu son + kayan yazı → kürsü.
+   */
   private showFinal() {
     this.disposeGame();
-    const ids = [...this.known];
-    const table = standings(this.scores, ids);
-    // Final klipleri: sonuncu, sondan ikinci, en çok ikinci, şampiyon
+    this.showWrapped();
+  }
+
+  /** Final klipleri: sonuncu, sondan ikinci, hep ikinci, şampiyon (klibi olanlar) */
+  private finalClips(): ClipReq[] {
+    const table = standings(this.scores, [...this.known]);
     const last = table[table.length - 1];
     const seconds = [...table].sort((a, b) => b.seconds - a.seconds)[0];
     const champ = table[0];
@@ -607,43 +615,77 @@ export class Flow {
     if (secondLast) clips.push({ id: 'final-sondan-ikinci', caption: `Sondan ikinci: ${this.name(secondLast.id)} 😬` });
     if (seconds && seconds.seconds > 0 && seconds.id !== champ?.id) clips.push({ id: 'final-cok-ikinci', caption: `Hep ikinci: ${this.name(seconds.id)} 🥈` });
     if (champ) clips.push({ id: 'final-birinci', caption: `ŞAMPİYON: ${this.name(champ.id)} 👑` });
-    const playable = clips.filter((c) => this.app.memes.has(c.id));
-    const next = (i: number) => {
-      if (this.destroyed) return;
-      if (i >= playable.length) return this.showWrapped();
-      this.playClips([playable[i]!], () => next(i + 1));
-    };
-    next(0);
+    return clips.filter((c) => this.app.memes.has(c.id));
   }
 
-  /** Gecenin Özeti: TV'de Wrapped slaytları, her telefonda kişisel özet. */
+  /** Gecenin Özeti: TV'de Wrapped slaytları, her telefonda kişisel özet. Sonunda sıralama klipleri. */
   private showWrapped() {
     this.step = 'wrapped';
     const table = standings(this.scores, [...this.known]);
     const players = [...this.known].map((id) => ({ id, name: this.name(id), color: PLAYER_COLORS[this.everyone.get(id)?.colorIndex ?? 0]?.hex ?? '#fff' }));
     const summary = nightSummary(this.history, players, table);
-    // Jenerik klibi yoksa yazılı jenerik slaytı
-    if (!this.app.memes.has('jenerik-yapimcilar')) {
-      summary.slides.push({ kicker: 'Jenerik', big: '🛠️ Oyunu yaparken: Claude ve ben', sub: `🎮 Oyunu oynayanlar: ${players.map((p) => p.name).join(', ')}`, theme: 5 });
-    }
+    // Son slayt "Gecenin ilk 5'i": sıralama klipleri ondan önce girer
+    const top = summary.slides.pop();
+    const clips = this.finalClips();
+    if (clips.length) summary.slides.push({ kicker: 'Ve geldik sona…', big: '🏆 İşte sıralamalar', sub: 'Sondan başlıyoruz', theme: 1 });
     this.personal = summary.personal;
-    for (const r of table) this.app.view(r.id, { screen: 'final', title: 'Gecenin özetin', place: r.place, total: r.total, lines: summary.personal[r.id] });
+    this.sendPersonal();
     this.app.sfx.fanfare();
     this.slides = playSlides(this.screen, summary.slides, () => {
       this.slides = null;
-      if (!this.destroyed) this.playOuttakes();
+      if (!this.destroyed) this.playRanking(clips, top);
     });
   }
 
+  private sendPersonal() {
+    for (const r of standings(this.scores, [...this.known])) {
+      this.app.view(r.id, { screen: 'final', title: 'Gecenin özetin', place: r.place, total: r.total, lines: this.personal[r.id] });
+    }
+  }
+
+  /** Sıralama klipleri sırayla, sonra ilk 5 slaytı, sonra jenerik */
+  private playRanking(clips: ClipReq[], top: Slide | undefined) {
+    const next = (i: number) => {
+      if (this.destroyed) return;
+      if (i < clips.length) {
+        if (!this.playClips([clips[i]!], () => next(i + 1))) next(i + 1);
+        return;
+      }
+      if (!top) return this.playCredits();
+      this.step = 'wrapped';
+      this.sendPersonal();
+      this.slides = playSlides(this.screen, [top], () => {
+        this.slides = null;
+        if (!this.destroyed) this.playCredits();
+      });
+    };
+    next(0);
+  }
+
+  /** Jenerik klipleri: yapımcılar ve oyuncular (klipleri varsa), sonra kesilen sahneler */
+  private playCredits() {
+    const players = [...this.known].map((id) => this.name(id));
+    const list: ClipReq[] = [
+      { id: 'jenerik-yapimcilar', caption: '🛠️ Oyunu yaparken: Claude ve ben' },
+      { id: 'jenerik-oyuncular', caption: `🎮 Oyunu oynayanlar: ${players.join(' · ')}` },
+    ].filter((c) => this.app.memes.has(c.id));
+    const next = (i: number) => {
+      if (this.destroyed) return;
+      if (i >= list.length) return this.playOuttakes(players);
+      this.playClips([list[i]!], () => next(i + 1));
+    };
+    next(0);
+  }
+
   /**
-   * Kesilen sahneler: uzun gecelerde, gece boyunca hiç görülmemiş klipler kısa kısa (jenerikten önce).
+   * Kesilen sahneler: uzun gecelerde, gece boyunca hiç görülmemiş klipler kısa kısa (mutlu sondan önce).
    * Boşluk: sıradaki · Escape: hepsini geç.
    */
-  private playOuttakes() {
+  private playOuttakes(players: string[]) {
     const list = this.totalRounds < OUTTAKES.minRounds ? [] : this.rng.shuffle(
-      this.app.memes.unseen().filter((c) => !c.situation.startsWith('jenerik-') && !(c.kind === 'image' && (c.seconds ?? 0) > OUTTAKES.longImage)),
+      this.app.memes.unseen().filter((c) => !c.situation.startsWith('jenerik-') && !c.situation.startsWith('final-') && !(c.kind === 'image' && (c.seconds ?? 0) > OUTTAKES.longImage)),
     ).slice(0, OUTTAKES.maxClips);
-    if (!list.length) return this.playCredits();
+    if (!list.length) return this.playFinale(players);
     this.app.log(`kesilen sahneler: ${list.length} klip`);
     this.outtakes = true;
     this.step = 'clip';
@@ -655,7 +697,7 @@ export class Flow {
       if (i >= list.length || !this.outtakes) {
         this.outtakes = false;
         this.setScreen('');
-        return this.playCredits();
+        return this.playFinale(players);
       }
       const c = list[i]!;
       void this.app.memes.playClip(c, { caption: `🎬 ${c.title}`, maxSeconds: OUTTAKES.maxSeconds, imageSeconds: OUTTAKES.imageSeconds }).then(() => next(i + 1));
@@ -665,21 +707,6 @@ export class Flow {
 
   private personal: Record<string, string[]> = {};
   private credits: Credits | null = null;
-
-  /** Jenerik: yapımcılar ve oyuncular (klipleri varsa), sonra mutlu son + kayan yazı, sonra kürsü */
-  private playCredits() {
-    const players = [...this.known].map((id) => this.name(id));
-    const list: ClipReq[] = [
-      { id: 'jenerik-yapimcilar', caption: '🛠️ Oyunu yaparken: Claude ve ben' },
-      { id: 'jenerik-oyuncular', caption: `🎮 Oyunu oynayanlar: ${players.join(' · ')}` },
-    ].filter((c) => this.app.memes.has(c.id));
-    const next = (i: number) => {
-      if (this.destroyed) return;
-      if (i >= list.length) return this.playFinale(players);
-      this.playClips([list[i]!], () => next(i + 1));
-    };
-    next(0);
-  }
 
   /** Film jeneriği: "mutlu son" klibi oynarken önünde kayan yazı; ikisi de bitince kürsü */
   private playFinale(players: string[]) {
