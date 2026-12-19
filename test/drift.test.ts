@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_DRIFT, addBoost, driftLevel, isWrongWay, spinAngle, stepMotion, type Motion, type StepEvents } from '../src/shared/expensive-car/physics';
+import { NO_DRIFT, NO_ITEM_FX, addBoost, driftLevel, isWrongWay, spinAngle, stepMotion, type Motion, type StepEvents } from '../src/shared/expensive-car/physics';
 import type { Track } from '../src/shared/expensive-car/track';
 import { CAR_TUNING as T } from '../src/shared/expensive-car/tuning';
 
@@ -20,7 +20,7 @@ const flat = (lateral = 0): Track => {
 
 const car = (speed: number = T.maxSpeed): Motion => ({
   x: 0, z: 0, heading: 0, vx: 0, vz: speed, speed, hint: 0, s: 0, lap: 0, lateral: 0, offroad: false,
-  boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ...NO_DRIFT,
+  boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ...NO_DRIFT, ...NO_ITEM_FX,
 });
 
 const DT = 1 / 60;
@@ -109,5 +109,72 @@ describe('Pahalı Araba otomatik drift', () => {
     expect(isWrongWay({ vx: 0, vz: 20, speed: 20, hint: 0, spinT: 0 }, track)).toBe(false);
     expect(isWrongWay({ vx: 0, vz: -20, speed: 20, hint: 0, spinT: 0 }, track)).toBe(true);
     expect(isWrongWay({ vx: 0, vz: -2, speed: 2, hint: 0, spinT: 0 }, track)).toBe(false);
+  });
+});
+
+/** Dümdüz uzun pist: noktalar +z boyunca 2 birim arayla, yanal uzaklık = x */
+const straight = (): Track => {
+  const n = 4000;
+  const pz = new Float32Array(n).map((_, i) => i * 2);
+  return {
+    n,
+    px: new Float32Array(n),
+    pz,
+    tx: new Float32Array(n),
+    tz: new Float32Array(n).fill(1),
+    length: n * 2,
+    locate: (x, z) => {
+      const i = Math.max(0, Math.min(n - 1, Math.round(z / 2)));
+      return { i, s: z, lateral: -x };
+    },
+    index: (s) => Math.max(0, Math.min(n - 1, Math.round(s / 2))),
+  };
+};
+
+describe('Pahalı Araba eşya etkileri (fizik)', () => {
+  it('nazar: hızlıdır, kartopu yavaşlatması ve kar işlemez', () => {
+    const c = car();
+    c.starT = 6;
+    c.slowT = 3;
+    run(c, 0, 2, flat(15));
+    expect(c.speed).toBeGreaterThan(T.starSpeed - 1);
+    const d = car();
+    d.slowT = 3;
+    run(d, 0, 2, flat(15));
+    expect(d.speed).toBeLessThan(T.snowMaxSpeed + 0.5);
+  });
+
+  it('elektrik: küçülen yavaşlar, süre bitince düzelir', () => {
+    const c = car();
+    c.shrinkT = T.shrinkTime;
+    run(c, 0, 2);
+    expect(c.speed).toBeLessThan(T.maxSpeed * T.shrinkSpeedFactor + 1);
+    run(c, 0, 4);
+    expect(c.shrinkT).toBe(0);
+    expect(c.speed).toBeGreaterThan(T.maxSpeed - 1);
+  });
+
+  it('bozukluk: her biri en yüksek hızı %1 artırır, en çok 10', () => {
+    const c = car();
+    c.coins = 5;
+    run(c, 0, 4);
+    expect(c.speed).toBeCloseTo(T.maxSpeed * 1.05, 1);
+    const d = car();
+    d.coins = 25;
+    run(d, 0, 6);
+    expect(d.speed).toBeCloseTo(T.maxSpeed * (1 + T.coinMax * T.coinBonus), 1);
+  });
+
+  it('metrobüs: direksiyona bakmadan yolu takip eder, çok hızlıdır', () => {
+    const track = straight();
+    const c = car(20);
+    c.x = 7;
+    c.heading = 0.5;
+    c.autoT = T.metroTime;
+    for (let t = 0; t < T.metroTime - 0.1; t += DT) stepMotion(c, -1, DT, { track, pads: [], behind: 0, stopped: false });
+    expect(Math.abs(c.x)).toBeLessThan(2.5);
+    expect(Math.abs(c.heading)).toBeLessThan(0.2);
+    expect(c.speed).toBeGreaterThan(T.metroSpeed - 3);
+    expect(c.drift).toBe(0);
   });
 });

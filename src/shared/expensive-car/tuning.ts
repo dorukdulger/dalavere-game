@@ -98,10 +98,8 @@ export const CAR_TUNING = {
   boxSpacing: 210,
   boxRespawn: 3,
   boxRadius: 2.3,
-  /** Sıralamada önde olanın Purna çıkarma ihtimali */
-  purnaChanceLeader: 0.1,
-  /** En sondakinin Purna çıkarma ihtimali */
-  purnaChanceLast: 0.8,
+  /** Kutuya çarpınca eşya ruleti bu kadar döner (sn); bu sırada GÜÇ çalışmaz */
+  rouletteTime: 1.2,
 
   // --- Purna (kısa hızlanma) ---
   boostSpeed: 52,
@@ -119,9 +117,13 @@ export const CAR_TUNING = {
   iceLifetime: 25,
   iceGrip: 0.35,
 
+  // --- Düz kartopu (yeşil kabuk gibi): dümdüz gider, duvardan seker ---
+  shotSpeed: 62,
+  shotBounces: 3,
+  shotLife: 4,
+  shotRadius: 1.9,
+
   // --- Tos (rakibe çarpıp yoldan çıkarır) ---
-  /** purna dışındaki eşyaların bu kadarı tos olur (kalanı kartopu/buz arasında bölüşülür) */
-  tosChance: 0.25,
   /** Eşya kullanılınca bu süre boyunca aktif */
   ramTime: 1.2,
   /** Tos sırasında kısa hızlanma (çarpmak için yaklaşır) */
@@ -130,6 +132,45 @@ export const CAR_TUNING = {
   ramImpulse: 26,
   /** Çarpılan araba bu kadar savrulur (dönerek) */
   ramSpinTime: 0.9,
+
+  // --- Nazar Boncuğu (yıldız): dokunulmaz ve hızlı, çarptığını savurur ---
+  starTime: 6,
+  starSpeed: 42,
+  /** Nazarlı/metrobüslü arabanın çarptığına uygulanan itme ve savrulma */
+  starImpulse: 18,
+  starSpinTime: 0.8,
+
+  // --- Elektrik Kesintisi (yıldırım): öndekiler küçülür ve yavaşlar ---
+  shrinkTime: 3,
+  shrinkSpeedFactor: 0.6,
+  /** Küçülen arabanın boyu */
+  shrinkScale: 0.55,
+  /** İki kesinti arası en az (sn): bu sürede kutudan yenisi çıkmaz */
+  blackoutCooldown: 15,
+
+  // --- Zabıta (mavi kabuk): lideri bulur, durdurur ---
+  zabitaSpeed: 85,
+  zabitaBlastRadius: 7,
+  zabitaSpinTime: 1.3,
+  zabitaSlowTime: 1.6,
+
+  // --- Metrobüs (kurşun): otomatik pilot ---
+  metroTime: 3,
+  metroSpeed: 60,
+  /** Otomatik pilot bu kadar nokta ilerideki yol ortasına yönelir */
+  metroLook: 9,
+
+  // --- Bozukluk (para) ---
+  coinMax: 10,
+  /** Her bozukluk en yüksek hızı bu oranda artırır */
+  coinBonus: 0.01,
+  /** Çarpılınca düşen bozukluk */
+  coinDrop: 3,
+  /** Eşya olarak çıkınca verilen bozukluk */
+  coinItem: 2,
+  coinRadius: 1.9,
+  coinRespawn: 10,
+  coinSpacing: 170,
 
   // --- Hız şeritleri (yolda parlayan oklar) ---
   padSpacing: 230,

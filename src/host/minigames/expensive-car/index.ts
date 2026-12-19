@@ -8,9 +8,11 @@ import { themeParticles } from '../../../shared/expensive-car/decor';
 import { THEMES, THEME_STORE_KEY, isThemeId, pickTheme, themeScene, type ThemeChoice, type ThemeId } from '../../../shared/expensive-car/themes';
 import { Bursts, HintThrottle, Shake } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
-import { carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
-import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, type Course } from '../../../shared/expensive-car/course';
-import { NO_DRIFT, addBoost, driftLevel, isWrongWay, spinAngle, stepMotion, steerOf, type Motion } from '../../../shared/expensive-car/physics';
+import { animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
+import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, makeZabitaMesh, type Course } from '../../../shared/expensive-car/course';
+import { NO_DRIFT, NO_ITEM_FX, addBoost, driftLevel, isImmune, isWrongWay, spinAngle, stepMotion, steerOf, type Motion } from '../../../shared/expensive-car/physics';
+import { ITEM_FORCE_KEY, ITEM_HELP, ITEM_NAMES, ITEM_USES, isItemId, rollItem, type ItemId } from '../../../shared/expensive-car/items';
+import { allItemIcons, itemIconHtml } from '../../../shared/expensive-car/icons';
 import { CAR_SNAP_HZ, r2, r3, type CarSnap } from '../../../shared/expensive-car/snap';
 import type { Track } from '../../../shared/expensive-car/track';
 import { CAR_TUNING as T } from '../../../shared/expensive-car/tuning';
@@ -25,9 +27,19 @@ function readThemeChoice(): ThemeChoice {
   }
 }
 
-type Item = 'purna' | 'snowball' | 'ice' | 'tos';
-const ITEM_LABEL: Record<Item, string> = { purna: '🚀 PURNA', snowball: '❄️ KARTOPU', ice: '🧊 BUZ', tos: '💥 TOS' };
-const ITEM_ICON: Record<Item, string> = { purna: '🚀', snowball: '❄️', ice: '🧊', tos: '💥' };
+/** Test panelinde zorlanan eşya (yalnız ?debug açıkken; partide localStorage'da kalsa da etkisiz) */
+function readForcedItem(): ItemId | null {
+  try {
+    if (!new URLSearchParams(location.search).has('debug')) return null;
+    const v = localStorage.getItem(ITEM_FORCE_KEY);
+    return isItemId(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Bir arabaya isabet türü: ball kartopu, ice buz, ram tos, bump nazar/metrobüs çarpması, blast zabıta, shock elektrik */
+type HitKind = 'ball' | 'ice' | 'ram' | 'bump' | 'blast' | 'shock';
 
 interface Car extends Motion {
   info: PlayerInfo;
@@ -39,7 +51,11 @@ interface Car extends Motion {
   /** TOS eşyası aktifken: rakibe çarpınca onu yoldan çıkarır */
   ramT: number;
   ghostT: number;
-  item: Item | null;
+  item: ItemId | null;
+  /** Eşyanın kalan kullanımı (3'lü Purna) */
+  uses: number;
+  /** Eşya ruleti dönüyor (kalan sn): bu sırada GÜÇ çalışmaz */
+  rollT: number;
   finished: boolean;
   finishTime: number;
   input: PlayerInput;
@@ -56,7 +72,24 @@ interface Car extends Motion {
 
 interface Box { mesh: THREE.Mesh; x: number; z: number; respawn: number }
 interface Ice { mesh: THREE.Mesh; x: number; z: number; owner: string; arm: number; life: number }
-interface Ball { mesh: THREE.Mesh; from: Car; target: Car | null; t: number; sx: number; sz: number; dx: number; dz: number }
+/** Güdümlü kartopu (hedefe kavis çizer) ya da düz kartopu (dümdüz gider, duvardan seker) */
+interface Ball {
+  mesh: THREE.Mesh;
+  from: Car;
+  kind: 'homing' | 'straight';
+  target: Car | null;
+  t: number;
+  sx: number;
+  sz: number;
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  hint: number;
+  bounces: number;
+  age: number;
+}
+interface Zabita { mesh: THREE.Group; from: Car; target: Car | null; x: number; y: number; z: number }
 interface BotState { lane: number; laneT: number; usePending: boolean; wobble: number; rocket: boolean }
 
 /** Mini-turbo seviye renkleri: mavi, turuncu, mor */
@@ -102,6 +135,12 @@ export class ExpensiveCar implements MiniGame {
   private boxes: Box[] = [];
   private ice: Ice[] = [];
   private balls: Ball[] = [];
+  private zabitas: Zabita[] = [];
+  /** Yoldaki bozuklukların yeniden çıkma süresi (course.coins sırasıyla) */
+  private coinRespawn: number[] = [];
+  /** Son elektrik kesintisinin zamanı ve TV'deki kararma */
+  private lastBlackout = -Infinity;
+  private blackoutT = 0;
   private fuzeUsed = false;
   /** Yarış başına bir kez çalan sürüş meme'leri (mor-turbo, roket-start, ters-yon) */
   private memesUsed = new Set<string>();
@@ -130,7 +169,7 @@ export class ExpensiveCar implements MiniGame {
   private bursts = new Bursts(0.5, 14);
   private shake = new Shake();
   private hints = new HintThrottle(0.8);
-  private lastItem = new Map<string, Item | null>();
+  private lastItem = new Map<string, string>();
   private leaderId: string | null = null;
   private leaderCooldown = 0;
   private ballMat = makeBallMaterial();
@@ -152,6 +191,7 @@ export class ExpensiveCar implements MiniGame {
     this.track = this.course.track;
     this.scene.add(this.course.group);
     this.boxes = this.course.boxes.map((b) => ({ ...b, respawn: 0 }));
+    this.coinRespawn = this.course.coins.map(() => 0);
     this.raceLength = T.laps * this.track.length;
     this.buildCars();
     this.buildHud();
@@ -196,7 +236,7 @@ export class ExpensiveCar implements MiniGame {
     car.input = input;
     const power = input.buttons.power === true;
     if (power && !car.prevPower) {
-      if (this.phase === 'race') this.useItem(car);
+      if (this.phase === 'race' && car.rollT <= 0) this.useItem(car);
       else if (this.phase === 'countdown' && car.startPress === null) car.startPress = this.countdown;
     }
     car.prevPower = power;
@@ -229,12 +269,17 @@ export class ExpensiveCar implements MiniGame {
     if (this.phase !== 'race') return;
     this.time += dt;
     this.leadProgress = Math.max(...[...this.cars.values()].map((c) => this.progress(c)));
+    animateItemFx();
     for (const car of this.cars.values()) this.stepCar(car, dt);
     this.updateDraft(dt);
     this.collide();
     this.updateBoxes(dt);
+    this.updateCoins(dt);
     this.updateBalls(dt);
+    this.updateZabitas(dt);
     this.updateIce(dt);
+    this.blackoutT = Math.max(0, this.blackoutT - dt);
+    this.hud.root.classList.toggle('blackout', this.blackoutT > 0);
     this.updateCamera(dt);
     this.shake.apply(this.camera, dt);
     this.bursts.update(dt);
@@ -346,7 +391,7 @@ export class ExpensiveCar implements MiniGame {
       right: diff < -b.wobble,
       power: false,
     };
-    if (car.item && !b.usePending && Math.random() < dt * 0.6) b.usePending = true;
+    if (car.item && car.rollT <= 0 && !b.usePending && Math.random() < dt * 0.6) b.usePending = true;
     if (b.usePending) {
       buttons.power = true;
       b.usePending = false;
@@ -379,9 +424,9 @@ export class ExpensiveCar implements MiniGame {
         z: t.pz[i]! + t.tx[i]! * lat,
         heading: Math.atan2(t.tx[i]!, t.tz[i]!),
         vx: 0, vz: 0, speed: 0, hint: i, s, lap: -1, lateral: lat, offroad: false,
-        boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ...NO_DRIFT, steer: 0, ramT: 0, ghostT: 0,
+        boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ...NO_DRIFT, ...NO_ITEM_FX, steer: 0, ramT: 0, ghostT: 0,
         startPress: null, startFx: 0, draftT: 0, wwT: 0,
-        item: null, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
+        item: null, uses: 0, rollT: 0, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
       };
       this.cars.set(info.id, car);
       this.placeModel(car, 0);
@@ -489,6 +534,7 @@ export class ExpensiveCar implements MiniGame {
   private stepCar(c: Car, dt: number) {
     const active = this.isActive(c);
     c.ramT = Math.max(0, c.ramT - dt);
+    c.rollT = Math.max(0, c.rollT - dt);
     // Hayalet, başka bir arabanın içindeyken bitmez: çıkınca çarpışma açılır.
     if (c.ghostT > 0) {
       const overlapping = [...this.cars.values()].some((o) => o !== c && !o.finished && Math.hypot(o.x - c.x, o.z - c.z) < T.carRadius * 2);
@@ -531,6 +577,7 @@ export class ExpensiveCar implements MiniGame {
       c.finished = true;
       c.finishTime = this.time;
       c.item = null;
+      c.rollT = 0;
       const place = [...this.cars.values()].filter((o) => o.finished).length;
       if (this.firstFinish === null) {
         this.firstFinish = this.time;
@@ -607,6 +654,48 @@ export class ExpensiveCar implements MiniGame {
     if (c.boostT > 0) c.model.flame.scale.setScalar(0.8 + Math.random() * 0.5);
     g.visible = c.ghostT <= 0 || Math.floor(c.ghostT * 10) % 2 === 0;
     c.driver.animate(dt, c.spinT > 0 ? 1 : 0.2);
+    applyItemFx(c.model, c, T.shrinkScale, dt);
+  }
+
+  /**
+   * Arabaya isabet (kartopu, buz, tos, zabıta, elektrik, nazarlı çarpma). Nazar ya da metrobüs varken işlemez.
+   * İsabet alan 3 bozukluk düşürür. İşlediyse true.
+   */
+  private hit(v: Car, kind: HitKind): boolean {
+    if (v.finished || v.ghostT > 0 || isImmune(v)) return false;
+    const dir = this.rng.next() < 0.5 ? -1 : 1;
+    v.spinDir = dir;
+    switch (kind) {
+      case 'ball':
+        v.slowT = T.snowballSlowTime;
+        v.spinT = 0.5;
+        v.boostT = 0;
+        break;
+      case 'ice':
+        v.iceT = T.iceSpinTime + 0.4;
+        v.spinT = T.iceSpinTime;
+        break;
+      case 'ram':
+        v.spinT = T.ramSpinTime;
+        break;
+      case 'bump':
+        v.spinT = T.starSpinTime;
+        break;
+      case 'blast':
+        v.spinT = T.zabitaSpinTime;
+        v.slowT = T.zabitaSlowTime;
+        v.boostT = 0;
+        v.vx *= 0.2;
+        v.vz *= 0.2;
+        break;
+      case 'shock':
+        v.shrinkT = T.shrinkTime;
+        v.spinT = 0.4;
+        v.boostT = 0;
+        break;
+    }
+    v.coins = Math.max(0, v.coins - T.coinDrop);
+    return true;
   }
 
   private collide() {
@@ -628,16 +717,27 @@ export class ExpensiveCar implements MiniGame {
         B.x += nx * push;
         B.z += nz * push;
         const rel = (B.vx - A.vx) * nx + (B.vz - A.vz) * nz;
+        // Nazar / metrobüs: dokunulmaz olan çarptığını iter ve savurur
+        const immA = isImmune(A);
+        const immB = isImmune(B);
         // TOS: aktifken rakibe çarpınca onu şiddetle yoldan çıkarır (karşılıklıysa normal çarpışma)
         const ramA = A.ramT > 0 && B.ramT <= 0;
         const ramB = B.ramT > 0 && A.ramT <= 0;
-        if (ramA || ramB) {
+        if (immA !== immB) {
+          const victim = immA ? B : A;
+          const sign = immA ? 1 : -1;
+          if (this.hit(victim, 'bump')) {
+            victim.vx += nx * sign * T.starImpulse;
+            victim.vz += nz * sign * T.starImpulse;
+            this.ctx.sfx.bump();
+            this.bursts.emit(new THREE.Vector3(victim.x, 1.4, victim.z), '#7fd0ff', 16, 7);
+          }
+        } else if (ramA || ramB) {
           const victim = ramA ? B : A;
           const sign = ramA ? 1 : -1;
           victim.vx += nx * sign * T.ramImpulse;
           victim.vz += nz * sign * T.ramImpulse;
-          victim.spinT = T.ramSpinTime;
-          victim.spinDir = this.rng.next() < 0.5 ? -1 : 1;
+          this.hit(victim, 'ram');
           this.ctx.sfx.bump();
           this.shake.shake(0.5);
           if (!this.ramUsed) {
@@ -696,91 +796,266 @@ export class ExpensiveCar implements MiniGame {
         b.mesh.visible = false;
         const pos = ranked.indexOf(c);
         const frac = ranked.length > 1 ? pos / (ranked.length - 1) : 0;
-        const purna = T.purnaChanceLeader + (T.purnaChanceLast - T.purnaChanceLeader) * frac;
-        const rest = 1 - purna;
-        const r = this.rng.next();
-        c.item = r < purna ? 'purna'
-          : r < purna + rest * T.tosChance ? 'tos'
-          : r < purna + rest * T.tosChance + rest * (1 - T.tosChance) / 2 ? 'snowball'
-          : 'ice';
+        // Aynı anda tek zabıta, elektrik kesintileri arasında bekleme
+        const exclude: ItemId[] = [];
+        const held = (id: ItemId) => [...this.cars.values()].some((o) => o.item === id);
+        if (this.zabitas.length || held('zabita')) exclude.push('zabita');
+        if (this.time - this.lastBlackout < T.blackoutCooldown || held('elektrik')) exclude.push('elektrik');
+        if (ranked.length < 2) exclude.push('zabita', 'elektrik', 'gudumlu');
+        c.item = readForcedItem() ?? rollItem(frac, this.rng.next(), new Set(exclude));
+        c.uses = ITEM_USES[c.item];
+        c.rollT = T.rouletteTime;
         this.ctx.sfx.pickup();
         this.bursts.emit(new THREE.Vector3(b.x, 1.4, b.z), '#ffd84a', 22, 8);
-        if (c.item === 'purna' && frac >= 0.5 && ranked.length >= 3) {
+        if ((c.item === 'purna' || c.item === 'purna3') && frac >= 0.5 && ranked.length >= 3) {
           this.ctx.emit('purna', c.info.id);
-          this.callout(`🚀 PURNA: ${c.info.name}!`, false);
+          this.callout(`🍩 PURNA: ${c.info.name}!`, false);
         }
         break;
       }
     }
   }
 
-  private useItem(c: Car) {
-    const item = c.item;
-    if (!item || c.finished) return;
-    c.item = null;
-    if (item === 'purna') {
-      addBoost(c, T.boostTime);
-      c.slowT = 0;
-      c.spinT = 0;
-      this.ctx.sfx.boost();
-    } else if (item === 'snowball') {
-      const ahead = [...this.cars.values()]
-        .filter((o) => o !== c && !o.finished && this.progress(o) > this.progress(c))
-        .sort((a, b) => this.progress(a) - this.progress(b))[0] ?? null;
-      const mesh = new THREE.Mesh(PROP_GEO.ball, this.ballMat);
-      mesh.position.set(c.x, 2, c.z);
-      this.scene.add(mesh);
-      this.balls.push({ mesh, from: c, target: ahead, t: 0, sx: c.x, sz: c.z, dx: Math.sin(c.heading), dz: Math.cos(c.heading) });
-      this.ctx.sfx.throwIt();
-    } else if (item === 'tos') {
-      c.ramT = T.ramTime;
-      c.boostT = Math.max(c.boostT, T.ramBoostTime);
-      this.ctx.sfx.boost();
-    } else {
-      const mesh = new THREE.Mesh(PROP_GEO.ice, this.iceMat);
-      const x = c.x - Math.sin(c.heading) * 4.5;
-      const z = c.z - Math.cos(c.heading) * 4.5;
-      mesh.position.set(x, 0.08, z);
-      mesh.scale.set(T.iceRadius, 1, T.iceRadius);
-      this.scene.add(mesh);
-      this.ice.push({ mesh, x, z, owner: c.info.id, arm: 0.8, life: T.iceLifetime });
-      this.ctx.sfx.slip();
+  /** Yoldaki bozukluklar: her biri +%1 son hız (en çok 10), alınınca bir süre sonra yeniden çıkar */
+  private updateCoins(dt: number) {
+    const coins = this.course.coins;
+    for (let k = 0; k < coins.length; k++) {
+      const co = coins[k]!;
+      if (this.coinRespawn[k]! > 0) {
+        this.coinRespawn[k]! -= dt;
+        co.mesh.visible = this.coinRespawn[k]! <= 0;
+        continue;
+      }
+      for (const c of this.cars.values()) {
+        if (c.finished || c.ghostT > 0 || Math.hypot(c.x - co.x, c.z - co.z) > T.coinRadius) continue;
+        this.coinRespawn[k] = T.coinRespawn;
+        co.mesh.visible = false;
+        if (c.coins < T.coinMax) c.coins++;
+        this.ctx.sfx.coin();
+        break;
+      }
     }
   }
 
+  /** Hemen öndeki araba (güdümlü kartopunun hedefi) */
+  private nextAhead(c: Car): Car | null {
+    return [...this.cars.values()]
+      .filter((o) => o !== c && !o.finished && this.progress(o) > this.progress(c))
+      .sort((a, b) => this.progress(a) - this.progress(b))[0] ?? null;
+  }
+
+  private useItem(c: Car) {
+    const item = c.item;
+    if (!item || c.finished) return;
+    c.uses--;
+    if (c.uses <= 0) c.item = null;
+    switch (item) {
+      case 'purna':
+      case 'purna3':
+        addBoost(c, T.boostTime);
+        c.slowT = 0;
+        c.spinT = 0;
+        this.ctx.sfx.boost();
+        break;
+      case 'gudumlu':
+      case 'kartopu': {
+        const mesh = new THREE.Mesh(PROP_GEO.ball, this.ballMat);
+        mesh.position.set(c.x, 2, c.z);
+        this.scene.add(mesh);
+        const fx = Math.sin(c.heading);
+        const fz = Math.cos(c.heading);
+        const x = c.x + fx * 3.2;
+        const z = c.z + fz * 3.2;
+        this.balls.push({
+          mesh, from: c, kind: item === 'gudumlu' ? 'homing' : 'straight', target: item === 'gudumlu' ? this.nextAhead(c) : null,
+          t: 0, sx: c.x, sz: c.z, x, z, vx: fx * T.shotSpeed, vz: fz * T.shotSpeed, hint: c.hint, bounces: 0, age: 0,
+        });
+        this.ctx.sfx.throwIt();
+        break;
+      }
+      case 'tos':
+        c.ramT = T.ramTime;
+        c.boostT = Math.max(c.boostT, T.ramBoostTime);
+        this.ctx.sfx.boost();
+        break;
+      case 'buz': {
+        const mesh = new THREE.Mesh(PROP_GEO.ice, this.iceMat);
+        const x = c.x - Math.sin(c.heading) * 4.5;
+        const z = c.z - Math.cos(c.heading) * 4.5;
+        mesh.position.set(x, 0.08, z);
+        mesh.scale.set(T.iceRadius, 1, T.iceRadius);
+        this.scene.add(mesh);
+        this.ice.push({ mesh, x, z, owner: c.info.id, arm: 0.8, life: T.iceLifetime });
+        this.ctx.sfx.slip();
+        break;
+      }
+      case 'nazar':
+        c.starT = T.starTime;
+        c.spinT = 0;
+        c.slowT = 0;
+        c.shrinkT = 0;
+        this.ctx.sfx.power();
+        this.callout(`🧿 ${c.info.name} nazar boncuğunu taktı!`, false);
+        this.memeOnce('nazar', c.info.id);
+        break;
+      case 'metrobus':
+        c.autoT = T.metroTime;
+        c.spinT = 0;
+        c.slowT = 0;
+        c.shrinkT = 0;
+        c.drift = 0;
+        this.ctx.sfx.boost();
+        this.callout(`🚌 ${c.info.name} metrobüse bindi!`, false);
+        this.memeOnce('metrobus', c.info.id);
+        break;
+      case 'elektrik': {
+        this.lastBlackout = this.time;
+        this.blackoutT = 1.2;
+        let n = 0;
+        for (const o of this.cars.values()) {
+          if (o === c || this.progress(o) <= this.progress(c)) continue;
+          if (this.hit(o, 'shock')) n++;
+        }
+        this.ctx.sfx.zap();
+        this.shake.shake(0.4);
+        this.callout(`⚡ ${c.info.name} elektrikleri kesti!`);
+        if (n) this.ctx.emit('kacin', c.info.id, `⚡ ${c.info.name} elektrikleri kesti!`);
+        break;
+      }
+      case 'zabita': {
+        const lead = this.liveOrder().find((o) => !o.finished && o !== c) ?? null;
+        const mesh = makeZabitaMesh();
+        mesh.position.set(c.x, 6, c.z);
+        this.scene.add(mesh);
+        this.zabitas.push({ mesh, from: c, target: lead, x: c.x, y: 6, z: c.z });
+        this.ctx.sfx.siren();
+        this.callout(`🚨 ZABITA geliyor! ${lead ? `Hedef: ${lead.info.name}` : ''}`);
+        this.memeOnce('zabita', c.info.id);
+        break;
+      }
+      case 'bozukluk':
+        c.coins = Math.min(T.coinMax, c.coins + T.coinItem);
+        this.ctx.sfx.coin();
+        break;
+    }
+  }
+
+  private ballHit(b: Ball, v: Car) {
+    if (!this.hit(v, 'ball')) return false;
+    this.ctx.sfx.hit();
+    this.bursts.emit(new THREE.Vector3(v.x, 1.5, v.z), '#ffffff', 36, 10);
+    this.shake.shake(0.45);
+    // Güdümlü kartopu = füze (yarışta 1 kez)
+    if (b.kind === 'homing' && !this.fuzeUsed) {
+      this.fuzeUsed = true;
+      this.ctx.emit('fuze', b.from.info.id, `🎯 ${b.from.info.name} güdümlü kartopuyla vurdu: ${v.info.name}`);
+    }
+    return true;
+  }
+
   private updateBalls(dt: number) {
+    const wall = T.roadHalfWidth + T.snowWidth - 1;
     for (let k = this.balls.length - 1; k >= 0; k--) {
       const b = this.balls[k]!;
-      b.t += dt / T.snowballFlight;
-      const p = Math.min(1, b.t);
-      let x: number;
-      let z: number;
-      if (b.target) {
-        x = b.sx + (b.target.x - b.sx) * p;
-        z = b.sz + (b.target.z - b.sz) * p;
+      let done = false;
+      if (b.kind === 'homing') {
+        b.t += dt / T.snowballFlight;
+        const p = Math.min(1, b.t);
+        let x: number;
+        let z: number;
+        if (b.target) {
+          x = b.sx + (b.target.x - b.sx) * p;
+          z = b.sz + (b.target.z - b.sz) * p;
+        } else {
+          x = b.sx + (b.vx / T.shotSpeed) * 40 * p;
+          z = b.sz + (b.vz / T.shotSpeed) * 40 * p;
+        }
+        b.mesh.position.set(x, 1.5 + Math.sin(Math.PI * p) * 5, z);
+        if (b.t >= 1) {
+          if (b.target) this.ballHit(b, b.target);
+          done = true;
+        }
       } else {
-        x = b.sx + b.dx * 40 * p;
-        z = b.sz + b.dz * 40 * p;
-      }
-      b.mesh.position.set(x, 1.5 + Math.sin(Math.PI * p) * 5, z);
-      b.mesh.rotation.x += dt * 10;
-      if (b.t >= 1) {
-        if (b.target && b.target.ghostT <= 0 && !b.target.finished) {
-          b.target.slowT = T.snowballSlowTime;
-          b.target.spinT = 0.5;
-          b.target.spinDir = this.rng.next() < 0.5 ? -1 : 1;
-          b.target.boostT = 0;
-          this.ctx.sfx.hit();
-          this.bursts.emit(new THREE.Vector3(b.target.x, 1.5, b.target.z), '#ffffff', 36, 10);
-          this.shake.shake(0.45);
-          // Güdümlü kartopu = füze (yarışta 1 kez)
-          if (!this.fuzeUsed) {
-            this.fuzeUsed = true;
-            this.ctx.emit('fuze', b.from.info.id, `🎯 ${b.from.info.name} güdümlü kartopuyla vurdu: ${b.target.info.name}`);
+        // Düz kartopu: yerde dümdüz yuvarlanır, duvara çarpınca seker, ilk değdiği arabayı savurur
+        b.age += dt;
+        b.x += b.vx * dt;
+        b.z += b.vz * dt;
+        const loc = this.track.locate(b.x, b.z, b.hint);
+        b.hint = loc.i;
+        if (Math.abs(loc.lateral) > wall) {
+          if (b.bounces >= T.shotBounces) done = true;
+          else {
+            b.bounces++;
+            // duvar normaline göre yansıt ve içeri al
+            const nx = -this.track.tz[loc.i]!;
+            const nz = this.track.tx[loc.i]!;
+            const dot = b.vx * nx + b.vz * nz;
+            b.vx -= 2 * dot * nx;
+            b.vz -= 2 * dot * nz;
+            const back = (Math.abs(loc.lateral) - wall + 0.2) * Math.sign(loc.lateral);
+            b.x -= nx * back;
+            b.z -= nz * back;
+            this.ctx.sfx.bump();
           }
         }
+        b.mesh.position.set(b.x, 0.7, b.z);
+        if (!done) {
+          for (const o of this.cars.values()) {
+            if (o.finished || (o === b.from && b.age < 0.5)) continue;
+            if (Math.hypot(o.x - b.x, o.z - b.z) < T.shotRadius) {
+              this.ballHit(b, o);
+              done = true;
+              break;
+            }
+          }
+        }
+        if (b.age >= T.shotLife) done = true;
+      }
+      b.mesh.rotation.x += dt * 10;
+      if (done) {
         this.scene.remove(b.mesh);
         this.balls.splice(k, 1);
+      }
+    }
+  }
+
+  /** Zabıta: liderin üstüne uçar, inince çevresindekileri patlatır */
+  private updateZabitas(dt: number) {
+    for (let k = this.zabitas.length - 1; k >= 0; k--) {
+      const zb = this.zabitas[k]!;
+      if (!zb.target || zb.target.finished) zb.target = this.liveOrder().find((o) => !o.finished) ?? null;
+      const t = zb.target;
+      let done = !t;
+      if (t) {
+        const dx = t.x - zb.x;
+        const dz = t.z - zb.z;
+        const d = Math.hypot(dx, dz);
+        const step = T.zabitaSpeed * dt;
+        if (d <= step + 1) {
+          for (const o of this.cars.values()) {
+            if (Math.hypot(o.x - t.x, o.z - t.z) < T.zabitaBlastRadius) this.hit(o, 'blast');
+          }
+          this.ctx.sfx.hit();
+          this.shake.shake(0.8);
+          this.bursts.emit(new THREE.Vector3(t.x, 1.5, t.z), '#2f8bff', 40, 12);
+          this.bursts.emit(new THREE.Vector3(t.x, 1.5, t.z), '#ff2a40', 40, 12);
+          this.callout(`🚨 Zabıta ${t.info.name}'i yakaladı!`);
+          done = true;
+        } else {
+          zb.x += (dx / d) * step;
+          zb.z += (dz / d) * step;
+          zb.y = 3 + Math.min(6, d * 0.08);
+          zb.mesh.position.set(zb.x, zb.y, zb.z);
+          zb.mesh.rotation.y = Math.atan2(dx, dz);
+          const blink = Math.floor(performance.now() / 150) % 2 === 0;
+          zb.mesh.children[1]!.visible = blink;
+          zb.mesh.children[2]!.visible = !blink;
+        }
+      }
+      if (done) {
+        this.scene.remove(zb.mesh);
+        disposeTree(zb.mesh, new Set(Object.values(PROP_GEO)));
+        this.zabitas.splice(k, 1);
       }
     }
   }
@@ -790,19 +1065,17 @@ export class ExpensiveCar implements MiniGame {
       const p = this.ice[k]!;
       p.arm -= dt;
       p.life -= dt;
-      let hit = false;
+      let gone = false;
       for (const c of this.cars.values()) {
         if (c.finished || c.ghostT > 0 || (p.arm > 0 && c.info.id === p.owner)) continue;
         if (Math.hypot(c.x - p.x, c.z - p.z) < T.iceRadius + 0.8) {
-          c.iceT = T.iceSpinTime + 0.4;
-          c.spinT = T.iceSpinTime;
-          c.spinDir = this.rng.next() < 0.5 ? -1 : 1;
-          this.ctx.sfx.slip();
-          hit = true;
+          // nazarlı / metrobüsteki buzu ezip geçer
+          if (this.hit(c, 'ice')) this.ctx.sfx.slip();
+          gone = true;
           break;
         }
       }
-      if (hit || p.life <= 0) {
+      if (gone || p.life <= 0) {
         this.scene.remove(p.mesh);
         this.ice.splice(k, 1);
       }
@@ -883,10 +1156,14 @@ export class ExpensiveCar implements MiniGame {
     const order = this.liveOrder();
     order.forEach((c, k) => {
       if (c.finished) return;
-      const itemChanged = this.lastItem.get(c.info.id) !== c.item;
-      this.lastItem.set(c.info.id, c.item);
+      const shown = c.rollT > 0 ? 'roll' : `${c.item ?? ''}${c.uses}`;
+      const itemChanged = this.lastItem.get(c.info.id) !== shown;
+      this.lastItem.set(c.info.id, shown);
       const lap = Math.min(T.laps, Math.max(1, c.lap + 1));
-      const text = `🏁 Tur ${lap}/${T.laps} · ${k + 1}. sıradasın${c.item ? ` · Elinde ${ITEM_LABEL[c.item]} → GÜÇ'e bas!` : ' · Kutulara çarp!'}${c.boostT > 0 ? ' · 🚀' : ''}`;
+      const what = c.rollT > 0 ? ' · 🎰 Eşya geliyor…'
+        : c.item ? ` · Elinde ${ITEM_NAMES[c.item]}${c.uses > 1 ? ` ×${c.uses}` : ''}: ${ITEM_HELP[c.item]} → GÜÇ'e bas!`
+        : ' · Kutulara çarp!';
+      const text = `🏁 Tur ${lap}/${T.laps} · ${k + 1}. sıradasın${what}${c.boostT > 0 ? ' · 🚀' : ''}`;
       this.hints.maybe(c.info.id, text, (t) => this.ctx.setHint(c.info.id, t), itemChanged);
     });
   }
@@ -915,10 +1192,18 @@ export class ExpensiveCar implements MiniGame {
     const rows = this.liveOrder().map((c, k) => {
       const color = PLAYER_COLORS[c.info.colorIndex]?.hex ?? '#fff';
       const cls = c.finished ? 'done' : this.isActive(c) ? '' : 'gone';
-      const tail = c.finished ? '🏁' : `${c.wwT >= T.wrongWayAfter ? '↩️' : ''}${c.item ? ITEM_ICON[c.item] : ''}`;
+      const icon = c.rollT > 0 ? this.rouletteIcon() : c.item ? itemIconHtml(c.item) : '';
+      const tail = c.finished ? '🏁' : `${c.wwT >= T.wrongWayAfter ? '↩️' : ''}${c.coins ? `<b class="cn">${c.coins}</b>` : ''}${icon}`;
       return `<div class="${cls}"><span>${k + 1}.</span><span class="sw" style="background:${color}"></span><span>${escapeHtml(c.info.name)}</span><span class="it">${tail}</span></div>`;
     });
     this.hud.pos.innerHTML = rows.join('');
+  }
+
+  /** Rulet dönerken TV satırında hızla değişen eşya simgesi */
+  private rouletteIcon() {
+    const all = allItemIcons();
+    const url = all[Math.floor(performance.now() / 90) % all.length]!;
+    return `<img class="iti roll" src="${url}" alt="">`;
   }
 
   private timeLeft() {
@@ -971,12 +1256,21 @@ export class ExpensiveCar implements MiniGame {
         r: c.ramT > 0 ? 1 : 0,
         f: c.finished ? 1 : 0,
         a: this.isActive(c) ? 1 : 0,
-        it: c.item ? ITEM_ICON[c.item] : '',
+        it: c.item ?? '',
+        iu: c.uses,
+        ro: r2(c.rollT),
+        nz: r2(c.starT),
+        mb: r2(c.autoT),
+        sk: r2(c.shrinkT),
+        cn: c.coins,
         pl: k + 1,
       })),
       bx: this.boxes.map((b) => (b.respawn > 0 ? '0' : '1')).join(''),
       bl: this.balls.flatMap((b) => [r2(b.mesh.position.x), r2(b.mesh.position.y), r2(b.mesh.position.z)]),
       ice: this.ice.flatMap((p) => [r2(p.x), r2(p.z)]),
+      zb: this.zabitas.flatMap((zb) => [r2(zb.x), r2(zb.y), r2(zb.z)]),
+      cv: this.coinRespawn.map((t) => (t > 0 ? '0' : '1')).join(''),
+      ek: r2(this.blackoutT),
     };
     this.ctx.stream(snap);
   }

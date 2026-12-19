@@ -22,12 +22,12 @@ export const RESULT_SITUATIONS = [
  * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
  * kendi-izine / son-iki / daralma: Zoomies · fuze / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
  * cevapsiz / son-saniye / seri-dogru: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Kartlar ·
- * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi
+ * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi · zabita / nazar / metrobus: Pahalı Araba eşyaları
  */
 export const INSTANT_SITUATIONS = [
   'kestirme', 'purna', 'birini-dusurme', 'yanlis-top', 'bocek-isirdi', 'kacin',
   'kendi-izine', 'son-iki', 'daralma', 'fuze', 'yoldan-cikardi', 'mor-turbo', 'roket-start', 'ters-yon', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
-  'seri-dogru', 'yakin-takip',
+  'seri-dogru', 'yakin-takip', 'zabita', 'nazar', 'metrobus',
 ] as const;
 /** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce · foto-sunumu: 2026 foto sunumunun müziği */
 export const EVENT_SITUATIONS = [

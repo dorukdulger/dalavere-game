@@ -223,6 +223,16 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .az-pill.az-drift.lv2 { background: #ff9a1a; }
 .az-pill.az-drift.lv3 { background: #c04dff; animation: azrev .4s ease-in-out infinite alternate; }
 .az-pill.az-draft { background: #d8f4ff; }
+.az-pill.az-item { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 4px; }
+.az-pill.az-item img { width: 34px; height: 34px; display: block; }
+.az-pill.az-item.roll { background: #ffe066; animation: azrev .15s ease-in-out infinite alternate; }
+.az-pill.az-coin img { width: 24px; height: 24px; }
+.az-dim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #0a0a2a88, #000c 80%); opacity: 0; transition: opacity .25s; }
+.az-hud.dark .az-dim { opacity: 1; }
+.az-center .az-fx { font-size: 34px; }
+.az-center .az-fx.nazar { color: #7fd0ff; animation: azrev .4s ease-in-out infinite alternate; }
+.az-center .az-fx.bus { color: #ff6a5a; }
+.az-center .az-fx.shock { color: #ffe066; }
 .az-center .az-wrong { color: #ff5a5a; font-size: 42px; animation: azrev .35s ease-in-out infinite alternate; }
 
 /* 2026 foto sunumu: foto yükleme */
