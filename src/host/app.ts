@@ -51,6 +51,9 @@ export class HostApp {
         case 'emoji':
           this.showEmoji(m.playerId, m.emoji);
           break;
+        case 'intro_ready':
+          this.flow?.onIntroReady(m.playerId);
+          break;
       }
     };
     this.net.connect();

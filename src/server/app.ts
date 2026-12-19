@@ -249,6 +249,9 @@ export async function createApp(opts: AppOptions): Promise<App> {
         case 'emoji':
           if (EMOJIS.includes(msg.emoji)) sendHost({ type: 'emoji', playerId: id, emoji: msg.emoji });
           break;
+        case 'intro_ready':
+          sendHost({ type: 'intro_ready', playerId: id });
+          break;
       }
     });
     ws.on('close', () => {
