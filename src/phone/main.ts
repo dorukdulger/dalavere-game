@@ -4,6 +4,7 @@ import type { ControlLayout, Phase, PhoneView, PlayerInfo, PlayerInput } from '.
 import { preloadArena } from './arena';
 import { mountControls, type Controls } from './controls';
 import { PhoneNet, type NetStatus } from './net';
+import { PhotoUploader, mountPhotoPanel } from './photos';
 
 const app = document.getElementById('app')!;
 const net = new PhoneNet();
@@ -22,6 +23,10 @@ const LOBBY_TEST_LAYOUT: ControlLayout = {
 };
 
 const me = () => players.find((p) => p.id === net.playerId);
+const photos = new PhotoUploader(() => net.playerId ?? null);
+/** Foto adımındaki gömülü panel ya da sonradan eklemek için açılan pencere */
+let photoPanel: { destroy(): void } | null = null;
+let photoModal: { destroy(): void; el: HTMLElement } | null = null;
 const sendInput = (state: PlayerInput) => net.send({ type: 'input', seq: ++seq, state });
 
 // iOS çift dokunma yakınlaştırmasını ve hareketle yakınlaştırmayı engelle.
@@ -36,6 +41,7 @@ document.addEventListener('touchend', (e) => {
 net.onStatus = (s) => {
   renderOverlay(s);
   if (s === 'full' || s === 'replaced') render(true);
+  syncPhotoFab();
 };
 net.onMessage = (msg) => {
   switch (msg.type) {
@@ -56,18 +62,57 @@ net.onMessage = (msg) => {
     case 'view':
       view = msg.view;
       render(true);
+      syncPhotoFab();
       break;
     case 'stream':
       controls?.stream?.(msg.data);
       break;
+    case 'photos':
+      photos.setState({ open: msg.open, max: msg.max, mine: msg.mine });
+      syncPhotoFab();
+      break;
   }
 };
+photos.onChange(() => syncPhotoFab());
+
+/** Bekleme/izleme ekranlarında "📸 Foto ekle (n/10)": foto yükleme açıkken (Wrapped'e kadar) */
+function syncPhotoFab() {
+  const canShow = photos.state.open && net.status === 'online' && !!view && ['wait', 'watch', 'result', 'spectate'].includes(view.screen);
+  let fab = document.getElementById('photo-fab');
+  if (!canShow) {
+    fab?.remove();
+    if (photoModal && (!photos.state.open || (view && (view.screen === 'controls' || view.screen === 'photos')))) closePhotoModal();
+    return;
+  }
+  if (!fab) {
+    fab = el('button', 'photo-fab');
+    fab.id = 'photo-fab';
+    fab.onclick = openPhotoModal;
+    document.body.append(fab);
+  }
+  fab.textContent = `📸 Foto ekle (${photos.count}/${photos.state.max})`;
+}
+
+function openPhotoModal() {
+  if (photoModal) return;
+  const wrap = el('div', 'photo-modal');
+  document.body.append(wrap);
+  const panel = mountPhotoPanel(wrap, photos, { mode: 'modal', onClose: closePhotoModal });
+  photoModal = { el: wrap, destroy: () => { panel.destroy(); wrap.remove(); } };
+}
+
+function closePhotoModal() {
+  photoModal?.destroy();
+  photoModal = null;
+}
 
 let rejectedMessage = 'Oda dolu.';
 
 function clear() {
   controls?.destroy();
   controls = null;
+  photoPanel?.destroy();
+  photoPanel = null;
   app.innerHTML = '';
 }
 
@@ -188,6 +233,13 @@ function render(force = false) {
       controls = mountControls(wrap, view.layout, sendInput, net.playerId);
       break;
     }
+    case 'photos': {
+      app.classList.remove('watch');
+      const box = el('div', 'scroll');
+      app.append(box);
+      photoPanel = mountPhotoPanel(box, photos, { mode: 'step', onDone: () => net.send({ type: 'photos_done' }) });
+      break;
+    }
     case 'spectate': {
       const c = appendCenter('👀', view.title, view.message ?? 'Ekrana tepki gönder:');
       const row = el('div', 'emoji-row');
@@ -226,6 +278,7 @@ function render(force = false) {
     }
   }
   updateBar();
+  syncPhotoFab();
 }
 
 function appendCenter(emoji: string, title: string, text?: string, emojiCls = ''): HTMLElement {

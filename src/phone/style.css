@@ -224,3 +224,29 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .az-pill.az-drift.lv3 { background: #c04dff; animation: azrev .4s ease-in-out infinite alternate; }
 .az-pill.az-draft { background: #d8f4ff; }
 .az-center .az-wrong { color: #ff5a5a; font-size: 42px; animation: azrev .35s ease-in-out infinite alternate; }
+
+/* 2026 foto sunumu: foto yükleme */
+.photo-panel { display: flex; flex-direction: column; gap: 12px; }
+.photo-panel .pp-head { text-align: center; }
+.photo-panel .pp-head h1 { margin: 4px 0 6px; font-size: 26px; }
+.photo-panel .pp-head p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.4; }
+.pp-pick { padding: 16px; border-radius: 16px; background: linear-gradient(90deg, #ffb347, var(--accent)); color: #fff; font-size: 19px; font-weight: 900; box-shadow: 0 5px 0 #0005; }
+.pp-pick:disabled { background: #ffffff1a; color: var(--muted); box-shadow: none; }
+.pp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pp-cell { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #ffffff12; }
+.pp-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-cell .pp-x { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border-radius: 50%; background: #000b; color: #fff; font-size: 15px; font-weight: 900; }
+.pp-cell .pp-st { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px; background: #000a; color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
+.pp-cell.prep .pp-st, .pp-cell.up .pp-st { animation: throbtext 1s ease-in-out infinite; }
+.pp-cell.fail { outline: 2px solid #ff5a5a; }
+.pp-cell.fail .pp-st { top: 0; bottom: auto; background: #ff5a5acc; }
+.pp-fail { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; gap: 4px; }
+.pp-fail button { flex: 1; padding: 6px 0; border-radius: 8px; background: #fff; color: #222; font-weight: 800; font-size: 13px; }
+.pp-note { min-height: 1em; text-align: center; color: var(--muted); font-size: 14px; }
+.pp-actions { display: flex; justify-content: center; padding-bottom: 8px; }
+.pp-done { min-width: 70%; }
+.pp-done.ghost { padding: 14px 24px; border-radius: 16px; background: #ffffff1a; color: #fff; font-weight: 800; font-size: 17px; }
+@keyframes throbtext { 50% { opacity: .55; } }
+.photo-fab { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 30; padding: 12px 20px; border-radius: 999px;
+  background: #fff; color: #2c2342; font-weight: 900; font-size: 16px; box-shadow: 0 6px 18px #0008; white-space: nowrap; }
+.photo-modal { position: fixed; inset: 0; z-index: 40; background: #0b0f2ef5; overflow-y: auto; padding: 16px 14px max(16px, env(safe-area-inset-bottom)); }

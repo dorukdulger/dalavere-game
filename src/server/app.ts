@@ -12,6 +12,8 @@ import { parseMemesTxt, videoSources } from '../shared/memes';
 import { listAddresses } from './network';
 import { scanClips, serveMedia } from './media';
 import { Room } from './room';
+import { PHOTO_ID, PhotoStore } from './photos';
+import { PHOTO_MAX_BYTES, PHOTO_MAX_PER_PLAYER } from '../shared/photos';
 
 export interface AppOptions {
   port: number;
@@ -52,6 +54,10 @@ export async function createApp(opts: AppOptions): Promise<App> {
   let broadcastView: { n: number; view: PhoneView } | null = null;
   const personalViews = new Map<string, { n: number; view: PhoneView }>();
 
+  // 2026 foto sunumu: fotolar yalnızca bu bilgisayarda (data/photos)
+  const photos = new PhotoStore(join(root, 'data', 'photos'), log);
+  let photosOpen = false;
+
   const server = createServer();
   let vite: { middlewares: (req: IncomingMessage, res: ServerResponse, next: () => void) => void; close(): Promise<void> } | null = null;
 
@@ -74,6 +80,14 @@ export async function createApp(opts: AppOptions): Promise<App> {
     const players = room.list();
     sendHost({ type: 'players', players });
     for (const ws of phones.values()) sendPhone(ws, { type: 'players', players, phase: room.phase });
+  };
+  const sendPhotoState = async (id: string) => {
+    const ws = phones.get(id);
+    if (ws) sendPhone(ws, { type: 'photos', open: photosOpen, max: PHOTO_MAX_PER_PLAYER, mine: await photos.list(id) });
+  };
+  const photosChanged = async (id: string) => {
+    sendHost({ type: 'photo_count', playerId: id, count: await photos.count(id) });
+    await sendPhotoState(id);
   };
   const latestViewFor = (id: string): PhoneView | null => {
     const p = personalViews.get(id);
@@ -116,6 +130,19 @@ export async function createApp(opts: AppOptions): Promise<App> {
       res.end(JSON.stringify({ real, test, sources }));
       return;
     }
+    if (url.pathname === '/api/photos' || url.pathname.startsWith('/api/photos/')) return handlePhotos(req, res, url);
+    const photoFile = /^\/photos\/([a-z0-9]{12}\.(?:webp|jpg|png))$/.exec(url.pathname);
+    if (photoFile) {
+      const f = await photos.file(photoFile[1]!);
+      if (!f) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': f.type, 'cache-control': 'private, max-age=86400', 'content-length': f.body.length });
+      res.end(f.body);
+      return;
+    }
     if (await serveMedia(root, url.pathname, req, res)) return;
     const content = /^\/content\/([a-z0-9-]+)\.json$/.exec(url.pathname);
     if (content) {
@@ -152,6 +179,57 @@ export async function createApp(opts: AppOptions): Promise<App> {
       return;
     }
     await serveStatic(new URL(req.url ?? '/', 'http://x').pathname, res);
+  }
+
+  const json = (res: ServerResponse, status: number, body: unknown) => {
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
+
+  /** Gövdeyi sınırla okur; sınır aşılırsa null */
+  const readBody = (req: IncomingMessage, max: number) =>
+    new Promise<Buffer | null>((resolveBody, reject) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      let over = false;
+      req.on('data', (c: Buffer) => {
+        size += c.length;
+        if (size > max) over = true;
+        else if (!over) chunks.push(c);
+      });
+      req.on('end', () => resolveBody(over ? null : Buffer.concat(chunks)));
+      req.on('error', reject);
+    });
+
+  /** GET /api/photos[?pid=] · POST /api/photos?pid= (ham foto) · DELETE /api/photos/<id>?pid= */
+  async function handlePhotos(req: IncomingMessage, res: ServerResponse, url: URL) {
+    const pid = url.searchParams.get('pid') ?? '';
+    if (req.method === 'GET' && url.pathname === '/api/photos') {
+      return json(res, 200, { photos: await photos.list(pid || undefined) });
+    }
+    const player = pid ? room.get(pid) : undefined;
+    if (!player) return json(res, 403, { error: 'Oyuncu bulunamadı' });
+    if (req.method === 'POST' && url.pathname === '/api/photos') {
+      if (!photosOpen) {
+        req.resume();
+        return json(res, 403, { error: 'Foto yükleme şu an kapalı' });
+      }
+      const body = await readBody(req, PHOTO_MAX_BYTES);
+      if (!body) return json(res, 413, { error: 'Foto çok büyük' });
+      if (!body.length) return json(res, 400, { error: 'Boş dosya' });
+      const r = await photos.add(pid, body);
+      if (!r.ok) return json(res, r.status, { error: r.message });
+      log(`📸 ${player.name}: foto ${await photos.count(pid)}/${PHOTO_MAX_PER_PLAYER}`);
+      void photosChanged(pid);
+      return json(res, 200, { photo: r.photo });
+    }
+    const del = /^\/api\/photos\/([a-z0-9]+)$/.exec(url.pathname);
+    if (req.method === 'DELETE' && del && PHOTO_ID.test(del[1]!)) {
+      if (!(await photos.remove(del[1]!, pid))) return json(res, 404, { error: 'Foto bulunamadı' });
+      void photosChanged(pid);
+      return json(res, 200, { ok: true });
+    }
+    json(res, 405, { error: 'Desteklenmeyen istek' });
   }
 
   async function serveStatic(pathname: string, res: ServerResponse) {
@@ -229,6 +307,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
         phones.set(id, ws);
         sendPhone(ws, { type: 'welcome', playerId: id, resumed: result.resumed });
         sendPhone(ws, { type: 'view', view: latestViewFor(id) });
+        void sendPhotoState(id);
         broadcastPlayers();
         log(`${result.resumed ? 'Geri döndü' : 'Katıldı'}: ${result.player.name} (${room.size}/${MAX_PLAYERS})`);
         return;
@@ -251,6 +330,9 @@ export async function createApp(opts: AppOptions): Promise<App> {
           break;
         case 'intro_ready':
           sendHost({ type: 'intro_ready', playerId: id });
+          break;
+        case 'photos_done':
+          sendHost({ type: 'photos_done', playerId: id });
           break;
       }
     });
@@ -285,6 +367,10 @@ export async function createApp(opts: AppOptions): Promise<App> {
       switch (msg.type) {
         case 'phase':
           room.phase = msg.phase === 'game' ? 'game' : 'lobby';
+          if (room.phase === 'lobby' && photosOpen) {
+            photosOpen = false;
+            for (const pid of phones.keys()) void sendPhotoState(pid);
+          }
           broadcastView = null;
           personalViews.clear();
           for (const [pid, pws] of phones) {
@@ -330,6 +416,31 @@ export async function createApp(opts: AppOptions): Promise<App> {
           break;
         case 'save_scores':
           void saveScores(msg.data);
+          break;
+        case 'photos_open':
+          void (async () => {
+            if (msg.reset) {
+              await photos.clear();
+              log('📸 Önceki gecenin fotoları silindi');
+            }
+            photosOpen = msg.open === true;
+            for (const pid of phones.keys()) void sendPhotoState(pid);
+          })();
+          break;
+        case 'dev_test_photos':
+          void (async () => {
+            const fakes = room.list().filter((p) => p.fake);
+            const n = await photos.addTestPhotos(fakes.length ? fakes : room.list(), Math.max(0, Math.min(120, Number(msg.count) || 0)));
+            log(`📸 ${n} deneme fotosu üretildi`);
+            for (const p of room.list()) sendHost({ type: 'photo_count', playerId: p.id, count: await photos.count(p.id) });
+          })();
+          break;
+        case 'dev_clear_photos':
+          void (async () => {
+            await photos.clear();
+            for (const p of room.list()) sendHost({ type: 'photo_count', playerId: p.id, count: 0 });
+            for (const pid of phones.keys()) void sendPhotoState(pid);
+          })();
           break;
       }
     });

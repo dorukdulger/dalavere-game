@@ -1,5 +1,7 @@
 import { MIN_PLAYERS, PLAYER_COLORS } from '../shared/constants';
-import { MAX_INTRO_SECONDS, RESULT_SITUATIONS } from '../shared/memes';
+import { MAX_INTRO_SECONDS, PHOTO_SHOW_MUSIC, RESULT_SITUATIONS } from '../shared/memes';
+import { PHOTO_MAX_PER_PLAYER, PHOTO_STEP_SECONDS, type PhotoInfo } from '../shared/photos';
+import { playPhotoShow, preloadPhotos, type ShowHandle, type ShowPhoto } from './photo-show';
 import type { ControlLayout, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
 import type { HostApp } from './app';
 import { creditsRoll, type Credits } from './credits';
@@ -14,7 +16,9 @@ import { freshMemory, markPlayed, pickSituations, type SituationPick } from './s
 import { nightSummary, playSlides, type RoundRecord, type Slide } from './wrapped';
 import { instantCaption } from './captions';
 
-type Step = 'waiting' | 'announce' | 'clip' | 'intro' | 'play' | 'result' | 'scoreboard' | 'wrapped' | 'final';
+type Step = 'waiting' | 'announce' | 'clip' | 'photos' | 'intro' | 'play' | 'result' | 'scoreboard' | 'wrapped' | 'final';
+/** single: tek oyun (test) · mixed: Karışık Gece · custom: Özel Seçim. Foto adımı ve sunumu yalnızca parti modlarında. */
+export type NightMode = 'single' | 'mixed' | 'custom';
 
 const DUR = { announce: 4, result: 5, scoreboard: 6, failed: 4 };
 /** Herkes hazır olduktan sonra "Herkes hazır! 🚀" yazısının kalma süresi */
@@ -79,6 +83,12 @@ export class Flow {
   private introReady = new Set<string>();
   /** Herkes hazır (ya da Boşluk): kısa "Herkes hazır" sonrası oyun başlar */
   private introGo = false;
+  /** Foto adımında "Bitti"/"Geç" diyenler */
+  private photosDone = new Set<string>();
+  private photoClock = -1;
+  /** Gece sonu foto sunumu (oynarken) ve önden indirilen fotolar */
+  private photoShow: ShowHandle | null = null;
+  private photosPreload: Promise<ShowPhoto[]> | null = null;
   private announcedLast3 = false;
   private announcedLast = false;
   /** Kesilen sahneler oynuyor (Escape hepsini geçer) */
@@ -105,7 +115,10 @@ export class Flow {
   /** Test paneli: bir sonraki karede mini oyun hata fırlatmış gibi davran. */
   crashNext = false;
 
-  constructor(private app: HostApp, private totalRounds: number, private gameIds: string[], private sequential = false) {
+  private sequential: boolean;
+
+  constructor(private app: HostApp, private totalRounds: number, private gameIds: string[], private mode: NightMode = 'single') {
+    this.sequential = mode === 'custom';
     this.screen = document.createElement('div');
     document.getElementById('overlay')!.append(this.screen);
     this.hud = document.getElementById('hud')!;
@@ -125,6 +138,9 @@ export class Flow {
     this.destroyed = true;
     this.slides?.stop();
     this.credits?.stop();
+    this.photoShow?.stop();
+    this.photoShow = null;
+    this.app.memes.stopMusic();
     this.clipToken++;
     this.app.memes.skip();
     this.disposeGame();
@@ -143,11 +159,26 @@ export class Flow {
       if (!this.known.has(p.id)) {
         // Sonradan gelen: bir sonraki turda 0 puanla katılır.
         this.known.add(p.id);
-        this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:' });
+        if (this.step === 'photos') this.app.view(p.id, { screen: 'photos', max: PHOTO_MAX_PER_PLAYER });
+        else this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:' });
       }
     }
+    if (this.step === 'photos') this.renderPhotoStep();
     // Tanıtımda biri koparsa hazır sayılır (beklemeyelim)
     if (this.step === 'intro') this.refreshReady();
+  }
+
+  /** Telefon foto adımında "Bitti" ya da "Geç" dedi */
+  onPhotosDone(pid: string) {
+    if (this.step !== 'photos' || this.photosDone.has(pid)) return;
+    this.photosDone.add(pid);
+    this.app.view(pid, { screen: 'wait', title: 'Teşekkürler! 📸', message: 'Diğerleri bekleniyor… Gecenin özetine kadar foto eklemeye devam edebilirsin.' });
+    this.renderPhotoStep();
+  }
+
+  /** Bir oyuncunun foto sayısı değişti */
+  onPhotoCount() {
+    if (this.step === 'photos') this.renderPhotoStep();
   }
 
   /** Telefon tanıtımda "Hazırım"a bastı */
@@ -194,6 +225,16 @@ export class Flow {
       return;
     }
     if (this.step === 'final' || this.step === 'clip' || this.step === 'wrapped') return;
+    if (this.step === 'photos') {
+      this.timer -= dt;
+      const clock = Math.max(0, Math.ceil(this.timer));
+      if (clock !== this.photoClock) {
+        this.photoClock = clock;
+        this.renderPhotoStep();
+      }
+      if (this.timer <= 0 || this.photosAllDone()) this.endPhotoStep();
+      return;
+    }
     if (this.step === 'intro') {
       // Süre yok: oyun hazır ve herkes "Hazırım" deyince (sahte ve kopuk oyuncular hazır sayılır) başlar
       if (!this.initDone) return;
@@ -235,6 +276,7 @@ export class Flow {
       this.paused = !this.paused;
       this.app.memes.setPaused(this.paused);
       this.credits?.pause(this.paused);
+      this.photoShow?.pause(this.paused);
       if (this.paused) {
         this.pausedEl = document.createElement('div');
         this.pausedEl.className = 'paused';
@@ -249,7 +291,9 @@ export class Flow {
       // Jenerikte Boşluk hepsini geçer (klip + kayan yazı)
       this.credits?.skip();
       if (this.step === 'clip' || (this.step === 'play' && this.app.memes.playing)) this.app.memes.skip();
+      else if (this.photoShow) this.photoShow.skip();
       else if (this.step === 'wrapped') this.slides?.skip();
+      else if (this.step === 'photos') this.endPhotoStep();
       else if (['announce', 'result', 'scoreboard'].includes(this.step)) this.timer = 0;
       else if (this.step === 'intro' && this.initDone) {
         // Boşluk: hazır olmayanları beklemeden başlat
@@ -260,6 +304,10 @@ export class Flow {
       if (this.outtakes) {
         this.outtakes = false;
         this.app.memes.skip();
+        return;
+      }
+      if (this.photoShow) {
+        this.photoShow.end();
         return;
       }
       if ((this.step === 'play' || this.step === 'intro') && confirm('Bu turu iptal edip puansız geçelim mi?')) {
@@ -295,12 +343,78 @@ export class Flow {
 
   private openingPlayed = false;
 
-  private beginRound() {
+  /** Parti modu mu (Karışık Gece / Özel Seçim): foto adımı ve sunumu yalnızca bunlarda */
+  private get party(): boolean {
+    return this.mode !== 'single';
+  }
+
+  // ------------------------------------------------------------ 2026 foto adımı
+  /** Gecenin başında herkes 2026 özeti için en fazla 10 foto yükler (parti modlarında) */
+  private startPhotoStep(): void {
+    if (!this.party) return this.beginRound();
+    this.step = 'photos';
+    this.timer = PHOTO_STEP_SECONDS;
+    this.photoClock = -1;
+    this.photosDone.clear();
+    this.app.photoCounts.clear();
+    // Yeni gece: önceki gecenin fotoları silinir, yükleme açılır (Wrapped'e kadar açık kalır)
+    this.app.net.send({ type: 'photos_open', open: true, reset: true });
+    for (const pid of this.known) this.app.view(pid, { screen: 'photos', max: PHOTO_MAX_PER_PLAYER });
+    this.renderPhotoStep();
+  }
+
+  /** Bekleme gereken oyuncular: bağlı gerçek telefonlar (sahteler foto koymadan geçer) */
+  private photoWaitIds(): string[] {
+    return [...this.known].filter((id) => {
+      const p = this.everyone.get(id);
+      return p && p.connected && !p.fake;
+    });
+  }
+
+  private photosAllDone(): boolean {
+    // Ekran bir an görünsün diye en az 1,5 sn
+    if (this.timer > PHOTO_STEP_SECONDS - 1.5) return false;
+    return this.photoWaitIds().every((id) => this.photosDone.has(id));
+  }
+
+  private renderPhotoStep() {
+    if (this.step !== 'photos') return;
+    const chips = [...this.known]
+      .map((id) => {
+        const p = this.everyone.get(id);
+        const n = this.app.photoCounts.get(id) ?? 0;
+        const ok = this.photosDone.has(id) || !!p?.fake || !p?.connected;
+        return `<span class="chip${ok ? ' ok' : ''}">${ok ? '✅' : '⏳'} ${escapeHtml(p?.name ?? '?')}${n ? ` · <b>${n} 📸</b>` : ''}</span>`;
+      })
+      .join('');
+    const total = [...this.app.photoCounts.values()].reduce((a, b) => a + b, 0);
+    const t = Math.max(0, Math.ceil(this.timer));
+    this.setScreen(`
+      <div class="photo-step">
+        <div class="k">2026 özeti</div>
+        <h1><span class="emo">📸</span> Yılın fotoğraflarını yükleyin</h1>
+        <p>Telefonunuzdan en fazla ${PHOTO_MAX_PER_PLAYER} foto seçin. Gecenin sonunda hep birlikte izleyeceğiz.</p>
+        <div class="chips">${chips}</div>
+        <div class="clock">${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</div>
+        <div class="hint">${total ? `Şimdiye kadar ${total} foto · ` : ''}Herkes "Bitti" deyince başlıyoruz · Foto koymak zorunlu değil · Boşluk: hemen başla</div>
+      </div>`);
+  }
+
+  private endPhotoStep() {
+    if (this.step !== 'photos') return;
+    this.step = 'announce';
+    this.timer = 0;
+    this.setScreen('');
+    this.beginRound();
+  }
+
+  private beginRound(): void {
     if (this.round >= this.totalRounds) return this.showFinal();
     // Gecenin açılışı: ilk turdan önce bir kez (klip yoksa atlanır)
     if (!this.openingPlayed) {
       this.openingPlayed = true;
-      if (this.playClips([{ id: 'tanitim-genel', caption: '🎄 Yılbaşı Partisi başlıyor!', max: MAX_INTRO_SECONDS }], () => this.beginRound())) return;
+      if (this.playClips([{ id: 'tanitim-genel', caption: '🎄 Yılbaşı Partisi başlıyor!', max: MAX_INTRO_SECONDS }], () => this.startPhotoStep())) return;
+      return this.startPhotoStep();
     }
     if (this.connectedIds().length < MIN_PLAYERS) {
       this.step = 'waiting';
@@ -675,7 +789,45 @@ export class Flow {
    */
   private showFinal() {
     this.disposeGame();
+    if (this.party) {
+      // Foto yükleme kapanır; sunum gelene kadar (Wrapped boyunca) fotolar önden indirilir
+      this.app.net.send({ type: 'photos_open', open: false });
+      this.photosPreload = fetch('/api/photos', { cache: 'no-store' })
+        .then((r) => r.json() as Promise<{ photos: PhotoInfo[] }>)
+        .then((d) => preloadPhotos(d.photos ?? [], (pid) => this.name(pid)))
+        .catch(() => []);
+    }
     this.showWrapped();
+  }
+
+  /** 2026 foto sunumu (foto varsa), sonra jenerik */
+  private playPhotos() {
+    const preload = this.photosPreload;
+    this.photosPreload = null;
+    if (!this.party || !preload) return this.playCredits();
+    this.step = 'wrapped';
+    void preload.then((list) => {
+      if (this.destroyed) return;
+      if (!list.length) return this.playCredits();
+      this.app.log(`foto sunumu: ${list.length} foto`);
+      this.app.viewAll({ screen: 'watch' });
+      this.setScreen('');
+      const memes = this.app.memes;
+      this.photoShow = playPhotoShow(
+        document.getElementById('overlay')!,
+        list,
+        {
+          start: () => memes.playMusicOnce(PHOTO_SHOW_MUSIC),
+          fade: (ms) => memes.fadeOutMusic(ms),
+          pause: (p) => memes.pauseMusic(p),
+          stop: () => memes.stopMusic(),
+        },
+        () => {
+          this.photoShow = null;
+          if (!this.destroyed) this.playCredits();
+        },
+      );
+    });
   }
 
   /** Final klipleri: sonuncu, sondan ikinci, hep ikinci, şampiyon (klibi olanlar) */
@@ -718,7 +870,7 @@ export class Flow {
     }
   }
 
-  /** Sıralama klipleri sırayla, sonra ilk 5 slaytı, sonra jenerik */
+  /** Sıralama klipleri sırayla, sonra ilk 5 slaytı, sonra foto sunumu ve jenerik */
   private playRanking(clips: ClipReq[], top: Slide | undefined) {
     const next = (i: number) => {
       if (this.destroyed) return;
@@ -726,12 +878,12 @@ export class Flow {
         if (!this.playClips([clips[i]!], () => next(i + 1))) next(i + 1);
         return;
       }
-      if (!top) return this.playCredits();
+      if (!top) return this.playPhotos();
       this.step = 'wrapped';
       this.sendPersonal();
       this.slides = playSlides(this.screen, [top], () => {
         this.slides = null;
-        if (!this.destroyed) this.playCredits();
+        if (!this.destroyed) this.playPhotos();
       });
     };
     next(0);

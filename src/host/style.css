@@ -415,3 +415,53 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .cr-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 2rem; width: min(60rem, 92vw); font-size: 1.9rem; font-weight: 800; }
 .cr-grid.small { font-size: 1.4rem; font-weight: 700; color: #e8ecff; }
 .cr-end { margin-top: 5rem; font-size: 3.2rem; font-weight: 900; color: var(--gold); }
+
+/* 2026 foto adımı (gecenin başı) */
+.photo-step { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1.1rem; padding: 2rem;
+  background: radial-gradient(circle at 50% 30%, #4a1d5fee, #070b24f8 70%); }
+.photo-step .k { color: var(--cyan); font-size: 1.5rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.photo-step h1 { margin: 0; font-size: 4.6rem; background: linear-gradient(90deg, var(--gold), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.photo-step p { margin: 0; font-size: 1.9rem; font-weight: 700; max-width: 70vw; }
+.photo-step .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; max-width: 86vw; margin-top: .6rem; }
+.photo-step .chip { padding: .35em .9em; border-radius: 999px; background: #ffffff14; font-size: 1.35rem; font-weight: 700; color: #ffffffb0; }
+.photo-step .chip b { color: var(--gold); }
+.photo-step .chip.ok { background: #2bd96b33; color: #fff; }
+.photo-step .clock { font-size: 3.4rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; margin-top: .4rem; }
+.photo-step .hint { font-size: 1.3rem; color: #ffffffa0; }
+
+/* 2026 foto sunumu (gecenin sonu) */
+.photo-show { position: fixed; inset: 0; z-index: 20; background: #05060f; overflow: hidden; transition: opacity .7s; }
+.photo-show.bye { opacity: 0; }
+.photo-show.paused * { animation-play-state: paused !important; }
+.ps-layer { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; display: flex; gap: 1.2vw; padding: 0; }
+.ps-layer.in { opacity: 1; }
+.ps-layer.out { opacity: 0; }
+.ps-layer.n2, .ps-layer.n3 { padding: 2.2vw; background: #0a0c1c; }
+.ps-cell { position: relative; flex: 1; overflow: hidden; border-radius: 0; background: #000; }
+.ps-layer.n2 .ps-cell, .ps-layer.n3 .ps-cell { border-radius: 1.2vw; box-shadow: 0 1vw 3vw #000a; }
+.ps-blur { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(38px) brightness(.55) saturate(1.2); }
+.ps-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: kb-a linear forwards; transform-origin: center; }
+.ps-img.fill { object-fit: cover; }
+.ps-img.kb-a { animation-name: kb-a; }
+.ps-img.kb-b { animation-name: kb-b; }
+.ps-img.kb-c { animation-name: kb-c; }
+.ps-img.kb-d { animation-name: kb-d; }
+@keyframes kb-a { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.09) translate(-1.5%, -1%); } }
+@keyframes kb-b { from { transform: scale(1.09) translate(1.5%, 0); } to { transform: scale(1) translate(0, 0); } }
+@keyframes kb-c { from { transform: scale(1.02) translate(0, 1%); } to { transform: scale(1.1) translate(1.5%, -1%); } }
+@keyframes kb-d { from { transform: scale(1.1) translate(-1%, -1%); } to { transform: scale(1.02) translate(1%, 1%); } }
+.ps-tag { position: absolute; left: 1.4vw; bottom: 1.4vw; padding: .35em .85em; border-radius: 999px; background: #000a; color: #fff; font-size: 1.5rem; font-weight: 800; backdrop-filter: blur(6px); }
+.ps-layer.n3 .ps-tag { font-size: 1.2rem; }
+.ps-intro, .ps-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ps-intro { background: radial-gradient(circle at 50% 45%, #3b1d5c, #05060f 70%); }
+.ps-intro .k { color: var(--cyan); font-size: 1.8rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+.ps-intro h1, .ps-end h1 { margin: .15em 0; font-size: 6.4rem; background: linear-gradient(90deg, var(--gold), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: zoomin .9s cubic-bezier(.2,1.4,.4,1); }
+.ps-intro p, .ps-end p { margin: 0; font-size: 2rem; font-weight: 700; color: #ffffffc0; }
+.ps-mosaic { position: absolute; inset: 0; display: grid; gap: 3px; grid-auto-rows: 1fr; opacity: .55; }
+.ps-tile { overflow: hidden; animation: tilein .6s ease backwards; }
+.ps-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes tilein { from { opacity: 0; transform: scale(.7); } }
+.ps-end { background: radial-gradient(circle at 50% 50%, #05060fcc, #05060f55 60%, transparent); }
+.ps-end h1 { font-size: 7rem; filter: drop-shadow(0 .3rem 1rem #000); }
+/* Gradyanlı başlıkta emoji kendi renginde kalsın (yoksa gradyan lekesine döner) */
+.photo-step h1 .emo, .ps-end h1 .emo { color: #fff; -webkit-text-fill-color: #fff; }

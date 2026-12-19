@@ -1,4 +1,5 @@
 /** Telefon, sunucu ve büyük ekran arasındaki tüm mesajlar burada tanımlıdır. */
+import type { PhotoInfo } from './photos';
 
 export interface StickState { x: number; y: number }
 
@@ -84,6 +85,8 @@ export type PhoneView =
   | { screen: 'spectate'; title: string; message?: string }
   | { screen: 'result'; title: string; place: number | null; points: number; total: number }
   | { screen: 'watch' }
+  /** 2026 foto sunumu için foto yükleme (gecenin başında) */
+  | { screen: 'photos'; max: number }
   | { screen: 'final'; title: string; place: number; total: number; lines?: string[] };
 
 export type Phase = 'lobby' | 'game';
@@ -97,7 +100,9 @@ export type PhoneToServer =
   | { type: 'input'; seq: number; state: PlayerInput }
   | { type: 'emoji'; emoji: string }
   /** Oyun tanıtımında "Hazırım" */
-  | { type: 'intro_ready' };
+  | { type: 'intro_ready' }
+  /** Foto adımında "Bitti" ya da "Fotoğrafım yok, geç" */
+  | { type: 'photos_done' };
 
 export type ServerToPhone =
   | { type: 'welcome'; playerId: string; resumed: boolean }
@@ -105,7 +110,9 @@ export type ServerToPhone =
   | { type: 'players'; players: PlayerInfo[]; phase: Phase }
   | { type: 'view'; view: PhoneView | null }
   /** Canlı oyun durumu (ör. Zoomies arenası); saklanmaz, yalnızca bağlı telefonlara iletilir */
-  | { type: 'stream'; data: unknown };
+  | { type: 'stream'; data: unknown }
+  /** Foto yükleme açık mı, bu telefonun yüklediği fotolar */
+  | { type: 'photos'; open: boolean; max: number; mine: PhotoInfo[] };
 
 export type HostToServer =
   | { type: 'host_hello' }
@@ -115,14 +122,22 @@ export type HostToServer =
   | { type: 'stream'; data: unknown }
   | { type: 'dev_add_fakes'; count: number }
   | { type: 'dev_remove_fakes' }
-  | { type: 'save_scores'; data: unknown };
+  | { type: 'save_scores'; data: unknown }
+  /** Foto yüklemeyi aç/kapat; reset: önceki gecenin fotolarını sil (yeni gecenin foto adımı) */
+  | { type: 'photos_open'; open: boolean; reset?: boolean }
+  /** Test paneli: sahte oyuncular adına örnek fotolar üret / bütün fotoları sil */
+  | { type: 'dev_test_photos'; count: number }
+  | { type: 'dev_clear_photos' };
 
 export type ServerToHost =
   | { type: 'host_welcome'; addresses: NetAddress[]; port: number; players: PlayerInfo[]; phase: Phase }
   | { type: 'players'; players: PlayerInfo[] }
   | { type: 'input'; playerId: string; state: PlayerInput }
   | { type: 'emoji'; playerId: string; emoji: string }
-  | { type: 'intro_ready'; playerId: string };
+  | { type: 'intro_ready'; playerId: string }
+  | { type: 'photos_done'; playerId: string }
+  /** Oyuncunun foto sayısı değişti (yükleme/silme) */
+  | { type: 'photo_count'; playerId: string; count: number };
 
 export const WS_PHONE_PATH = '/ws/phone';
 export const WS_HOST_PATH = '/ws/host';

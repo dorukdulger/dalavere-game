@@ -1,5 +1,9 @@
 import { ALL_SITUATIONS, INSTANT_SITUATIONS } from '../shared/memes';
 import type { HostApp } from './app';
+import type { NightMode } from './flow';
+import { playPhotoShow, preloadPhotos } from './photo-show';
+import { PHOTO_SHOW_MUSIC } from '../shared/memes';
+import type { PhotoInfo } from '../shared/photos';
 import { MINI_GAMES } from './minigames/registry';
 import { THEMES, THEME_IDS, THEME_STORE_KEY } from '../shared/expensive-car/themes';
 
@@ -14,7 +18,7 @@ export class DebugPanel {
 
   constructor(private app: HostApp) {
     this.el.className = 'debug';
-    const games = MINI_GAMES.map((g) => `<button data-a="g1" data-g="${g.id}" title="${g.title} · 1 tur">${g.icon}</button>`).join('');
+    const games = MINI_GAMES.map((g) => `<button data-a="g1" data-g="${g.id}" title="${g.title} · 1 tur (Shift: parti modu, foto adımı ve sunumuyla)">${g.icon}</button>`).join('');
     this.el.innerHTML = `
       <div class="dhead"><b>🛠 Test</b> · <span class="fps"></span> · <span class="info"></span><button data-a="min" class="min">–</button></div>
       <div class="dbody">
@@ -22,6 +26,7 @@ export class DebugPanel {
         <div>1 tur: ${games}<button data-a="mix">🎲 karışık 6</button></div>
         <div><button data-a="lobby">⏹ lobi</button><button data-a="crash">💥 hata fırlat</button>
           <label title="Pahalı Araba pisti">🏎️ pist <select class="track"><option value="rastgele">🎲 rastgele</option>${THEME_IDS.map((id) => `<option value="${id}">${THEMES[id].icon} ${THEMES[id].name}</option>`).join('')}</select></label></div>
+        <div><button data-a="photos" title="Sahte oyuncular adına 24 örnek foto (yatay, dikey, kare)">📸 deneme fotoları (24)</button><button data-a="photos-clear">📸 sil</button><button data-a="photos-show" title="Yüklü fotolarla sunumu şimdi oynat">▶ 📸 sunum</button></div>
         <div class="memes"><select></select><button data-a="full">▶ tam</button><button data-a="inst">▶ anlık</button><button data-a="reload">↻</button><div class="mi"></div></div>
         <div class="log"></div>
       </div>`;
@@ -47,9 +52,16 @@ export class DebugPanel {
         case 'add3': return app.net.send({ type: 'dev_add_fakes', count: 3 });
         case 'add11': return app.net.send({ type: 'dev_add_fakes', count: 12 });
         case 'rm': return app.net.send({ type: 'dev_remove_fakes' });
-        case 'g1': return this.start(1, [t.dataset.g!]);
-        case 'g3': return this.start(3, [t.dataset.g!]);
-        case 'mix': return this.start(6, MINI_GAMES.map((g) => g.id));
+        case 'g1': return this.start(1, [t.dataset.g!], (e as MouseEvent).shiftKey ? 'mixed' : 'single');
+        case 'g3': return this.start(3, [t.dataset.g!], (e as MouseEvent).shiftKey ? 'mixed' : 'single');
+        case 'mix': return this.start(6, MINI_GAMES.map((g) => g.id), 'mixed');
+        case 'photos':
+          this.log('📸 24 deneme fotosu üretiliyor…');
+          return app.net.send({ type: 'dev_test_photos', count: 24 });
+        case 'photos-clear':
+          this.log('📸 fotolar silindi');
+          return app.net.send({ type: 'dev_clear_photos' });
+        case 'photos-show': return void this.previewShow();
         case 'lobby': return app.inGame && app.toLobby(true);
         case 'crash': return app.devCrash();
         case 'full': return void this.playFull();
@@ -73,13 +85,38 @@ export class DebugPanel {
     this.log(ok ? `anlık: ${s}` : `anlık oynamadı: ${s} (klip yok ya da 10 sn dolmadı)${(INSTANT_SITUATIONS as readonly string[]).includes(s) ? '' : ' · bu bir anlık durum değil'}`);
   }
 
-  private start(rounds: number, ids: string[]) {
+  private start(rounds: number, ids: string[], mode: NightMode) {
     if (this.app.inGame) return;
     const need = 3 - this.app.players().filter((p) => p.connected).length;
     if (need > 0) {
       this.app.net.send({ type: 'dev_add_fakes', count: need });
-      setTimeout(() => this.app.startGame(rounds, ids), 400);
-    } else this.app.startGame(rounds, ids);
+      setTimeout(() => this.app.startGame(rounds, ids, mode), 400);
+    } else this.app.startGame(rounds, ids, mode);
+  }
+
+  /** Yüklü fotolarla sunumu oyun dışında oynat (görünüm denemesi) */
+  private async previewShow() {
+    if (this.app.inGame) return this.log('📸 sunum önizlemesi yalnızca lobide');
+    const { photos } = (await (await fetch('/api/photos', { cache: 'no-store' })).json()) as { photos: PhotoInfo[] };
+    const names = new Map(this.app.players().map((p) => [p.id, p.name]));
+    const list = await preloadPhotos(photos, (pid) => names.get(pid) ?? '?');
+    if (!list.length) return this.log('📸 foto yok (önce "deneme fotoları")');
+    this.log(`📸 sunum: ${list.length} foto`);
+    const memes = this.app.memes;
+    const show = playPhotoShow(document.body, list, {
+      start: () => memes.playMusicOnce(PHOTO_SHOW_MUSIC),
+      fade: (ms) => memes.fadeOutMusic(ms),
+      pause: (p) => memes.pauseMusic(p),
+      stop: () => memes.stopMusic(),
+    }, () => {
+      window.removeEventListener('keydown', onKey);
+      this.log('📸 sunum bitti');
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === ' ') show.skip();
+      else if (e.key === 'Escape') show.end();
+    };
+    window.addEventListener('keydown', onKey);
   }
 
   refresh() {

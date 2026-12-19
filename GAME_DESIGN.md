@@ -168,7 +168,17 @@ gamebuddies.io'daki Zoomies'ten esinlenen ışık motoru (Tron / snake) oyunu. *
 
 ### 3.11 Gecenin Özeti (Wrapped)
 
-Son turun klibi ve puan tablosundan hemen sonra (Aralık 20, kullanıcı isteği; önceden final klipleri Wrapped'den önce arka arkaya geliyordu): Spotify Wrapped tarzı tam ekran slaytlar (en çok oynanan oyun, tur birinciliği kralı, hep ikinci, gecenin yükselişi, sonunculuk abonesi, oyun ustaları, ilk 5). Aynı anda her telefonda kişisel özet (sıran, birinciliklerin, en iyi ve en zor oyunun). Boşluk: sonraki slayt. İlk 5 slaytından önce "🏆 İşte sıralamalar · Sondan başlıyoruz" slaytı ve final klipleri (sonuncu → sondan ikinci → hep ikinci → şampiyon) girer; sonra ilk 5, sonra jenerik.
+Son turun klibi ve puan tablosundan hemen sonra (Aralık 20, kullanıcı isteği; önceden final klipleri Wrapped'den önce arka arkaya geliyordu): Spotify Wrapped tarzı tam ekran slaytlar (en çok oynanan oyun, tur birinciliği kralı, hep ikinci, gecenin yükselişi, sonunculuk abonesi, oyun ustaları, ilk 5). Aynı anda her telefonda kişisel özet (sıran, birinciliklerin, en iyi ve en zor oyunun). Boşluk: sonraki slayt. İlk 5 slaytından önce "🏆 İşte sıralamalar · Sondan başlıyoruz" slaytı ve final klipleri (sonuncu → sondan ikinci → hep ikinci → şampiyon) girer; sonra ilk 5, sonra (parti modlarında) 2026 foto sunumu, sonra jenerik.
+
+### 3.12 2026 foto sunumu (Aralık 20, kullanıcı isteği)
+
+Yalnızca **Karışık Gece** ve **Özel Seçim**'de (tek oyun test modunda yok).
+
+- **Foto adımı:** "Yılbaşı Partisi başlıyor" klibinden hemen sonra, ilk turdan önce. Telefonda "📸 2026 özetin" ekranı: galeriden en fazla **10** foto, küçük resimler, ✕ ile silme, "Bitti ✅" ya da "Fotoğrafım yok, geç". TV'de kim kaç foto koydu (çipler), 3 dk geri sayım. Bağlı gerçek telefonların hepsi bitirince (sahteler beklenmez), 3 dk dolunca ya da Boşluk ile biter. Foto koymak zorunlu değil.
+- **Sonradan ekleme:** yükleme Gecenin Özeti başlayana kadar açık kalır; bekleme/izleme/sonuç ekranlarında "📸 Foto ekle (n/10)" düğmesi.
+- **Foto işleme:** telefon fotoyu küçültür (uzun kenar 1920, EXIF yönü uygulanır) ve webp (Safari'de jpeg) gönderir; sunucu `sharp` ile webp'ye çevirir (q80, meta veri silinir) ve `data/photos/` altında saklar. Telefon açamazsa (ör. Android'de HEIC) dosya olduğu gibi gider, sunucu dener. Fotolar yalnızca bu bilgisayarda ve yerel ağda kalır; yeni gecenin foto adımında öncekiler silinir.
+- **Sunum:** ilk 5 slaytından sonra, jenerik kliplerinden önce. "2026 · Bizim yılımız" açılışı → kareler → bütün fotolardan mozaik ve "2026 böyle geçti 💛" (5 sn). Arkada `foto-sunumu` (Instant Crush) baştan çalar, mozaikte 3 sn'de söner. Süre en fazla 2,5 dk: kare 3-5 sn, 40 kareden fazlası 2'li/3'lü kolaj (6 foto → 30 sn, 40 → 150 sn, 120 → 40 üçlü kolaj). Kişilerin fotoları sunuma eşit yayılır, aynı kişi art arda gelmez. Yavaş yakınlaşma, 0,6 sn geçiş, dikey fotoda arkada bulanık kopya, köşede "📸 Ad". Fotolar Wrapped sırasında önden indirilir. Boşluk: sonraki kare · Escape: bitir · P: duraklat.
+- **Test paneli:** Shift + oyun düğmesi = o oyunu parti modunda (foto adımı ve sunumuyla) aç · "📸 deneme fotoları (24)" sahteler adına örnek foto üretir · "📸 sil" · "▶ 📸 sunum" lobide sunumu hemen oynatır.
 
 ## 4. Meme sistemi
 
@@ -251,7 +261,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `final-sonuncu` | Finalde sonuncu için |
 | `final-birinci` | Finalde şampiyon için, tek klip |
 
-Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Özeti (Wrapped) → "İşte sıralamalar" → final klipleri (sonuncu → sondan ikinci → en çok ikinci → şampiyon) → ilk 5 slaytı → jenerik klipleri (yapımcılar → oyuncular) → kesilen sahneler (uzun gecelerde) → `jenerik-kapanis` (mutlu son + kayan yazı) → kürsü. Kürsüde butonlar yan yana (üst üste biniyordu), beraberlikte aynı basamaktakiler eşit aralıkla yayılır ve isimleri farklı yükseklikte durur.
+Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Özeti (Wrapped) → "İşte sıralamalar" → final klipleri (sonuncu → sondan ikinci → en çok ikinci → şampiyon) → ilk 5 slaytı → 2026 foto sunumu (parti modlarında, foto varsa) → jenerik klipleri (yapımcılar → oyuncular) → kesilen sahneler (uzun gecelerde) → `jenerik-kapanis` (mutlu son + kayan yazı) → kürsü. Kürsüde butonlar yan yana (üst üste biniyordu), beraberlikte aynı basamaktakiler eşit aralıkla yayılır ve isimleri farklı yükseklikte durur.
 
 **Film jeneriği (Aralık 18, kullanıcı kararı):** `jenerik-kapanis` (mutlu son) klibi oynarken önünde ~34 sn'de aşağıdan yukarı kayan yazı: "Yılbaşı Partisi · bir Doruk Dülger oyunu"; Yapımcı, Yönetmen, Fikir, Oyun tasarımı, Program, Sanat ve grafik, Videoları bulan, Kurgu, Müzik seçimi, Test → **Doruk Dülger**; Hesap kitap → **Levent Alpöge**; Oynayanlar (o gecenin oyuncuları); Video kaynakları (memes.txt linklerindeki hesaplar, en çok kullanılandan aza, `/api/memes` `sources`); "🦁 Mutlu son". Klip yazıdan önce biterse yazı karanlık zeminde sürer; klip yoksa yalnız yazı. Boşluk: hepsini geç, P: duraklat. Sonra kürsü.
 

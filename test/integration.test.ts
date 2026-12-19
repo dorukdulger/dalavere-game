@@ -138,3 +138,78 @@ describe('sunucu', () => {
     expect(sanitizeInput(null)).toBeNull();
   });
 });
+
+describe('2026 foto sunumu: yükleme', () => {
+  it('kapalıyken reddeder; webp\'ye çevirir (≤1920); 11. foto ve başkasının silmesi reddedilir', async () => {
+    const { mkdtemp, rm } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const sharp = (await import('sharp')).default;
+    const root = await mkdtemp(join(tmpdir(), 'yp-photos-'));
+    const app2 = await createApp({ port: 0, host: '127.0.0.1', mode: 'api-only', root, log: () => undefined });
+    const prev = base;
+    base = `ws://127.0.0.1:${app2.port}`;
+    const http = `http://127.0.0.1:${app2.port}`;
+    try {
+      const host = socket(WS_HOST_PATH);
+      await host.ready;
+      host.send({ type: 'host_hello' });
+      await host.next<ServerToHost>((m) => m.type === 'host_welcome');
+      const a = await phone();
+      const aid = (await a.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome')).playerId;
+      const b = await phone();
+      const bid = (await b.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome')).playerId;
+      const st = await a.next<Extract<ServerToPhone, { type: 'photos' }>>((m) => m.type === 'photos');
+      expect(st.open).toBe(false);
+
+      // 4000×3000 JPEG (telefon kamerası gibi)
+      const big = await sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#3a7' } }).jpeg().toBuffer();
+      const up = (pid: string, body: Buffer) => fetch(`${http}/api/photos?pid=${pid}`, { method: 'POST', body: new Uint8Array(body), headers: { 'content-type': 'image/jpeg' } });
+
+      expect((await up(aid, big)).status).toBe(403); // kapalı
+      host.send({ type: 'photos_open', open: true, reset: true });
+      await a.next<Extract<ServerToPhone, { type: 'photos' }>>((m) => m.type === 'photos' && m.open);
+
+      const r = await up(aid, big);
+      expect(r.status).toBe(200);
+      const { photo } = (await r.json()) as { photo: { id: string; url: string; pid: string } };
+      expect(photo.pid).toBe(aid);
+      expect(photo.url).toMatch(/\.webp$/);
+      const count = await host.next<Extract<ServerToHost, { type: 'photo_count' }>>((m) => m.type === 'photo_count');
+      expect(count).toMatchObject({ playerId: aid, count: 1 });
+      const mine = await a.next<Extract<ServerToPhone, { type: 'photos' }>>((m) => m.type === 'photos' && m.mine.length === 1);
+      expect(mine.mine[0]!.id).toBe(photo.id);
+
+      const file = await fetch(http + photo.url);
+      expect(file.headers.get('content-type')).toBe('image/webp');
+      const meta = await sharp(Buffer.from(await file.arrayBuffer())).metadata();
+      expect(meta.format).toBe('webp');
+      expect(Math.max(meta.width!, meta.height!)).toBe(1920);
+
+      // Bozuk dosya
+      expect((await up(aid, Buffer.from('foto değil'))).status).toBe(415);
+      // Sınır: 10
+      const small = await sharp({ create: { width: 300, height: 200, channels: 3, background: '#a37' } }).jpeg().toBuffer();
+      const rest = await Promise.all(Array.from({ length: 10 }, () => up(aid, small)));
+      expect(rest.filter((x) => x.status === 200)).toHaveLength(9);
+      expect(rest.filter((x) => x.status === 409)).toHaveLength(1);
+
+      // Başkasının fotosu silinemez; sahibi silebilir
+      expect((await fetch(`${http}/api/photos/${photo.id}?pid=${bid}`, { method: 'DELETE' })).status).toBe(404);
+      expect((await fetch(`${http}/api/photos/${photo.id}?pid=${aid}`, { method: 'DELETE' })).status).toBe(200);
+      const all = (await (await fetch(`${http}/api/photos`)).json()) as { photos: unknown[] };
+      expect(all.photos).toHaveLength(9);
+      // Odada olmayan
+      expect((await up('yok', small)).status).toBe(403);
+
+      // Yeni gece: sıfırlanır
+      host.send({ type: 'photos_open', open: true, reset: true });
+      await a.next<Extract<ServerToPhone, { type: 'photos' }>>((m) => m.type === 'photos' && m.mine.length === 0);
+      expect(((await (await fetch(`${http}/api/photos`)).json()) as { photos: unknown[] }).photos).toHaveLength(0);
+    } finally {
+      base = prev;
+      await app2.close();
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+    }
+  });
+});
