@@ -12,8 +12,11 @@ export interface GameContext {
   /** Mini oyunun kendi DOM katmanı (HUD). dispose'da temizlenir. */
   hud: HTMLElement;
   isConnected(playerId: string): boolean;
-  /** Olay yayar. Mini oyun puan ve meme bilmez. Örn: emit("shortcut_found", id) */
-  emit(event: string, playerId?: string): void;
+  /**
+   * Olay yayar. Mini oyun puan ve meme bilmez. Örn: emit("shortcut_found", id)
+   * note: klip yazısı olarak olayın sebebi (verilmezse olaya göre hazır yazı)
+   */
+  emit(event: string, playerId?: string, note?: string): void;
   /** Telefondaki ipucu satırını günceller. */
   setHint(playerId: string, hint: string): void;
   /** Oyuncunun telefon kontrollerini değiştirir (ör. her soruda yeni şıklar). */

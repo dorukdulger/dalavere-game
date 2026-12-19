@@ -52,10 +52,10 @@ export abstract class PartyGame implements MiniGame {
   private memesUsed = new Set<string>();
 
   /** Anlık meme olayı (köşe klibi): oyun başına her olaydan en fazla 1 */
-  protected memeOnce(event: string, pid?: string) {
+  protected memeOnce(event: string, pid?: string, note?: string) {
     if (this.memesUsed.has(event)) return;
     this.memesUsed.add(event);
-    this.ctx.emit(event, pid);
+    this.ctx.emit(event, pid, note);
   }
 
   protected abstract buildSteps(): PartyStep[];

@@ -175,6 +175,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 
 - Tur başına **en fazla 1 sonuç klibi**.
 - Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 10 sn. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
+- Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "🤦 Ayşe kendi izine çarptı", "😈 Cem izine çarptırdı: Burak", "⚡ Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
 - Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Kartlar'da `kart-kazandi` 2 kez; Zoomies'te tur başına 1 kez).
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir; hepsi görüldüyse klibi olan ilk durum.

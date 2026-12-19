@@ -12,6 +12,7 @@ import {
 } from './scoring';
 import { freshMemory, markPlayed, pickSituations, type SituationPick } from './situations';
 import { nightSummary, playSlides, type RoundRecord } from './wrapped';
+import { instantCaption } from './captions';
 
 type Step = 'waiting' | 'announce' | 'clip' | 'intro' | 'play' | 'result' | 'scoreboard' | 'wrapped' | 'final';
 
@@ -79,7 +80,7 @@ export class Flow {
   private maxPossible = 0;
   private pendingPicks: SituationPick[] = [];
   /** Oyun sırasında olan ve görseli (foto) bulunan anlık olay: tur sonunda tam ekran gösterilir */
-  private eventImage: { situation: string; pid?: string } | null = null;
+  private eventImage: { situation: string; caption: string } | null = null;
   private history: RoundRecord[] = [];
   private slides: { skip(): void; stop(): void } | null = null;
   private everyone = new Map<string, PlayerInfo>();
@@ -346,7 +347,7 @@ export class Flow {
       sfx: this.app.sfx,
       hud: hudEl,
       isConnected: (pid) => this.everyone.get(pid)?.connected === true,
-      emit: (event, pid) => this.onGameEvent(event, pid),
+      emit: (event, pid, note) => this.onGameEvent(event, pid, note),
       media: {
         clips: () => this.app.memes.mediaClips(),
         play: (clip, opts) => this.app.memes.playClip(clip, opts),
@@ -422,16 +423,16 @@ export class Flow {
     else if (this.app.memes.instant(p.sit, p.caption)) this.pendingInstant = null;
   }
 
-  private onGameEvent(event: string, pid?: string) {
+  private onGameEvent(event: string, pid?: string, note?: string) {
     this.app.emit(event, pid);
     const sit = INSTANT_FOR_EVENT[event];
     if (!sit || this.step !== 'play') return;
-    const caption = pid ? this.name(pid) : undefined;
+    const caption = instantCaption(sit, pid ? this.name(pid) : undefined, note);
     if (!this.app.memes.instant(sit, caption) && this.app.memes.hasKind(sit, 'video')) {
       this.pendingInstant = { sit, caption, left: PENDING_INSTANT_SECONDS };
     }
     // Okunması gereken foto köşeye sığmaz: tur sonunda ortada, tam ekran
-    if (!this.eventImage && this.app.memes.hasKind(sit, 'image')) this.eventImage = { situation: sit, pid };
+    if (!this.eventImage && this.app.memes.hasKind(sit, 'image')) this.eventImage = { situation: sit, caption };
   }
 
   private controlsView(game: MiniGame, hint: string | undefined, practice: boolean, pid?: string): PhoneView {
@@ -523,7 +524,7 @@ export class Flow {
       this.step = 'clip';
       this.app.viewAll({ screen: 'watch' });
       const token = ++this.clipToken;
-      void this.app.memes.playFull(img.situation, { caption: img.pid ? `😈 ${this.name(img.pid)}` : undefined, kind: 'image' }).then(() => {
+      void this.app.memes.playFull(img.situation, { caption: img.caption || undefined, kind: 'image' }).then(() => {
         if (token === this.clipToken && !this.destroyed) this.showScoreboard();
       });
       return;

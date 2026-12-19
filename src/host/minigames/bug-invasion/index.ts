@@ -462,8 +462,8 @@ export class BugInvasion implements MiniGame {
     p.outTime = this.time;
     this.ctx.emit('bocek-isirdi', p.info.id);
     if (p.pushedBy && this.time - p.pushedBy.at <= T.pushBlame) {
-      this.ctx.emit('birini-dusurme', p.pushedBy.id);
       const by = this.players.get(p.pushedBy.id);
+      this.ctx.emit('birini-dusurme', p.pushedBy.id, `😈 ${by?.info.name ?? '?'} itti, ${p.info.name} böceklere yem oldu`);
       this.callout(`😈 ${by?.info.name ?? '?'} → ${p.info.name}`);
     } else this.callout(`🪲 ${p.info.name} yenildi!`);
     const place = [...this.players.values()].filter((o) => !o.out).length + 1;
@@ -586,7 +586,7 @@ export class BugInvasion implements MiniGame {
       this.bugs.push({ mesh, x, z, vx: dx * speed, vz: dz * speed, speed, homing: false });
     }
     this.callout('🕷️ SÜRÜ GELİYOR!');
-    this.ctx.emit('kacin');
+    this.ctx.emit('kacin', undefined, '🕷️ Böcek sürüsü geliyor, kaçın!');
     this.ctx.sfx.fanfare();
   }
 

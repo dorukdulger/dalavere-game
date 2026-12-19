@@ -321,14 +321,14 @@ export class Zoomies implements MiniGame {
     this.ctx.sfx.hit();
     const by = e.by && e.by !== e.id ? this.riders.get(e.by) : null;
     this.callout(by ? `💥 ${r.info.name} → ${by.info.name}'in izine çarptı` : e.by === e.id ? `💥 ${r.info.name} kendi izine çarptı` : `💥 ${r.info.name} duvara çarptı`);
-    if (by) this.meme('birini-dusurme', by.info.id);
+    if (by) this.meme('birini-dusurme', by.info.id, `😈 ${by.info.name} izine çarptırdı: ${r.info.name}`);
     else if (e.by === e.id) this.meme('kendi-izine', r.info.id);
   }
 
-  private meme(event: string, pid?: string) {
+  private meme(event: string, pid?: string, note?: string) {
     if (this.memeUsed.has(event)) return;
     this.memeUsed.add(event);
-    this.ctx.emit(event, pid);
+    this.ctx.emit(event, pid, note);
   }
 
   private statusHint(r: Rider) {
