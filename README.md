@@ -139,3 +139,7 @@ Yeni mini oyun: `src/host/minigames/<kimlik>/` altında `MiniGame` arayüzünü 
 - İnsanlığa Karşı Kartlar'daki siyah ve beyaz kartların bir kısmı [Cards Against Humanity](https://cardsagainsthumanity.com) kartlarından Türkçeye uyarlanmış, kalanı yerelleştirilerek yazılmıştır (CC BY-NC-SA 2.0; ticari olmayan kullanım).
 - Zoomies, [gamebuddies.io](https://gamebuddies.io/games/zoomies) oyunundan esinlenmiştir.
 - Renk Hafızası fikri [dialed.gg](https://dialed.gg) oyunlarından esinlenmiştir.
+
+Kod [MIT lisansı](LICENSE) ile açıktır. Bunun tek istisnası `content/cah.json`: Cards Against Humanity'den uyarlanan kartları içerdiği için CC BY-NC-SA 2.0 altında kalır.
+
+Katkı vermek için: [CONTRIBUTING.md](CONTRIBUTING.md) (fork → branch → pull request).
