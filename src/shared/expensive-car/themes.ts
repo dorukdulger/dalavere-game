@@ -6,6 +6,8 @@
  * Saf veri + sahne kurucu; dekor course.ts'te.
  */
 import * as THREE from 'three';
+import type { LoopOptions } from './track';
+import { CAR_TUNING as T } from './tuning';
 
 export const THEME_IDS = ['kar', 'bogaz', 'kapadokya', 'neon'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -164,6 +166,16 @@ export function themeScene(t: Theme): THREE.Scene {
 export function trackSeed(seed: number, id: ThemeId): number {
   const salt: Record<ThemeId, number> = { kar: 0, bogaz: 0x3b9ac9ff, kapadokya: 0x6d2b79f5, neon: 0x1b873593 };
   return (seed ^ salt[id]) >>> 0;
+}
+
+/** Temanın pist üreteci ayarları (TV, telefon ve testler aynısını kullanır) */
+export function loopOptions(id: ThemeId): LoopOptions {
+  const sh = THEMES[id].shape;
+  return {
+    minRadius: T.minCurveRadius, minGap: T.minTrackGap, wiggle: sh.wiggle, aspect: sh.aspect,
+    style: 'star', points: T.circuitPoints, depth: T.circuitDepth, deepChance: T.circuitDeepChance,
+    minBends: T.minBends, minTurning: T.minTurning,
+  };
 }
 
 /** Gece pisti mi (gök koyu): farlar yanar */

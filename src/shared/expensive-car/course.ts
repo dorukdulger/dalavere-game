@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { makeRng } from '../rng';
 import { ground } from '../world';
 import { buildDecor } from './decor';
-import { THEMES, trackSeed, type Theme, type ThemeId } from './themes';
+import { THEMES, loopOptions, trackSeed, type Theme, type ThemeId } from './themes';
 import { STEP, buildLoopTrack, ribbon, roadWidths, type Track } from './track';
 import type { Ramp } from './physics';
 import { CAR_TUNING as T } from './tuning';
@@ -40,6 +40,10 @@ export function makeZabitaMesh(): THREE.Group {
 export const makeBallMaterial = () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, emissive: '#3060ff', emissiveIntensity: 0.4 });
 export const makeIceMaterial = () => new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.75 });
 
+/** Yol tuzağı: yağ birikintisi (kar temasında buzlanma) kaydırır, çukur yavaşlatır. TV ile telefonda aynı yerde. */
+export type TrapKind = 'yag' | 'cukur';
+export interface Trap { kind: TrapKind; s: number; lat: number; r: number; x: number; z: number }
+
 export interface Course {
   track: Track;
   theme: Theme;
@@ -53,6 +57,8 @@ export interface Course {
   gate: { x: number; z: number; mesh: THREE.Mesh };
   /** Faz C rampaları (fizik bunlarla zıplatır; TV ile telefonda aynı) */
   ramps: Ramp[];
+  /** Yol tuzakları (TV yakalar; telefon yalnız gösterir) */
+  traps: Trap[];
   /** temanın hareketli dekoru (balonlar vb.) */
   animateDecor?: (dt: number, time: number) => void;
   dispose(): void;
@@ -60,7 +66,7 @@ export interface Course {
 
 export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
   const theme = THEMES[themeId];
-  const track = buildLoopTrack(makeRng(trackSeed(seed, theme.id)), T.lapLength, { minRadius: T.minCurveRadius, minGap: T.minTrackGap, wiggle: theme.shape.wiggle, aspect: theme.shape.aspect });
+  const track = buildLoopTrack(makeRng(trackSeed(seed, theme.id)), T.lapLength, loopOptions(theme.id));
   // Faz C: değişken yol genişliği (ayrı rastgele akış: pist şekli ve dekor eskisiyle aynı kalır)
   track.hw = roadWidths(track, makeRng((seed ^ 0x2c1b3c6d) >>> 0), {
     base: T.roadHalfWidth, min: T.roadMinHalfWidth, max: T.roadMaxHalfWidth, verge: T.snowWidth, startFlat: 40,
@@ -199,7 +205,8 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
     new THREE.MeshBasicMaterial({ color: '#ff5fd0', transparent: true, opacity: 0.55 }),
   );
   gateMesh.position.set(gx, 0, gz);
-  gateMesh.rotation.y = Math.atan2(t.tx[gi]!, t.tz[gi]!) + Math.PI / 2;
+  // kapı yola dik: araba içinden geçer
+  gateMesh.rotation.y = Math.atan2(t.tx[gi]!, t.tz[gi]!);
   group.add(gateMesh);
 
   // Rampalar (Faz C): düz yerlerde, kutu, hız şeridi, bozukluk ve kestirmeden uzak
@@ -222,6 +229,31 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
     group.add(m);
   }
 
+  // Yol tuzakları: her şeyden ve rampalardan uzak, yolun bir yanında (yanından geçilebilsin)
+  const traps = placeTraps(t, makeRng((seed ^ 0x3c6ef372) >>> 0), [
+    ...boxS.map((s) => ({ s, gap: 22 })),
+    ...padS.map((s) => ({ s, gap: 18 })),
+    ...coinS.map((s) => ({ s, gap: 16 })),
+    ...ramps.map((r) => ({ s: r.s, gap: 30 })),
+    { s: gi * STEP, gap: 30 },
+  ]);
+  const icy = theme.id === 'kar';
+  const slickTex = trapTexture(icy ? 'buz' : 'yag');
+  const holeTex = trapTexture('cukur');
+  const slickMat = new THREE.MeshBasicMaterial({ map: slickTex, transparent: true, depthWrite: false });
+  const holeMat = new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false });
+  const trapGeo = new THREE.PlaneGeometry(2, 2);
+  trapGeo.rotateX(-Math.PI / 2);
+  disposables.push(slickTex, holeTex, slickMat, holeMat, trapGeo);
+  for (const tr of traps) {
+    const m = new THREE.Mesh(trapGeo, tr.kind === 'yag' ? slickMat : holeMat);
+    m.position.set(tr.x, 0.06, tr.z);
+    // yağ biraz uzun ve yamuk, çukur yuvarlak
+    m.scale.set(tr.r * (tr.kind === 'yag' ? 1.25 : 1.15), 1, tr.r * (tr.kind === 'yag' ? 1.6 : 1.15));
+    m.rotation.y = Math.atan2(t.tx[t.index(tr.s)]!, t.tz[t.index(tr.s)]!) + (tr.kind === 'yag' ? 0.4 : 0);
+    group.add(m);
+  }
+
   return {
     track,
     theme,
@@ -232,6 +264,7 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
     coins,
     gate: { x: gx, z: gz, mesh: gateMesh },
     ramps,
+    traps,
     dispose: () => disposables.forEach((d) => d.dispose()),
   };
 }
@@ -249,7 +282,7 @@ export function animateCourse(c: Course, dt: number) {
 
 /**
  * Rampa yerleri: pistin %18–88'i arasında, ±24 m boyunca neredeyse düz yerler; engellerden (kutu vb.) uzak,
- * birbirinden en az çeyrek tur. Yarısı tüm yolu kaplar, yarısı yolun bir yanındadır.
+ * birbirinden en az tur / (rampa sayısı + 2). Yarısı tüm yolu kaplar, yarısı yolun bir yanındadır.
  */
 export function placeRamps(t: Track, rng: { next(): number }, avoid: { s: number; gap: number }[]): Ramp[] {
   const n = t.n;
@@ -274,12 +307,123 @@ export function placeRamps(t: Track, rng: { next(): number }, avoid: { s: number
 function pickRamps(t: Track, rng: { next(): number }, pool: number[], out: Ramp[]) {
   while (out.length < T.rampCount && pool.length) {
     const s = pool.splice(Math.floor(rng.next() * pool.length), 1)[0]!;
-    if (out.some((r) => Math.abs(r.s - s) < t.length / 4)) continue;
+    if (out.some((r) => Math.abs(r.s - s) < t.length / (T.rampCount + 2))) continue;
     const half = t.hw?.[t.index(s)] ?? T.roadHalfWidth;
     const full = rng.next() < 0.5;
     const side = rng.next() < 0.5 ? -1 : 1;
     out.push(full ? { s, lat: 0, half } : { s, lat: side * half * 0.5, half: half * 0.5 });
   }
+}
+
+/**
+ * Tuzak yerleri: turda her trapSpacing'de bir (±%25), başlangıçtan 140 m sonra; kutu, hız şeridi, bozukluk,
+ * rampa ve kestirmeden uzak. Yolun bir yanında durur: öbür yandan her zaman geçilir.
+ */
+export function placeTraps(t: Track, rng: { next(): number; range(a: number, b: number): number }, avoid: { s: number; gap: number }[]): Trap[] {
+  const out: Trap[] = [];
+  for (let s0 = 140; s0 < t.length - 60; s0 += T.trapSpacing) {
+    let s = -1;
+    for (let k = 0; k < 8 && s < 0; k++) {
+      const c = s0 + rng.range(-0.25, 0.25) * T.trapSpacing;
+      if (c < 120 || c > t.length - 50) continue;
+      if (!avoid.some((a) => Math.abs(a.s - c) < a.gap)) s = c;
+    }
+    if (s < 0) continue;
+    const kind: TrapKind = rng.next() < 0.55 ? 'yag' : 'cukur';
+    const r = kind === 'yag' ? T.slickRadius : T.potholeRadius;
+    const i = t.index(s);
+    const half = t.hw?.[i] ?? T.roadHalfWidth;
+    const side = rng.next() < 0.5 ? -1 : 1;
+    const lat = side * rng.range(0.15, 0.55) * Math.max(0, half - r - 1);
+    out.push({ kind, s: i * STEP, lat, r, x: t.px[i]! - t.tz[i]! * lat, z: t.pz[i]! + t.tx[i]! * lat });
+  }
+  return out;
+}
+
+/** Tuzak dokusu (yukarıdan bakılır, şeffaf kenar): yağ gökkuşağı parıltılı, buz mavi çatlaklı, çukur karanlık delik */
+function trapTexture(kind: 'yag' | 'buz' | 'cukur'): THREE.CanvasTexture {
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  const blob = (r: number, wob: number, seed: number) => {
+    g.beginPath();
+    for (let a = 0; a <= 64; a++) {
+      const th = (a / 64) * Math.PI * 2;
+      const rr = r * (1 + wob * Math.sin(th * 3 + seed) + wob * 0.6 * Math.sin(th * 5 + seed * 2));
+      const x = S / 2 + Math.cos(th) * rr;
+      const y = S / 2 + Math.sin(th) * rr;
+      if (a) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    }
+    g.closePath();
+  };
+  if (kind === 'cukur') {
+    // koyu yolda seçilsin: sarı uyarı halkası, açık renk kırık asfalt kenarı, içe doğru kararan delik
+    g.lineWidth = 5;
+    g.strokeStyle = '#ffd23aaa';
+    g.setLineDash([10, 8]);
+    g.beginPath();
+    g.arc(S / 2, S / 2, 61, 0, Math.PI * 2);
+    g.stroke();
+    g.setLineDash([]);
+    blob(56, 0.07, 1.3);
+    g.fillStyle = '#9a9288';
+    g.fill();
+    const grad = g.createRadialGradient(S / 2, S / 2, 6, S / 2, S / 2, 52);
+    grad.addColorStop(0, '#050403');
+    grad.addColorStop(0.7, '#1c1a17');
+    grad.addColorStop(1, '#3a3632');
+    blob(50, 0.08, 2.1);
+    g.fillStyle = grad;
+    g.fill();
+    g.strokeStyle = '#2a2724';
+    g.lineWidth = 3;
+    for (let k = 0; k < 6; k++) {
+      const th = k * 1.05 + 0.3;
+      g.beginPath();
+      g.moveTo(S / 2 + Math.cos(th) * 52, S / 2 + Math.sin(th) * 52);
+      g.lineTo(S / 2 + Math.cos(th + 0.15) * 63, S / 2 + Math.sin(th + 0.15) * 63);
+      g.stroke();
+    }
+  } else if (kind === 'yag') {
+    blob(54, 0.12, 0.7);
+    g.fillStyle = '#07070cee';
+    g.fill();
+    // gökkuşağı yağ parıltısı
+    const sheen = g.createLinearGradient(20, 20, 108, 108);
+    ['#ff3fa4', '#ffd84a', '#5dff8a', '#23d5ff', '#a05dff'].forEach((col, k) => sheen.addColorStop(k / 4, col));
+    g.globalAlpha = 0.35;
+    blob(34, 0.18, 2.4);
+    g.fillStyle = sheen;
+    g.fill();
+    g.globalAlpha = 0.5;
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.ellipse(48, 46, 12, 5, -0.6, 0, Math.PI * 2);
+    g.fill();
+    g.globalAlpha = 1;
+  } else {
+    blob(56, 0.1, 0.4);
+    const grad = g.createRadialGradient(S / 2 - 10, S / 2 - 10, 4, S / 2, S / 2, 60);
+    grad.addColorStop(0, '#ffffffee');
+    grad.addColorStop(1, '#8fdcffcc');
+    g.fillStyle = grad;
+    g.fill();
+    g.strokeStyle = '#ffffffaa';
+    g.lineWidth = 2;
+    for (let k = 0; k < 5; k++) {
+      const th = k * 1.3;
+      g.beginPath();
+      g.moveTo(S / 2, S / 2);
+      g.lineTo(S / 2 + Math.cos(th) * 30, S / 2 + Math.sin(th) * 30);
+      g.lineTo(S / 2 + Math.cos(th + 0.3) * 48, S / 2 + Math.sin(th + 0.3) * 48);
+      g.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 /** Kama: arkası yerde, kalkış kenarı (yerel z = 0) rampHeight yüksekliğinde; üstünde ok deseni */
