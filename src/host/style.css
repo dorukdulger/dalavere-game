@@ -390,6 +390,25 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .gossip-sentence b.fill { color: #2a1a00; background: #fff1b8; padding: 0 .35rem; border-radius: .4rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .gossip-sentence u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid #fff; margin: 0 .3rem; vertical-align: -.1rem; }
 .gossip-winner { font-size: 3.4rem; font-weight: 900; animation: pop .5s ease-out; }
+.gossip-res { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr); gap: 2rem; width: min(92rem, 94vw); min-height: 0; align-items: start; }
+.gr-list { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.gr-row { display: flex; align-items: center; gap: 1rem; padding: .55rem 1rem; border-radius: .9rem; background: #ffffff10; animation: wup .35s ease-out backwards; }
+.gr-row:nth-child(2) { animation-delay: .08s; } .gr-row:nth-child(3) { animation-delay: .16s; } .gr-row:nth-child(n+4) { animation-delay: .24s; }
+.gr-row.win { background: #ffd84a22; box-shadow: inset 0 0 0 2px var(--gold); }
+.gr-pts { flex: none; min-width: 3rem; font-size: 1.8rem; font-weight: 900; color: var(--gold); text-align: center; }
+.gr-body { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.gr-ans { font-size: 1.45rem; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+.gr-by { font-size: 1rem; font-weight: 700; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.gr-by span { font-weight: 900; }
+.gr-by i { font-style: normal; font-size: .85rem; font-weight: 800; color: #111; padding: .05rem .5rem; border-radius: 999px; }
+.gr-board { padding: 1rem 1.3rem; border-radius: 1.1rem; background: #ffffff0d; }
+.gr-board h3 { margin: 0 0 .6rem; font-size: 1.3rem; }
+.gr-board .pboard { font-size: 1.2rem; gap: .3rem; }
+.gr-board .pboard small { color: var(--ok); font-size: .8em; }
+/* 8+ cevapta satırlar sıkışır */
+.gr-list:has(.gr-row:nth-child(8)) .gr-row { padding: .3rem .8rem; }
+.gr-list:has(.gr-row:nth-child(8)) .gr-ans { font-size: 1.15rem; }
+.gr-list:has(.gr-row:nth-child(8)) .gr-pts { font-size: 1.4rem; }
 .mclist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem 2rem; width: min(60rem, 90vw); font-size: 1.2rem; font-weight: 800; }
 .mclist div { display: flex; align-items: center; gap: .6rem; }
 .mclist div > span:not(.sw) { white-space: nowrap; }

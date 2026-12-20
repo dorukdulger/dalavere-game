@@ -1,4 +1,4 @@
-import { castSize, renderPrompt, roundsFor } from '../src/host/minigames/gossip';
+import { castSize, renderPrompt, roundsFor, tallyVotes } from '../src/host/minigames/gossip';
 import { SUFFIXES } from '../src/shared/turkish';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -43,7 +43,7 @@ describe('meme listesi ve oyunlar', () => {
     expect(entries.filter((e) => e.situation === 'kart-kazandi')).toHaveLength(3);
   });
 
-  it('Dedikodu cümleleri: tek boşluk, en az bir oyuncu adı, yuvalar sıralı, ekler geçerli, herkes hakem olacak kadar tur', () => {
+  it('Dedikodu cümleleri: tek boşluk, en az bir oyuncu adı, yuvalar sıralı, ekler geçerli', () => {
     const d: { prompts: string[] } = JSON.parse(readFileSync('content/gossip.json', 'utf8'));
     expect(new Set(d.prompts).size).toBe(d.prompts.length);
     for (const p of d.prompts) {
@@ -62,11 +62,19 @@ describe('meme listesi ve oyunlar', () => {
     }
     // 3 kişilik gecede de iki oyunluk cümle olsun
     expect(d.prompts.filter((p) => castSize(p) <= 3).length).toBeGreaterThanOrEqual(2 * 12);
-    // 12 oyuncu: tur sayısı oyuncu sayısına eşit olmalı ki herkes bir kez hakem olsun
-    expect(roundsFor(12, d.prompts.length)).toBe(12);
-    expect(roundsFor(10, d.prompts.length)).toBe(10);
-    // Az oyuncuda en az 8 tur (hakem birden fazla kez döner, kimse dışarıda kalmaz)
-    expect(roundsFor(4, d.prompts.length)).toBe(8);
+    // Oyunda 5 cümle; cümle azsa kısılır
+    expect(roundsFor(d.prompts.length)).toBe(5);
+    expect(roundsFor(3)).toBe(3);
+  });
+
+  it('Dedikodu oyları: herkes başkasına oy verir, kendine verilen ve geçersiz oy sayılmaz', () => {
+    const authors = ['ali', 'ece', 'can'];
+    const votes = new Map([['ali', 1], ['ece', 0], ['can', 1], ['deniz', 1], ['mert', 2], ['zeynep', 9]]);
+    votes.set('can', 2); // can kendi cevabına oy vermeye çalıştı
+    const t = tallyVotes(authors, votes);
+    expect(t.get('ece')).toEqual(['ali', 'deniz']);
+    expect(t.get('ali')).toEqual(['ece']);
+    expect(t.get('can')).toEqual(['mert']);
   });
 
   it('Dedikodu cümlesi kurulur: adlar ekleriyle, boşluk cevapla; TV sürümünde HTML kaçışı', () => {

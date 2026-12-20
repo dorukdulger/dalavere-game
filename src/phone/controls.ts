@@ -66,8 +66,16 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     }
   }
 
-  const column = !layout.locked && (layout.grid || layout.sliders?.length || layout.text);
+  const column = !layout.locked && (layout.grid || layout.sliders?.length || layout.text || layout.note);
   pad.classList.toggle('col', !!column);
+
+  // ---------------------------------------------------------- düğmelerin üstünde mesaj
+  if (!layout.locked && layout.note) {
+    const note = document.createElement('div');
+    note.className = 'note';
+    note.textContent = layout.note;
+    pad.append(note);
+  }
 
   // ---------------------------------------------------------- önizleme (renk / boyut)
   let preview: HTMLElement | null = null;

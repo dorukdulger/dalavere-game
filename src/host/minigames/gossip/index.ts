@@ -7,7 +7,7 @@ import { capitalizeFirst, isSuffix, withSuffix } from '../../../shared/turkish';
 export const META = {
   id: 'gossip',
   title: 'Dedikodu',
-  rule: 'Aranızdan birileri hakkındaki cümlenin boşluğunu en komik şekilde doldur; hakem kazananı seçer.',
+  rule: 'Aranızdan birileri hakkındaki cümlenin boşluğunu doldur; sonra herkes en komik cevabı oylar (kendine oy yok).',
   icon: '🗣️',
   tags: ['Sosyal', 'Yazı'],
 };
@@ -59,14 +59,13 @@ export function renderPrompt(
 }
 
 /** Cevap yazma süresi (sn) */
-const PICK = 40;
-/** Okuma: kartlar TV'de tek tek açılır (sn / kart) */
+const WRITE = 45;
+/** Okuma: cevaplar TV'de tek tek açılır (sn / cevap) */
 const READ_EACH = 2.2;
-const JUDGE = 30;
-const REVEAL = 7;
-/** Herkes en az bir kez hakem olsun diye tur sayısı en az oyuncu sayısı kadar (ama 8-12 arası) */
-const MIN_ROUNDS = 8;
-const MAX_ROUNDS = 12;
+/** Oylama süresi (sn) */
+const VOTE = 30;
+/** Bir oyunda kaç cümle */
+const ROUNDS = 5;
 
 /** Otopilot: gerçek oyuncu değil, sadece geliştirme sahte telefonları için örnek cevaplar */
 const BOT_FILLERS = [
@@ -80,41 +79,56 @@ const BOT_FILLERS = [
  */
 const usedPrompts = new Set<string>();
 
-/**
- * Tur sayısı: herkes en az bir kez hakem olsun diye hedef oyuncu sayısı kadar,
- * ama en az 8 en fazla 12 (bu kadar cümle yoksa kısılır).
- */
-export function roundsFor(players: number, availablePrompts: number): number {
-  const n = Math.max(2, players);
-  const target = Math.min(MAX_ROUNDS, Math.max(MIN_ROUNDS, n));
-  return Math.max(0, Math.min(target, availablePrompts));
+/** Bir oyundaki cümle sayısı (bu kadar cümle yoksa kısılır) */
+export function roundsFor(availablePrompts: number): number {
+  return Math.max(0, Math.min(ROUNDS, availablePrompts));
 }
+
+/**
+ * Oyları say: her cevabın yazarına kim oy verdi. Kendi cevabına verilen ve geçersiz oylar sayılmaz.
+ * authors[k]: k. cevabın yazarı · votes: oy veren → cevap sırası
+ */
+export function tallyVotes(authors: string[], votes: ReadonlyMap<string, number>): Map<string, string[]> {
+  const by = new Map<string, string[]>(authors.map((a) => [a, []]));
+  for (const [voter, k] of votes) {
+    const author = authors[k];
+    if (author === undefined || author === voter) continue;
+    by.get(author)!.push(voter);
+  }
+  return by;
+}
+
+type Phase = 'idle' | 'write' | 'vote' | 'results';
 
 export class Gossip extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['✍️ Aranızdan birileri hakkındaki cümlenin boşluğunu sen doldur', '🏆 En komik cevap kazanır', '👨‍⚖️ Hakem her turda değişir, kazananı seçer'];
+  controlsLegend = ['✍️ Cümlenin boşluğunu en komik şekilde doldur', '🗳️ Herkes oy verir, kendi cevabına oy veremezsin', '⭐ Cevabına gelen her oy 1 puan'];
   layout: ControlLayout = {
     key: 'gossip-practice',
     text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
     buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
   };
   private deck!: Deck;
-  private rounds = MIN_ROUNDS;
+  private rounds = ROUNDS;
   private prompts: string[] = [];
   private round = -1;
   /** Bu turun cümlesindeki {1}, {2}, ... oyuncuları */
   private cast: string[] = [];
   /** Oyun boyunca kim kaç cümlede geçti: adı az geçen önce seçilir */
   private mentions = new Map<string, number>();
-  private judge = '';
-  private judgeOffset = 0;
+  private phase: Phase = 'idle';
   private answers = new Map<string, string>();
+  /** Cevaplar TV'deki sırayla (numaralar bu sıradan) */
   private order: { pid: string; answer: string }[] = [];
-  private picking = false;
-  private judging = false;
-  private winner: string | null = null;
+  /** oy veren → cevap sırası */
+  private votes = new Map<string, number>();
+  /** Bu turun puanları ve kime kim oy verdi (sonuç adımında dolar) */
+  private gained = new Map<string, number>();
+  private voters = new Map<string, string[]>();
+  /** Sonuçtan sonra TAMAM diyenler */
+  private oks = new Set<string>();
   private cardMemes = 0;
   private bots = new Map<string, number>();
   private stepStart = 0;
@@ -128,7 +142,7 @@ export class Gossip extends PartyGame {
     const n = ctx.players.length;
     // Oyuncu sayısından fazla ad isteyen cümleler bu oyunda çıkmaz
     const fits = this.deck.prompts.filter((p) => castSize(p) <= n);
-    this.rounds = roundsFor(n, fits.length);
+    this.rounds = roundsFor(fits.length);
     if (this.rounds < 1) throw new Error('Dedikodu: yeterli cümle yok (content/gossip.json)');
     let fresh = fits.filter((p) => !usedPrompts.has(p));
     if (fresh.length < this.rounds) {
@@ -138,29 +152,30 @@ export class Gossip extends PartyGame {
     await super.init(ctx);
     this.prompts = this.rng.shuffle(fresh).slice(0, this.rounds);
     this.mentions.clear();
-    this.judgeOffset = this.rng.int(0, this.players.length - 1);
   }
 
   protected maxScore() {
-    // Ortalama oyuncu ~tur/(n−1) kart kazanır; bunun iki katı = tam performans
-    return Math.max(1, Math.ceil((2 * this.rounds) / Math.max(1, this.players.length - 1)));
+    // Herkes turda bir oy verir: ortalama oyuncu turda ~1 oy alır; bunun iki katı = tam performans
+    return Math.max(1, 2 * this.rounds);
   }
 
   protected buildSteps(): PartyStep[] {
     const steps: PartyStep[] = [];
     for (let i = 0; i < this.rounds; i++) {
-      steps.push({ duration: PICK, timer: true, enter: () => this.startPick(i), done: () => this.submitters().every((pid) => this.answers.has(pid)) });
+      steps.push({ duration: WRITE, timer: true, enter: () => this.startWrite(i), done: () => this.everyone((pid) => this.answers.has(pid)) });
       // Okuma süresi cevap sayısına göre: enter'da ayarlanır
       const read: PartyStep = { duration: 2, enter: () => (read.duration = this.startRead()), tick: (_dt, t) => this.readTick(t) };
       steps.push(read);
-      steps.push({ duration: JUDGE, timer: true, enter: () => this.startJudge(), done: () => this.winner !== null || !this.order.length });
-      steps.push({ duration: REVEAL, enter: () => this.reveal() });
+      steps.push({ duration: VOTE, timer: true, enter: () => this.startVote(), done: () => this.everyone((pid) => this.votes.has(pid) || !this.canVote(pid)) });
+      // Süre yok: herkes TAMAM deyince (bağlantısı kopan beklenmez) sonraki cümle
+      steps.push({ duration: Infinity, enter: () => this.showResults(), done: () => this.everyone((pid) => this.oks.has(pid)) });
     }
     return steps;
   }
 
-  private submitters() {
-    return this.players.map((p) => p.id).filter((id) => id !== this.judge);
+  /** Bağlı herkes için doğru mu (kopan oyuncu beklenmez) */
+  private everyone(ok: (pid: string) => boolean) {
+    return this.players.every((p) => ok(p.id) || !this.ctx.isConnected(p.id));
   }
 
   private get prompt() {
@@ -185,34 +200,30 @@ export class Gossip extends PartyGame {
     for (const pid of this.cast) this.mentions.set(pid, (this.mentions.get(pid) ?? 0) + 1);
   }
 
-  private chipsPick() {
-    this.renderChips((pid) => (pid === this.judge ? '👨‍⚖️' : this.answers.has(pid) ? '✓' : undefined));
+  private newStep(phase: Phase) {
+    this.phase = phase;
+    this.bots.clear();
+    this.stepStart = performance.now();
   }
 
-  // ------------------------------------------------------------ 1) cevap yaz
-  private startPick(i: number) {
+  // ------------------------------------------------------------ 1) herkes cevap yazar
+  private startWrite(i: number) {
     this.round = i;
     this.answers.clear();
     this.order = [];
-    this.winner = null;
-    this.bots.clear();
-    this.picking = true;
-    this.judging = false;
-    this.stepStart = performance.now();
-    this.judge = this.players[(this.judgeOffset + i) % this.players.length]!.id;
+    this.votes.clear();
+    this.oks.clear();
+    this.newStep('write');
     usedPrompts.add(this.prompt);
     this.pickCast();
-    this.setLabel(`Cümle ${i + 1} / ${this.rounds} · 👨‍⚖️ Hakem: ${this.name(this.judge)}`);
+    this.setLabel(`Cümle ${i + 1} / ${this.rounds}`);
     this.setMain(`${this.promptCard()}<div class="psub">Boşluğa en komik cevabı yaz!</div>`);
-    this.chipsPick();
-    const text = this.sentence(false);
-    const layout: ControlLayout = {
+    this.renderChips((pid) => (this.answers.has(pid) ? '✓' : undefined));
+    this.controlsAll({
       key: `gossip-${i}`,
       text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
       buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
-    };
-    for (const pid of this.submitters()) this.ctx.setControls(pid, layout, `🗣️ ${text}`);
-    this.lock(this.judge, `👨‍⚖️ Bu turda hakem sensin!\n\n${text}\n\nCevaplar gelince en komiğini seçeceksin.`);
+    }, `🗣️ ${this.sentence(false)}`);
     this.ctx.sfx.beep();
   }
 
@@ -221,7 +232,7 @@ export class Gossip extends PartyGame {
 
   /** Okuma adımının süresini döndürür */
   private startRead(): number {
-    this.picking = false;
+    this.newStep('idle');
     this.order = this.rng.shuffle([...this.answers.entries()].map(([pid, answer]) => ({ pid, answer })));
     this.shown = 0;
     this.lockAll('📺 Ekrana bak!\nCevaplar açılıyor…');
@@ -247,64 +258,153 @@ export class Gossip extends PartyGame {
     this.setMain(`<div class="gossip-sentence">${this.sentence(true, last?.answer)}</div><div class="gossip-answers n${Math.min(this.order.length, 12)}">${cards}</div>`);
   }
 
-  // ------------------------------------------------------------ 3) hakem seçer
-  private startJudge() {
-    this.judging = true;
-    this.stepStart = performance.now();
-    this.setLabel(`👨‍⚖️ ${this.name(this.judge)} seçiyor…`);
-    this.setMain(`${this.promptCard(true)}<div class="gossip-answers n${Math.min(this.order.length, 12)}">${this.order
-      .map((o, k) => `<div class="gossip-answer"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
-      .join('')}</div>`);
-    for (const pid of this.submitters()) this.lock(pid, '🤔 Hakem seçiyor…');
-    this.ctx.setControls(this.judge, {
-      key: `gossip-judge-${this.round}`,
-      grid: true,
-      buttons: this.order.map((o, k) => ({ id: `w${k}`, label: `${k + 1}. ${o.answer}`, side: 'left' as const, variant: 'card' as const })),
-    }, `👨‍⚖️ ${this.sentence(false)}`);
+  // ------------------------------------------------------------ 3) herkes oy verir (kendi cevabına değil)
+  /** Oyuncunun oy verebileceği cevaplar (kendi cevabı hariç) */
+  private options(pid: string) {
+    return this.order.map((o, k) => ({ ...o, k })).filter((o) => o.pid !== pid);
   }
 
-  // ------------------------------------------------------------ 4) kazanan
-  private reveal() {
-    this.judging = false;
-    const win = this.order.find((o) => o.pid === this.winner);
-    if (win) this.addScore(win.pid, 1);
+  private canVote(pid: string) {
+    return this.options(pid).length > 0;
+  }
+
+  private startVote() {
+    this.newStep('vote');
+    this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · 🗳️ herkes oyluyor`);
+    this.setMain(`${this.promptCard(true)}<div class="gossip-answers n${Math.min(this.order.length, 12)}">${this.order
+      .map((o, k) => `<div class="gossip-answer"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
+      .join('')}</div><div class="psub">En komik cevaba oy ver! Kendi cevabına oy veremezsin.</div>`);
+    this.renderChips((pid) => (this.votes.has(pid) ? '🗳️' : undefined));
+    const text = this.sentence(false);
+    for (const p of this.players) {
+      const opts = this.options(p.id);
+      if (!opts.length) {
+        this.lock(p.id, '🗳️ Oylanacak başka cevap yok\n\nDiğerleri oyluyor…');
+        continue;
+      }
+      this.ctx.setControls(p.id, {
+        key: `gossip-vote-${this.round}`,
+        grid: true,
+        buttons: opts.map((o) => ({ id: `v${o.k}`, label: `${o.k + 1}. ${o.answer}`, side: 'left' as const, variant: 'card' as const })),
+      }, `🗳️ En komiği hangisi? · ${text}`);
+    }
+    this.ctx.sfx.beep();
+  }
+
+  // ------------------------------------------------------------ 4) sonuç: kim neyi yazdı, kime kim oy verdi
+  private showResults() {
+    this.newStep('results');
+    this.voters = tallyVotes(this.order.map((o) => o.pid), this.votes);
+    this.gained.clear();
+    for (const p of this.players) {
+      const n = this.voters.get(p.id)?.length ?? 0;
+      this.gained.set(p.id, n);
+      if (n) this.addScore(p.id, n);
+    }
+    // En çok oy alan cevap (tek başına önde ise klip ve fanfar)
+    const ranked = [...this.order].sort((a, b) => this.votesOf(b.pid) - this.votesOf(a.pid));
+    const top = ranked[0];
+    const topVotes = top ? this.votesOf(top.pid) : 0;
+    const soloTop = top && topVotes > 0 && (ranked[1] ? this.votesOf(ranked[1].pid) < topVotes : true) ? top : null;
+
     this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · sonuç`);
-    const list = this.order
-      .map((o) => `<div class="${o.pid === this.winner ? 'win' : ''}"><span class="sw" style="background:${this.color(o.pid)}"></span><span>${esc(this.name(o.pid))}</span><em>${esc(o.answer)}</em></div>`)
+    const rows = ranked
+      .map((o) => {
+        const vs = this.voters.get(o.pid) ?? [];
+        const chips = vs.map((v) => `<i style="background:${this.color(v)}">${esc(this.name(v))}</i>`).join('');
+        return `<div class="gr-row${o === soloTop ? ' win' : ''}"><b class="gr-pts">${vs.length ? `+${vs.length}` : '0'}</b>`
+          + `<div class="gr-body"><span class="gr-ans">${esc(o.answer)}</span>`
+          + `<span class="gr-by"><span style="color:${this.color(o.pid)}">${esc(this.name(o.pid))}</span>${chips ? ` · oy verenler: ${chips}` : ' · oy yok'}</span></div></div>`;
+      })
       .join('');
-    this.setMain(win
-      ? `<div class="gossip-sentence big">${this.sentence(true, win.answer)}</div><div class="gossip-winner">🏆 <span style="color:${this.color(win.pid)}">${esc(this.name(win.pid))}</span></div><div class="mclist">${list}</div>`
-      : `${this.promptCard(true)}<div class="psub">Hakem seçmedi 🤷</div><div class="mclist">${list}</div>`);
-    this.renderChips((pid) => (pid === this.winner ? '+1 🏆' : pid === this.judge ? '👨‍⚖️' : undefined));
-    for (const pl of this.players) {
-      if (pl.id === this.winner) this.lock(pl.id, `🏆 Cevabın kazandı! +1\n\n${win!.answer}`);
-      else if (win) this.lock(pl.id, `Kazanan: ${this.name(win.pid)}\n\n${win.answer}`);
-      else this.lock(pl.id, 'Bu turda kazanan yok');
-    }
-    if (win) this.ctx.sfx.fanfare();
-    // Köşe klibi: oyunun ilk üç kazanan cevabında (üç klip var; sonrası tekrar olur)
-    if (win && this.cardMemes < 3) {
+    const board = [...this.scores.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, sc]) => {
+        const g = this.gained.get(id) ?? 0;
+        return `<div><span class="sw" style="background:${this.color(id)}"></span><span>${esc(this.name(id))}</span><b>${sc}${g ? ` <small>+${g}</small>` : ''}</b></div>`;
+      })
+      .join('');
+    const head = soloTop
+      ? `<div class="gossip-sentence">${this.sentence(true, soloTop.answer)}</div>`
+      : this.promptCard(true);
+    this.setMain(`${head}<div class="gossip-res"><div class="gr-list">${rows || '<div class="psub">Kimse cevap yazmadı 🤷</div>'}</div>`
+      + `<div class="gr-board"><h3>🏆 Puan durumu</h3><div class="pboard">${board}</div></div></div>`
+      + `<div class="psub gr-wait"></div>`);
+    this.renderOks();
+    for (const p of this.players) this.sendResult(p.id);
+    if (soloTop) this.ctx.sfx.fanfare();
+    // Köşe klibi: oyunun ilk üç tek başına önde biten cevabında (üç klip var; sonrası tekrar olur)
+    if (soloTop && this.cardMemes < 3) {
       this.cardMemes++;
-      this.ctx.emit('kart-kazandi', win.pid);
+      this.ctx.emit('kart-kazandi', soloTop.pid);
     }
+  }
+
+  private votesOf(pid: string) {
+    return this.voters.get(pid)?.length ?? 0;
+  }
+
+  /** TV'de kimler TAMAM dedi */
+  private renderOks() {
+    this.renderChips((pid) => (this.oks.has(pid) ? '✅' : !this.ctx.isConnected(pid) ? '📴' : '⏳'));
+    const wait = this.main.querySelector('.gr-wait');
+    const n = this.players.filter((p) => this.oks.has(p.id)).length;
+    if (wait) wait.textContent = `Telefondan ✅ TAMAM deyince sonraki cümleye geçiyoruz (${n}/${this.players.length})`;
+  }
+
+  /** Telefonda bu turun sonucu: kazanılan puan, sana kim oy verdi, kime oy verdin */
+  private sendResult(pid: string) {
+    const g = this.gained.get(pid) ?? 0;
+    const mine = this.answers.get(pid);
+    const vs = this.voters.get(pid) ?? [];
+    const myVote = this.votes.get(pid);
+    const votedFor = myVote !== undefined ? this.order[myVote] : undefined;
+    const lines = [
+      g ? `⭐ +${g} puan!` : 'Bu tur puan yok',
+      mine ? `Cevabın: "${mine}"` : 'Cevap yazmadın',
+      mine ? (vs.length ? `Sana oy verenler: ${vs.map((v) => this.name(v)).join(', ')}` : 'Kimse oy vermedi 😅') : '',
+      votedFor ? `Senin oyun: ${this.name(votedFor.pid)} ("${votedFor.answer}")` : '',
+      `Toplam: ${this.scores.get(pid) ?? 0} puan`,
+    ].filter(Boolean);
+    if (this.oks.has(pid)) {
+      const n = this.players.filter((p) => this.oks.has(p.id)).length;
+      this.lock(pid, `${lines.join('\n')}\n\n✅ Hazırsın · ${n}/${this.players.length}\nDiğerleri bekleniyor…`);
+      return;
+    }
+    this.ctx.setControls(pid, {
+      key: `gossip-res-${this.round}`,
+      note: lines.join('\n'),
+      buttons: [{ id: 'ok', label: '✅ TAMAM', side: 'right', color: '#5dff8a' }],
+    }, 'Sonuç');
   }
 
   // ------------------------------------------------------------ girdi
   protected onPress(pid: string, button: string, input: PlayerInput) {
-    if (this.picking && pid !== this.judge && !this.answers.has(pid) && button === 'submit') {
+    if (this.phase === 'write' && !this.answers.has(pid) && button === 'submit') {
       const text = (input.text ?? '').trim();
       if (!text) return;
       this.answers.set(pid, text);
       this.lock(pid, `Gönderildi ✅\n\n${text}`);
-      this.chipsPick();
+      this.renderChips((id) => (this.answers.has(id) ? '✓' : undefined));
       this.ctx.sfx.tick();
       return;
     }
-    if (this.judging && pid === this.judge && this.winner === null && /^w\d+$/.test(button)) {
-      const o = this.order[Number(button.slice(1))];
-      if (!o) return;
-      this.winner = o.pid;
-      this.lock(pid, `Seçtin ✅\n\n${o.answer}`);
+    if (this.phase === 'vote' && !this.votes.has(pid) && /^v\d+$/.test(button)) {
+      const k = Number(button.slice(1));
+      const o = this.order[k];
+      if (!o || o.pid === pid) return;
+      this.votes.set(pid, k);
+      this.lock(pid, `Oyun alındı 🗳️\n\n${o.answer}`);
+      this.renderChips((id) => (this.votes.has(id) ? '🗳️' : undefined));
+      this.ctx.sfx.tick();
+      return;
+    }
+    if (this.phase === 'results' && button === 'ok' && !this.oks.has(pid)) {
+      this.oks.add(pid);
+      // Bekleyenlerin sayacı da güncellensin
+      for (const id of this.oks) this.sendResult(id);
+      this.renderOks();
+      this.ctx.sfx.tick();
     }
   }
 
@@ -312,16 +412,18 @@ export class Gossip extends PartyGame {
     const elapsed = (performance.now() - this.stepStart) / 1000;
     let at = this.bots.get(pid);
     if (at === undefined) {
-      at = this.rng.range(2, 8);
+      at = this.rng.range(1.5, 6);
       this.bots.set(pid, at);
     }
     if (elapsed < at) return null;
-    if (this.picking && pid !== this.judge && !this.answers.has(pid)) {
+    if (this.phase === 'write' && !this.answers.has(pid)) {
       return this.botPress(pid, 'submit', { text: BOT_FILLERS[this.rng.int(0, BOT_FILLERS.length - 1)] });
     }
-    if (this.judging && pid === this.judge && this.winner === null && this.order.length) {
-      return this.botPress(pid, `w${this.rng.int(0, this.order.length - 1)}`);
+    if (this.phase === 'vote' && !this.votes.has(pid)) {
+      const opts = this.options(pid);
+      if (opts.length) return this.botPress(pid, `v${opts[this.rng.int(0, opts.length - 1)]!.k}`);
     }
+    if (this.phase === 'results' && !this.oks.has(pid)) return this.botPress(pid, 'ok');
     return null;
   }
 }

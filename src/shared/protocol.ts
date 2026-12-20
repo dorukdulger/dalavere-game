@@ -33,7 +33,7 @@ export interface ButtonSpec {
   /** center: iki yanın arasında ayrı sütun (ör. SOL · ZIPLA · SAĞ) */
   side: 'left' | 'right' | 'center';
   color?: string;
-  /** card: beyaz cevap kartı görünümü (İnsanlığa Karşı Kartlar) */
+  /** card: cevap kartı görünümü (Dedikodu oylaması) */
   variant?: 'card';
 }
 
@@ -71,6 +71,8 @@ export interface ControlLayout {
   swatches?: { label: string; color: string }[];
   /** Kontroller yerine mesaj (ör. "Cevabın alındı ✅") */
   locked?: string;
+  /** Düğmelerin üstünde çok satırlı mesaj (ör. tur sonucu ve altında TAMAM düğmesi) */
+  note?: string;
   /** Düğmelerin üstünde canlı arena (TV'den 'stream' ile gelen anlık görüntülerle çizilir) */
   arena?: 'zoomies' | 'expensive-car';
 }
