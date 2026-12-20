@@ -1,6 +1,6 @@
 import { INPUT_HZ } from '../shared/constants';
 import { hslToCss } from '../shared/color';
-import { SIZE_MIN, SIZE_SPAN, type ControlLayout, type PlayerInput } from '../shared/protocol';
+import { SIZE_MIN, SIZE_SPAN, type ControlLayout, type PlayerInput, type Summary } from '../shared/protocol';
 import { suggest } from '../shared/text';
 import { mountArena, type Arena } from './arena';
 
@@ -66,16 +66,11 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     }
   }
 
-  const column = !layout.locked && (layout.grid || layout.sliders?.length || layout.text || layout.note);
+  const column = !layout.locked && (layout.grid || layout.sliders?.length || layout.text || layout.summary);
   pad.classList.toggle('col', !!column);
 
-  // ---------------------------------------------------------- düğmelerin üstünde mesaj
-  if (!layout.locked && layout.note) {
-    const note = document.createElement('div');
-    note.className = 'note';
-    note.textContent = layout.note;
-    pad.append(note);
-  }
+  // ---------------------------------------------------------- düğmelerin üstünde özet kartı
+  if (!layout.locked && layout.summary) pad.append(renderSummary(layout.summary));
 
   // ---------------------------------------------------------- önizleme (renk / boyut)
   let preview: HTMLElement | null = null;
@@ -426,3 +421,41 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
 }
 
 const round = (v: number) => Math.round(v * 100) / 100;
+
+/** Açık renk üstünde koyu, koyu renk üstünde beyaz yazı */
+function textOn(hex: string): string {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return '#fff';
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h!, 16) / 255) as [number, number, number];
+  return 0.299 * r + 0.587 * g + 0.114 * b > 0.6 ? '#111' : '#fff';
+}
+
+/** Biçimli özet kartı (ör. Dedikodu tur sonucu) */
+function renderSummary(s: Summary): HTMLElement {
+  const div = (cls: string, text?: string) => {
+    const d = document.createElement('div');
+    d.className = cls;
+    if (text !== undefined) d.textContent = text;
+    return d;
+  };
+  const box = div('summary');
+  if (s.big) box.append(div(`sum-big${s.dim ? ' dim' : ''}`, s.big));
+  for (const r of s.rows ?? []) {
+    const row = div(`sum-row${r.small ? ' small' : ''}`);
+    row.append(div('sum-label', r.label));
+    if (r.chips?.length) {
+      const chips = div('sum-chips');
+      for (const c of r.chips) {
+        const chip = div('sum-chip', c.label);
+        chip.style.background = c.color;
+        chip.style.color = textOn(c.color);
+        chips.append(chip);
+      }
+      row.append(chips);
+    }
+    if (r.text) row.append(div(r.quote ? 'sum-quote' : 'sum-text', r.text));
+    box.append(row);
+  }
+  if (s.foot) box.append(div('sum-foot', s.foot));
+  return box;
+}

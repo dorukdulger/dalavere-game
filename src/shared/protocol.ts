@@ -71,10 +71,30 @@ export interface ControlLayout {
   swatches?: { label: string; color: string }[];
   /** Kontroller yerine mesaj (ör. "Cevabın alındı ✅") */
   locked?: string;
-  /** Düğmelerin üstünde çok satırlı mesaj (ör. tur sonucu ve altında TAMAM düğmesi) */
-  note?: string;
+  /** Düğmelerin üstünde biçimli özet (ör. Dedikodu tur sonucu, altında TAMAM düğmesi) */
+  summary?: Summary;
   /** Düğmelerin üstünde canlı arena (TV'den 'stream' ile gelen anlık görüntülerle çizilir) */
   arena?: 'zoomies' | 'expensive-car';
+}
+
+/** Telefonda biçimli özet kartı: büyük başlık, etiketli satırlar (renkli isim etiketleri ya da not kâğıdı), alt satır */
+export interface Summary {
+  /** Büyük başlık (ör. "+2 puan") */
+  big?: string;
+  /** Başlık sönük mü (ör. "Bu tur puan yok") */
+  dim?: boolean;
+  rows?: {
+    label: string;
+    text?: string;
+    /** text sarı not kâğıdı gibi (cevap) */
+    quote?: boolean;
+    /** Oyuncu renginde isim etiketleri */
+    chips?: { label: string; color: string }[];
+    /** İkincil satır: küçük ve sönük */
+    small?: boolean;
+  }[];
+  /** En altta küçük satır (ör. toplam puan, bekleme durumu) */
+  foot?: string;
 }
 
 export type PhoneView =

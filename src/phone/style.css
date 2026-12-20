@@ -120,9 +120,26 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .choices .btn { font-size: 22px; padding: 10px; line-height: 1.15; white-space: pre-line; }
 .choices .btn.long { font-size: 17px; }
 .btnrow { display: flex; gap: 10px; min-height: 64px; flex: none; }
-/* Düğmelerin üstündeki mesaj (Dedikodu tur sonucu) */
-.pad .note { flex: 1; display: flex; flex-direction: column; justify-content: center; white-space: pre-line; text-align: center; font-size: 21px; font-weight: 800; line-height: 1.4; padding: 8px 4px; overflow-y: auto; }
-.pad .note + .btnrow { min-height: 76px; }
+/* Özet kartı (Dedikodu tur sonucu): büyük puan, renkli isim etiketleri, not kâğıdı cevap */
+.summary { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; text-align: center; overflow-y: auto; padding: 4px 2px; }
+.sum-big { font-size: 54px; font-weight: 900; line-height: 1; color: #ffd84a; text-shadow: 0 4px 0 #0007, 0 0 30px #ffd84a66; animation: sumpop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.sum-big.dim { font-size: 30px; color: var(--muted); text-shadow: none; }
+@keyframes sumpop { from { transform: scale(.4); opacity: 0; } }
+.sum-row { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; }
+.sum-label { font-size: 13px; font-weight: 900; letter-spacing: .1em; color: var(--muted); }
+.sum-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sum-chip { padding: 8px 18px; border-radius: 999px; font-size: 24px; font-weight: 900; box-shadow: 0 4px 0 #0006; animation: sumpop .4s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.sum-chip:nth-child(2) { animation-delay: .08s; } .sum-chip:nth-child(3) { animation-delay: .16s; } .sum-chip:nth-child(n+4) { animation-delay: .24s; }
+.sum-text { font-size: 20px; font-weight: 800; }
+.sum-quote { max-width: 100%; padding: 10px 16px; border-radius: 6px; background: #fff1b8; color: #2a1a00; font-size: 21px; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; transform: rotate(-1.5deg); box-shadow: 0 6px 16px #0008; }
+.sum-row.small { gap: 5px; opacity: .8; }
+.sum-row.small .sum-chip { padding: 4px 12px; font-size: 16px; box-shadow: 0 2px 0 #0006; }
+.sum-row.small .sum-text { font-size: 16px; }
+.sum-foot { font-size: 18px; font-weight: 800; padding: 6px 14px; border-radius: 999px; background: #ffffff14; }
+.summary + .btnrow { min-height: 76px; }
+/* TAMAM'dan sonra: düğme yok, sayaç güncellenince animasyonlar baştan oynamasın */
+.summary + .btnrow:empty { display: none; }
+.summary:has(+ .btnrow:empty) * { animation: none; }
 .btnrow .btn { font-size: 22px; padding: 14px; }
 .locked { white-space: pre-line; margin: auto; text-align: center; font-size: 26px; font-weight: 800; line-height: 1.4; padding: 20px; color: #fff; }
 .slider { display: flex; flex-direction: column; gap: 6px; flex: none; }
@@ -141,7 +158,7 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
   .pad.col .slider { flex: 1 1 40%; }
   .pad.col .color-preview { flex: 0 0 30%; min-height: 60px; }
   .pad.col .choices { flex: 1 1 100%; }
-  .pad.col .note, .pad.col .btnrow { flex: 1 1 100%; }
+  .pad.col .summary, .pad.col .btnrow { flex: 1 1 100%; }
   .strack { height: 44px; }
 }
 
