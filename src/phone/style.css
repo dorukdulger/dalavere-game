@@ -120,6 +120,9 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .choices .btn { font-size: 22px; padding: 10px; line-height: 1.15; white-space: pre-line; }
 .choices .btn.long { font-size: 17px; }
 .btnrow { display: flex; gap: 10px; min-height: 64px; flex: none; }
+/* Düğmelerin üstündeki mesaj (Dedikodu tur sonucu) */
+.pad .note { flex: 1; display: flex; flex-direction: column; justify-content: center; white-space: pre-line; text-align: center; font-size: 21px; font-weight: 800; line-height: 1.4; padding: 8px 4px; overflow-y: auto; }
+.pad .note + .btnrow { min-height: 76px; }
 .btnrow .btn { font-size: 22px; padding: 14px; }
 .locked { white-space: pre-line; margin: auto; text-align: center; font-size: 26px; font-weight: 800; line-height: 1.4; padding: 20px; color: #fff; }
 .slider { display: flex; flex-direction: column; gap: 6px; flex: none; }
@@ -138,6 +141,7 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
   .pad.col .slider { flex: 1 1 40%; }
   .pad.col .color-preview { flex: 0 0 30%; min-height: 60px; }
   .pad.col .choices { flex: 1 1 100%; }
+  .pad.col .note, .pad.col .btnrow { flex: 1 1 100%; }
   .strack { height: 44px; }
 }
 
