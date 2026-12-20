@@ -47,7 +47,7 @@ export function renderPrompt(
       let text = m[2] && isSuffix(m[2]) ? withSuffix(p.name, m[2]) : p.name;
       // Cümle başındaki ad büyük harfle (adlar "ayak yalarım" gibi küçük de yazılmış olabilir)
       if (/^\s*$|[.!?]\s+$/.test(prompt.slice(0, m.index))) text = capitalizeFirst(text);
-      out += opts.html ? `<span class="who" style="color:${p.color}">${esc(text)}</span>` : text;
+      out += opts.html ? `<span class="gossip-who" style="color:${p.color}">${esc(text)}</span>` : text;
     } else if (opts.html) {
       out += opts.answer ? `<b class="fill">${esc(opts.answer)}</b>` : '<u class="blank"></u>';
     } else {
@@ -174,7 +174,7 @@ export class Gossip extends PartyGame {
   }
 
   private promptCard(small = false) {
-    return `<div class="gcard${small ? ' small' : ''}"><span>${this.sentence(true)}</span><i>🗣️ Dedikodu</i></div>`;
+    return `<div class="gossip-card${small ? ' small' : ''}"><span>${this.sentence(true)}</span><i>🗣️ Dedikodu</i></div>`;
   }
 
   /** Cümleye girecek oyuncular: en az adı geçenler, eşitlikte rastgele */
@@ -241,10 +241,10 @@ export class Gossip extends PartyGame {
   private renderRead() {
     const last = this.order[this.shown - 1];
     const cards = this.order
-      .map((o, k) => (k < this.shown ? `<div class="acard pop"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>` : '<div class="acard back"><span>?</span></div>'))
+      .map((o, k) => (k < this.shown ? `<div class="gossip-answer pop"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>` : '<div class="gossip-answer back"><span>?</span></div>'))
       .join('');
     this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · cevaplar`);
-    this.setMain(`<div class="gsentence">${this.sentence(true, last?.answer)}</div><div class="acards n${Math.min(this.order.length, 12)}">${cards}</div>`);
+    this.setMain(`<div class="gossip-sentence">${this.sentence(true, last?.answer)}</div><div class="gossip-answers n${Math.min(this.order.length, 12)}">${cards}</div>`);
   }
 
   // ------------------------------------------------------------ 3) hakem seçer
@@ -252,8 +252,8 @@ export class Gossip extends PartyGame {
     this.judging = true;
     this.stepStart = performance.now();
     this.setLabel(`👨‍⚖️ ${this.name(this.judge)} seçiyor…`);
-    this.setMain(`${this.promptCard(true)}<div class="acards n${Math.min(this.order.length, 12)}">${this.order
-      .map((o, k) => `<div class="acard"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
+    this.setMain(`${this.promptCard(true)}<div class="gossip-answers n${Math.min(this.order.length, 12)}">${this.order
+      .map((o, k) => `<div class="gossip-answer"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
       .join('')}</div>`);
     for (const pid of this.submitters()) this.lock(pid, '🤔 Hakem seçiyor…');
     this.ctx.setControls(this.judge, {
@@ -273,7 +273,7 @@ export class Gossip extends PartyGame {
       .map((o) => `<div class="${o.pid === this.winner ? 'win' : ''}"><span class="sw" style="background:${this.color(o.pid)}"></span><span>${esc(this.name(o.pid))}</span><em>${esc(o.answer)}</em></div>`)
       .join('');
     this.setMain(win
-      ? `<div class="gsentence big">${this.sentence(true, win.answer)}</div><div class="gwinner">🏆 <span style="color:${this.color(win.pid)}">${esc(this.name(win.pid))}</span></div><div class="mclist">${list}</div>`
+      ? `<div class="gossip-sentence big">${this.sentence(true, win.answer)}</div><div class="gossip-winner">🏆 <span style="color:${this.color(win.pid)}">${esc(this.name(win.pid))}</span></div><div class="mclist">${list}</div>`
       : `${this.promptCard(true)}<div class="psub">Hakem seçmedi 🤷</div><div class="mclist">${list}</div>`);
     this.renderChips((pid) => (pid === this.winner ? '+1 🏆' : pid === this.judge ? '👨‍⚖️' : undefined));
     for (const pl of this.players) {
