@@ -24,7 +24,7 @@ export class DebugPanel {
       <div class="dhead"><b>🛠 Test</b> · <span class="fps"></span> · <span class="info"></span><button data-a="min" class="min">–</button></div>
       <div class="dbody">
         <div><button data-a="add1">+1 sahte</button><button data-a="add3">+3</button><button data-a="add11">doldur</button><button data-a="rm">sahteleri sil</button></div>
-        <div>1 tur: ${games}<button data-a="mix">🎲 karışık 6</button></div>
+        <div>1 tur: ${games}<button data-a="mix">🎲 karışık 6</button><button data-a="blk" title="Özel seçim: Hızlı Matematik ×2, Renk Hafızası ×2 (oyun sonu klipleri)">🧩 blok</button></div>
         <div><button data-a="lobby">⏹ lobi</button><button data-a="crash">💥 hata fırlat</button>
           <label title="Pahalı Araba pisti">🏎️ pist <select class="track"><option value="rastgele">🎲 rastgele</option>${THEME_IDS.map((id) => `<option value="${id}">${THEMES[id].icon} ${THEMES[id].name}</option>`).join('')}</select></label>
           <label title="Pahalı Araba: kutudan hep bu eşya çıksın (yalnız ?debug ile)">🎁 eşya <select class="item"><option value="">🎲 normal</option>${ITEM_IDS.map((id) => `<option value="${id}">${ITEM_NAMES[id]}</option>`).join('')}</select></label></div>
@@ -63,6 +63,7 @@ export class DebugPanel {
         case 'g1': return this.start(1, [t.dataset.g!], (e as MouseEvent).shiftKey ? 'mixed' : 'single');
         case 'g3': return this.start(3, [t.dataset.g!], (e as MouseEvent).shiftKey ? 'mixed' : 'single');
         case 'mix': return this.start(6, MINI_GAMES.map((g) => g.id), 'mixed');
+        case 'blk': return this.start(4, ['quick-math', 'quick-math', 'color-memory', 'color-memory'], 'custom');
         case 'photos':
           this.log('📸 24 deneme fotosu üretiliyor…');
           return app.net.send({ type: 'dev_test_photos', count: 24 });

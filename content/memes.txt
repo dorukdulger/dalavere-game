@@ -9,7 +9,7 @@
 # - Gece boyunca önce GÖRÜLMEMİŞ klipler seçilir. 10+ turluk gecede hâlâ görülmemiş kalanlar jenerikten önce
 #   "Kesilen sahneler" kurgusunda kısaca gösterilir.
 # - muzik-<oyun>: o oyun SÜRERKEN arkada döngüde çalar. foto-sunumu: gecenin sonundaki 2026 foto sunumunun müziği. jenerik-*: gecenin sonunda, kürsüden önce (yapımcılar → oyuncular → kapanış/mutlu son).
-# - Final sırası: sonuncu → sondan ikinci → en çok ikinci → şampiyon.
+# - Final sırası: sonuncu → sondan ikinci → genel ikinci (final-cok-ikinci klipleri) → şampiyon.
 # - Tanıtım klipleri en fazla 15 sn olmalı.
 
 # --- Sonuç klipleri (en fazla 35 sn) ---
