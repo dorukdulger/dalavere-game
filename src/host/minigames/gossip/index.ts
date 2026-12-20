@@ -1,4 +1,4 @@
-import type { ControlLayout, PlayerInput } from '../../../shared/protocol';
+import type { ControlLayout, PlayerInput, Summary } from '../../../shared/protocol';
 import type { GameContext } from '../types';
 import { PartyGame, esc, type PartyStep } from '../_party/base';
 import { loadContent } from '../_party/content';
@@ -357,30 +357,35 @@ export class Gossip extends PartyGame {
     if (wait) wait.textContent = `Telefondan ✅ TAMAM deyince sonraki cümleye geçiyoruz (${n}/${this.players.length})`;
   }
 
-  /** Telefonda bu turun sonucu: kazanılan puan, sana kim oy verdi, kime oy verdin */
+  /** Telefonda bu turun sonucu: kazanılan puan, sana kim oy verdi (en üstte, renkli), cevabın, kime oy verdin */
   private sendResult(pid: string) {
     const g = this.gained.get(pid) ?? 0;
     const mine = this.answers.get(pid);
     const vs = this.voters.get(pid) ?? [];
     const myVote = this.votes.get(pid);
     const votedFor = myVote !== undefined ? this.order[myVote] : undefined;
-    const lines = [
-      g ? `⭐ +${g} puan!` : 'Bu tur puan yok',
-      mine ? `Cevabın: "${mine}"` : 'Cevap yazmadın',
-      mine ? (vs.length ? `Sana oy verenler: ${vs.map((v) => this.name(v)).join(', ')}` : 'Kimse oy vermedi 😅') : '',
-      votedFor ? `Senin oyun: ${this.name(votedFor.pid)} ("${votedFor.answer}")` : '',
-      `Toplam: ${this.scores.get(pid) ?? 0} puan`,
-    ].filter(Boolean);
-    if (this.oks.has(pid)) {
-      const n = this.players.filter((p) => this.oks.has(p.id)).length;
-      this.lock(pid, `${lines.join('\n')}\n\n✅ Hazırsın · ${n}/${this.players.length}\nDiğerleri bekleniyor…`);
-      return;
+    const chip = (id: string) => ({ label: this.name(id), color: this.color(id) });
+    const rows: NonNullable<Summary['rows']> = [];
+    if (mine) {
+      rows.push(vs.length ? { label: 'SANA OY VERENLER', chips: vs.map(chip) } : { label: 'SANA OY VERENLER', text: 'Kimse oy vermedi 😅' });
+      rows.push({ label: 'CEVABIN', text: mine, quote: true });
     }
+    if (votedFor) rows.push({ label: 'SENİN OYUN', chips: [chip(votedFor.pid)], text: votedFor.answer, small: true });
+    const total = this.scores.get(pid) ?? 0;
+    const place = 1 + [...this.scores.values()].filter((sc) => sc > total).length;
+    const ready = this.oks.has(pid);
+    const n = this.players.filter((p) => this.oks.has(p.id)).length;
+    const summary: Summary = {
+      big: g ? `+${g} puan` : mine ? 'Bu tur puan yok' : 'Cevap yazmadın',
+      dim: !g,
+      rows,
+      foot: ready ? `✅ Hazırsın · ${n}/${this.players.length} · diğerleri bekleniyor` : `Toplam ${total} puan · ${place}. sıradasın`,
+    };
     this.ctx.setControls(pid, {
       key: `gossip-res-${this.round}`,
-      note: lines.join('\n'),
-      buttons: [{ id: 'ok', label: '✅ TAMAM', side: 'right', color: '#5dff8a' }],
-    }, 'Sonuç');
+      summary,
+      buttons: ready ? [] : [{ id: 'ok', label: '✅ TAMAM', side: 'right', color: '#5dff8a' }],
+    }, `Cümle ${this.round + 1} / ${this.rounds} sonucu`);
   }
 
   // ------------------------------------------------------------ girdi
