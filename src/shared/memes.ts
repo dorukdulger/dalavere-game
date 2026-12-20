@@ -25,7 +25,7 @@ export const RESULT_SITUATIONS = [
  * Oyun sürerken köşede çalan anlık klipler.
  * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
  * kendi-izine / son-iki / daralma: Zoomies · fuze / roket-yedi / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
- * cevapsiz / son-saniye / seri-dogru: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Kartlar ·
+ * cevapsiz / son-saniye / seri-dogru: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Dedikodu ·
  * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi · zabita / nazar / metrobus: Pahalı Araba eşyaları
  */
 export const INSTANT_SITUATIONS = [
@@ -42,7 +42,7 @@ export const EVENT_SITUATIONS = [
 /** Oyunda AÇIK mini oyunlar (registry.ts ile aynı olmalı; test denetler) */
 export const ACTIVE_GAME_IDS = [
   'expensive-car', 'reverse-escalator', 'bug-invasion', 'zoomies', 'color-memory', 'quick-math',
-  'emoji-film', 'trivia', 'rare-answer', 'year-wrapped', 'cards-against',
+  'emoji-film', 'trivia', 'rare-answer', 'year-wrapped', 'gossip',
 ] as const;
 /** Dokümanda adı geçen ama henüz yazılmamış oyunlar (tanıtım klibi beklenebilir) */
 export const PLANNED_GAME_IDS = ['helicopter', 'ice-cream', 'dance', 'finish-the-line'] as const;

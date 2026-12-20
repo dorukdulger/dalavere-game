@@ -362,30 +362,34 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 @keyframes wup { from { opacity: 0; transform: translateY(2rem); } }
 @keyframes wpop { from { opacity: 0; transform: scale(.6) rotate(-3deg); } }
 
-/* Meme Kartları */
-.bcard { position: relative; width: min(46rem, 80vw); min-height: 14rem; padding: 2rem 2.2rem 3rem; border-radius: 1.6rem; background: #0b0b0f; border: 3px solid #ffffff30;
-  box-shadow: 0 20px 60px #000a; display: flex; align-items: center; animation: zoomin .4s cubic-bezier(.2,1.5,.4,1); }
-.bcard span { font-size: 3rem; font-weight: 900; line-height: 1.15; }
-.bcard i { position: absolute; left: 2.2rem; bottom: 1.1rem; font-style: normal; font-size: .9rem; font-weight: 800; color: #ffffff70; letter-spacing: .08em; text-transform: uppercase; }
-.bcard.small { min-height: 0; padding: 1rem 1.6rem 2.2rem; width: min(40rem, 70vw); }
-.bcard.small span { font-size: 1.8rem; }
-.bcard.small i { bottom: .6rem; font-size: .7rem; }
-/* İnsanlığa Karşı Kartlar: beyaz cevap kartları */
-.wcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; width: min(84rem, 94vw); }
-.wcards.n7, .wcards.n8 { grid-template-columns: repeat(4, 1fr); }
-.wcards.n9, .wcards.n10, .wcards.n11, .wcards.n12 { grid-template-columns: repeat(4, 1fr); gap: .7rem; }
-.wcard { position: relative; min-height: 7.5rem; padding: 1rem 1.1rem 1.4rem; border-radius: 1.1rem; background: #fbfaf5; color: #111; box-shadow: 0 8px 24px #0008;
+/* Dedikodu: mor cümle kartı (adlar oyuncu renginde), sarı not kâğıdı cevaplar */
+.gcard { position: relative; width: min(50rem, 84vw); min-height: 14rem; padding: 2rem 2.2rem 3rem; border-radius: 1.6rem; background: linear-gradient(135deg, #2b1257, #4a1660);
+  border: 3px solid #ff3fa480; box-shadow: 0 20px 60px #000a; display: flex; align-items: center; animation: zoomin .4s cubic-bezier(.2,1.5,.4,1); }
+.gcard span { font-size: 2.8rem; font-weight: 900; line-height: 1.2; }
+.gcard i { position: absolute; left: 2.2rem; bottom: 1.1rem; font-style: normal; font-size: .9rem; font-weight: 800; color: #ffffff80; letter-spacing: .08em; text-transform: uppercase; }
+.gcard.small { min-height: 0; padding: 1rem 1.6rem 2.2rem; width: min(44rem, 74vw); }
+.gcard.small span { font-size: 1.7rem; }
+.gcard.small i { bottom: .6rem; font-size: .7rem; }
+.gcard u.blank { display: inline-block; width: 6rem; border-bottom: .35rem solid #fff; margin: 0 .3rem; vertical-align: -.1rem; }
+.gcard.small u.blank { width: 3.5rem; border-bottom-width: .2rem; }
+.gcard .who, .gsentence .who { text-shadow: 0 2px 0 #0009; }
+.acards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; width: min(84rem, 94vw); }
+.acards.n7, .acards.n8 { grid-template-columns: repeat(4, 1fr); }
+.acards.n9, .acards.n10, .acards.n11, .acards.n12 { grid-template-columns: repeat(4, 1fr); gap: .7rem; }
+.acard { position: relative; min-height: 7.5rem; padding: 1rem 1.1rem 1.4rem; border-radius: .5rem; background: #fff1b8; color: #2a1a00; box-shadow: 0 8px 24px #0008;
   font-size: 1.45rem; font-weight: 900; line-height: 1.15; display: flex; align-items: flex-start; }
-.wcards.n9 .wcard, .wcards.n10 .wcard, .wcards.n11 .wcard, .wcards.n12 .wcard { min-height: 6rem; font-size: 1.2rem; padding: .8rem .9rem 1.2rem; }
-.wcard b { position: absolute; right: .7rem; bottom: .3rem; font-size: 1.1rem; color: #0005; }
-.wcard.back { background: repeating-linear-gradient(45deg, #1b1f3a 0 14px, #22284a 14px 28px); color: #ffffff40; justify-content: center; align-items: center; font-size: 2.6rem; }
-.wcard.pop { animation: cahflip .35s cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes cahflip { from { transform: rotateY(90deg) scale(.9); } }
-.cah-sentence { width: min(64rem, 90vw); padding: 1.6rem 2rem; border-radius: 1.4rem; background: #0b0b0f; border: 3px solid #ffffff30; font-size: 2.3rem; font-weight: 900; line-height: 1.2; text-align: center; }
-.cah-sentence.big { font-size: 3rem; border-color: var(--gold); box-shadow: 0 0 50px #ffd84a55; }
-.cah-sentence b.fill { color: #111; background: #fbfaf5; padding: 0 .35rem; border-radius: .4rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.cah-sentence u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid #fff; margin: 0 .3rem; vertical-align: -.1rem; }
-.cah-winner { font-size: 3.4rem; font-weight: 900; animation: pop .5s ease-out; }
+.acard:nth-child(odd) { transform: rotate(-1deg); }
+.acard:nth-child(even) { transform: rotate(1deg); }
+.acards.n9 .acard, .acards.n10 .acard, .acards.n11 .acard, .acards.n12 .acard { min-height: 6rem; font-size: 1.2rem; padding: .8rem .9rem 1.2rem; }
+.acard b { position: absolute; right: .7rem; bottom: .3rem; font-size: 1.1rem; color: #0005; }
+.acard.back { background: repeating-linear-gradient(45deg, #2b1257 0 14px, #3a1a68 14px 28px); color: #ffffff40; justify-content: center; align-items: center; font-size: 2.6rem; }
+.acard.pop { animation: cardflip .35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes cardflip { from { transform: rotateY(90deg) scale(.9); } }
+.gsentence { width: min(64rem, 90vw); padding: 1.6rem 2rem; border-radius: 1.4rem; background: linear-gradient(135deg, #2b1257, #4a1660); border: 3px solid #ff3fa480; font-size: 2.3rem; font-weight: 900; line-height: 1.2; text-align: center; }
+.gsentence.big { font-size: 3rem; border-color: var(--gold); box-shadow: 0 0 50px #ffd84a55; }
+.gsentence b.fill { color: #2a1a00; background: #fff1b8; padding: 0 .35rem; border-radius: .4rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.gsentence u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid #fff; margin: 0 .3rem; vertical-align: -.1rem; }
+.gwinner { font-size: 3.4rem; font-weight: 900; animation: pop .5s ease-out; }
 .mclist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem 2rem; width: min(60rem, 90vw); font-size: 1.2rem; font-weight: 800; }
 .mclist div { display: flex; align-items: center; gap: .6rem; }
 .mclist div > span:not(.sw) { white-space: nowrap; }
@@ -402,8 +406,6 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .rows .r .arrow.show { opacity: 1; }
 .rows .r .arrow .up { color: var(--ok); }
 .rows .r .arrow .down { color: #ff6b6b; }
-.bcard u.blank { display: inline-block; width: 6rem; border-bottom: .35rem solid #fff; margin: 0 .3rem; vertical-align: -.1rem; }
-.bcard.small u.blank { width: 3.5rem; border-bottom-width: .2rem; }
 
 /* Size It Up tahtası */
 .cmpslot { display: flex; justify-content: center; }

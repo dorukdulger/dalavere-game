@@ -1,4 +1,5 @@
-import { roundsFor } from '../src/host/minigames/cards-against';
+import { castSize, renderPrompt, roundsFor } from '../src/host/minigames/gossip';
+import { SUFFIXES } from '../src/shared/turkish';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACTIVE_GAME_IDS, isPlayedSituation, parseMemesTxt } from '../src/shared/memes';
@@ -42,15 +43,37 @@ describe('meme listesi ve oyunlar', () => {
     expect(entries.filter((e) => e.situation === 'kart-kazandi')).toHaveLength(3);
   });
 
-  it('İnsanlığa Karşı Kartlar destesi: her siyah kartta boşluk, herkes hakem olacak kadar tur', () => {
-    const d: { black: string[] } = JSON.parse(readFileSync('content/cah.json', 'utf8'));
-    expect(new Set(d.black).size).toBe(d.black.length);
-    for (const b of d.black) expect(b).toMatch(/_{3,}/);
-    expect(d.black.length).toBeGreaterThanOrEqual(2 * 12);
+  it('Dedikodu cümleleri: tek boşluk, en az bir oyuncu adı, yuvalar sıralı, ekler geçerli, herkes hakem olacak kadar tur', () => {
+    const d: { prompts: string[] } = JSON.parse(readFileSync('content/gossip.json', 'utf8'));
+    expect(new Set(d.prompts).size).toBe(d.prompts.length);
+    for (const p of d.prompts) {
+      expect(p.match(/_{3,}/g), p).toHaveLength(1);
+      const n = castSize(p);
+      // en az bir ad; en fazla 3 (oyun en az 3 kişiyle açılır)
+      expect(n, p).toBeGreaterThanOrEqual(1);
+      expect(n, p).toBeLessThanOrEqual(3);
+      // {1}..{n} hepsi kullanılmış, başka süslü parantez yok
+      for (let k = 1; k <= n; k++) expect(p, p).toMatch(new RegExp(`\\{${k}(:[a-z]+)?\\}`));
+      for (const m of p.matchAll(/\{([^}]*)\}/g)) {
+        const [, suffix] = m[1]!.split(':');
+        if (suffix !== undefined) expect(SUFFIXES as readonly string[], p).toContain(suffix);
+      }
+      expect(p.replace(/\{\d(:[a-z]+)?\}/g, ''), p).not.toMatch(/[{}]/);
+    }
+    // 3 kişilik gecede de iki oyunluk cümle olsun
+    expect(d.prompts.filter((p) => castSize(p) <= 3).length).toBeGreaterThanOrEqual(2 * 12);
     // 12 oyuncu: tur sayısı oyuncu sayısına eşit olmalı ki herkes bir kez hakem olsun
-    expect(roundsFor(12, d.black.length)).toBe(12);
-    expect(roundsFor(10, d.black.length)).toBe(10);
+    expect(roundsFor(12, d.prompts.length)).toBe(12);
+    expect(roundsFor(10, d.prompts.length)).toBe(10);
     // Az oyuncuda en az 8 tur (hakem birden fazla kez döner, kimse dışarıda kalmaz)
-    expect(roundsFor(4, d.black.length)).toBe(8);
+    expect(roundsFor(4, d.prompts.length)).toBe(8);
+  });
+
+  it('Dedikodu cümlesi kurulur: adlar ekleriyle, boşluk cevapla; TV sürümünde HTML kaçışı', () => {
+    const cast = [{ name: 'Doruk', color: '#f00' }, { name: 'Ece', color: '#0f0' }];
+    expect(renderPrompt('{1}, {2:in} ____ hareketinden nefret ediyor.', cast, { html: false })).toBe("Doruk, Ece'nin ____ hareketinden nefret ediyor.");
+    expect(renderPrompt('{1:den} ____ isteme.', cast, { html: false, answer: 'para' })).toBe("Doruk'tan para isteme.");
+    const html = renderPrompt('{1} ____', [{ name: '<b>', color: '#f00' }], { html: true, answer: 'a&b' });
+    expect(html).toBe('<span class="who" style="color:#f00">&#60;b&#62;</span> <b class="fill">a&#38;b</b>');
   });
 });
