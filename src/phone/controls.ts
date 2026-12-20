@@ -291,7 +291,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
         el.append(orb);
       } else el.textContent = b.label;
       if (b.color) el.style.setProperty('--c', b.color);
-      if (b.variant === 'card') el.classList.add('acard');
+      if (b.variant === 'card') el.classList.add('answer-card');
       else if (b.label.length > 14) el.classList.add('long');
       if (inlineSubmit && b.id === 'submit') {
         el.classList.add('inline');
