@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { STEP, buildLoopTrack, roadWidths, type Track } from '../src/shared/expensive-car/track';
+import { THEMES, THEME_IDS } from '../src/shared/expensive-car/themes';
+import { makeRng } from '../src/shared/rng';
+import { CAR_TUNING as T } from '../src/shared/expensive-car/tuning';
+import { NO_DRIFT, NO_ITEM_FX, airHeight, stepMotion, type Motion, type Ramp } from '../src/shared/expensive-car/physics';
+
+const opts = { base: T.roadHalfWidth, min: T.roadMinHalfWidth, max: T.roadMaxHalfWidth, verge: T.snowWidth, startFlat: 40 };
+const build = (id: (typeof THEME_IDS)[number], seed: number) => {
+  const sh = THEMES[id].shape;
+  return buildLoopTrack(makeRng(seed), T.lapLength, { minRadius: T.minCurveRadius, minGap: T.minTrackGap, wiggle: sh.wiggle, aspect: sh.aspect });
+};
+
+describe('Pahalı Araba Faz C: değişken yol genişliği', () => {
+  it('genişlik aralıkta, başlangıç çizgisinde sabit, gerçekten değişiyor ve tohumdan belirleniyor', () => {
+    for (const id of THEME_IDS) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const t = build(id, seed);
+        const w = roadWidths(t, makeRng(seed * 7), opts);
+        expect([...w]).toEqual([...roadWidths(t, makeRng(seed * 7), opts)]);
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < t.n; i++) {
+          lo = Math.min(lo, w[i]!);
+          hi = Math.max(hi, w[i]!);
+        }
+        expect(lo).toBeGreaterThanOrEqual(T.roadMinHalfWidth - 1e-6);
+        expect(hi).toBeLessThanOrEqual(T.roadMaxHalfWidth + 1e-6);
+        expect(hi - lo, `${id} ${seed}`).toBeGreaterThan(2);
+        for (let k = -15; k <= 15; k++) expect(Math.abs(w[(k + t.n) % t.n]! - T.roadHalfWidth)).toBeLessThan(0.3);
+      }
+    }
+  });
+
+  it('viraj içinde duvar katlanmaz: yol + kar < virajın yarıçapı', () => {
+    for (const id of THEME_IDS) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const t = build(id, seed);
+        const w = roadWidths(t, makeRng(seed), opts);
+        for (let i = 0; i < t.n; i++) {
+          const a = Math.atan2(t.tx[(i + 3) % t.n]!, t.tz[(i + 3) % t.n]!);
+          const b = Math.atan2(t.tx[(i - 3 + t.n) % t.n]!, t.tz[(i - 3 + t.n) % t.n]!);
+          const turn = Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+          if (turn < 1e-6) continue;
+          expect(w[i]! + T.snowWidth, `${id} ${seed} ${i}`).toBeLessThan((6 * STEP) / turn);
+        }
+      }
+    }
+  });
+
+  it('karşılıklı iki yolun duvarları çakışmaz (en geniş yolda bile)', () => {
+    expect(T.minTrackGap).toBeGreaterThan(2 * (T.roadMaxHalfWidth + T.snowWidth));
+  });
+});
+
+/** Dümdüz pist (+z), yanal = -x */
+const straight = (): Track => {
+  const n = 2000;
+  return {
+    n,
+    px: new Float32Array(n),
+    pz: new Float32Array(n).map((_, i) => i * STEP),
+    tx: new Float32Array(n),
+    tz: new Float32Array(n).fill(1),
+    length: n * STEP,
+    locate: (x, z) => ({ i: Math.max(0, Math.min(n - 1, Math.round(z / STEP))), s: z, lateral: -x }),
+    index: (s) => Math.max(0, Math.min(n - 1, Math.round(s / STEP))),
+  };
+};
+const car = (speed: number): Motion => ({
+  x: 0, z: 50, heading: 0, vx: 0, vz: speed, speed, hint: 25, s: 50, lap: 0, lateral: 0, offroad: false,
+  boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ...NO_DRIFT, ...NO_ITEM_FX,
+});
+const DT = 1 / 60;
+
+describe('Pahalı Araba Faz C: rampalar', () => {
+  const ramps: Ramp[] = [{ s: 60, lat: 0, half: 6 }];
+  const run = (c: Motion, sec: number) => {
+    const evs = [];
+    for (let t = 0; t < sec; t += DT) evs.push(stepMotion(c, 0, DT, { track: straight(), pads: [], ramps, behind: 0, stopped: false }));
+    return evs;
+  };
+
+  it('hızlı geçen zıplar, havada yükselir, inince hızlanır', () => {
+    const c = car(T.maxSpeed);
+    let jumped = false;
+    let landed = false;
+    let peak = 0;
+    for (let t = 0; t < 2; t += DT) {
+      const ev = run(c, DT)[0]!;
+      jumped ||= ev.jump;
+      landed ||= ev.land;
+      peak = Math.max(peak, airHeight(c));
+    }
+    expect(jumped).toBe(true);
+    expect(landed).toBe(true);
+    expect(peak).toBeGreaterThan(T.rampJump * 0.9);
+    expect(c.boostT).toBeGreaterThan(0);
+  });
+
+  it('yavaş giden ya da rampanın yanından geçen zıplamaz', () => {
+    const slow = car(T.rampMinSpeed - 3);
+    slow.z = slow.s = 59;
+    slow.hint = 30;
+    expect(run(slow, 3).some((e) => e.jump)).toBe(false);
+    const side = car(T.maxSpeed);
+    side.x = -9; // yanal 9: rampanın dışı
+    expect(run(side, 2).some((e) => e.jump)).toBe(false);
+  });
+});
+
+describe('Pahalı Araba Faz C: rampa yerleri', () => {
+  it('engellerden uzak, birbirinden en az çeyrek tur, düz yerde', async () => {
+    const { placeRamps } = await import('../src/shared/expensive-car/course');
+    for (const id of THEME_IDS) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const t = build(id, seed);
+        t.hw = roadWidths(t, makeRng(seed), opts);
+        const avoid = [{ s: 200, gap: 30 }, { s: 410, gap: 30 }];
+        const r = placeRamps(t, makeRng(seed + 99), avoid);
+        expect(r.length, `${id} ${seed}`).toBe(T.rampCount);
+        for (const a of r) {
+          for (const o of avoid) expect(Math.abs(a.s - o.s)).toBeGreaterThanOrEqual(o.gap);
+          expect(Math.abs(a.lat) + a.half).toBeLessThanOrEqual(t.hw[t.index(a.s)]! + 1e-4);
+        }
+        expect(r[1]!.s - r[0]!.s).toBeGreaterThanOrEqual(t.length / 4);
+      }
+    }
+  });
+});

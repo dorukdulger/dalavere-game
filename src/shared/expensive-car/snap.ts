@@ -58,6 +58,8 @@ export interface CarSnapCar {
   mb: number;
   sk: number;
   cn: number;
+  /** rampadan zıplamış: havada kalan süre */
+  ar: number;
   /** canlı sıra (1'den) */
   pl: number;
 }

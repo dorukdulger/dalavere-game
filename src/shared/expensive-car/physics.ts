@@ -40,6 +40,15 @@ export interface Motion {
   shrinkT: number;
   /** Toplanan bozukluk: her biri en yüksek hızı coinBonus kadar artırır */
   coins: number;
+  /** Rampadan zıpladı: havada kalan süre */
+  airT: number;
+}
+
+/** Rampa: tur içindeki kalkış mesafesi s, yanal merkez ve yarı genişlik */
+export interface Ramp {
+  s: number;
+  lat: number;
+  half: number;
 }
 
 export interface MotionEnv {
@@ -49,6 +58,8 @@ export interface MotionEnv {
   behind: number;
   /** bitirdi ya da bağlantısı koptu: durur, direksiyon yok */
   stopped: boolean;
+  /** Faz C rampaları (yoksa yok) */
+  ramps?: readonly Ramp[];
 }
 
 /** Bir adımda olanlar (TV ses/efekt/meme için) */
@@ -57,10 +68,20 @@ export interface StepEvents {
   pad: boolean;
   /** drift bitti ve mini-turbo verdi: 1 mavi, 2 turuncu, 3 mor (0 yok) */
   turbo: number;
+  /** rampadan zıpladı / yere indi */
+  jump: boolean;
+  land: boolean;
 }
 
 export const NO_DRIFT = { drift: 0, driftT: 0, holdT: 0, holdDir: 0, counterT: 0 };
-export const NO_ITEM_FX = { starT: 0, autoT: 0, shrinkT: 0, coins: 0 };
+export const NO_ITEM_FX = { starT: 0, autoT: 0, shrinkT: 0, coins: 0, airT: 0 };
+
+/** Noktadaki yol yarı genişliği (pist genişlik vermiyorsa sabit) */
+export const roadHalfAt = (track: Track, i: number) => track.hw?.[i] ?? T.roadHalfWidth;
+
+/** Zıplayan arabanın yerden yüksekliği (görsel) */
+export const airHeight = (c: Pick<Motion, 'airT'>) =>
+  c.airT > 0 ? Math.sin(Math.PI * (1 - c.airT / T.rampAirTime)) * T.rampJump : 0;
 
 /** Nazar ya da metrobüs: isabet almaz, kar ve yavaşlatma işlemez */
 export const isImmune = (c: Pick<Motion, 'starT' | 'autoT'>) => c.starT > 0 || c.autoT > 0;
@@ -123,7 +144,7 @@ function endDrift(c: Motion, reward: boolean): number {
 /** Bir adım ilerlet. */
 export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEnv): StepEvents {
   const { track } = env;
-  const ev: StepEvents = { pad: false, turbo: 0 };
+  const ev: StepEvents = { pad: false, turbo: 0, jump: false, land: false };
   c.boostT = Math.max(0, c.boostT - dt);
   c.slowT = Math.max(0, c.slowT - dt);
   c.spinT = Math.max(0, c.spinT - dt);
@@ -131,6 +152,14 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   c.starT = Math.max(0, c.starT - dt);
   c.autoT = Math.max(0, c.autoT - dt);
   c.shrinkT = Math.max(0, c.shrinkT - dt);
+  if (c.airT > 0) {
+    c.airT = Math.max(0, c.airT - dt);
+    if (c.airT === 0) {
+      addBoost(c, T.rampBoost);
+      ev.land = true;
+    }
+  }
+  const air = c.airT > 0;
   const immune = isImmune(c);
 
   let fx = Math.sin(c.heading);
@@ -142,7 +171,7 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   target *= 1 + T.coinBonus * Math.min(T.coinMax, c.coins);
   if (c.starT > 0) target = Math.max(target, T.starSpeed);
   if (c.autoT > 0) target = Math.max(target, T.metroSpeed);
-  if (c.offroad && c.boostT <= 0 && !immune) target = Math.min(target, T.snowMaxSpeed);
+  if (c.offroad && c.boostT <= 0 && !immune && !air) target = Math.min(target, T.snowMaxSpeed);
   // Hız şeridi
   if (!env.stopped) {
     for (const pad of env.pads) {
@@ -159,7 +188,10 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   }
   if (env.stopped) target = 0;
   const accel = c.boostT > 0 || immune ? T.boostAccel : T.accel;
-  if (forward < target) forward = Math.min(target, forward + accel * dt);
+  // havada hız korunur
+  if (air) {
+    /* yerde değil */
+  } else if (forward < target) forward = Math.min(target, forward + accel * dt);
   else forward = Math.max(target, forward - (c.offroad ? T.drag * 2 : T.drag) * dt);
 
   const steer = env.stopped ? 0 : c.autoT > 0 ? autoSteer(c, track) : steerIn;
@@ -177,7 +209,7 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
       c.holdDir = dir;
       c.holdT = dir ? dt : 0;
     }
-    if (dir && c.holdT >= T.driftStartHold && forward > T.driftMinSpeed && !c.offroad && c.spinT <= 0) {
+    if (dir && c.holdT >= T.driftStartHold && forward > T.driftMinSpeed && !c.offroad && c.spinT <= 0 && !air) {
       c.drift = dir;
       c.driftT = 0;
       c.counterT = 0;
@@ -199,7 +231,7 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
     const sf = Math.max(T.lowSpeedTurn, Math.min(1, Math.abs(forward) / T.maxSpeed));
     // Driftte araba hep drift yönüne döner: aynı yöne basınca keskin, karşı yöne basınca geniş
     const turn = c.drift ? c.drift * (dir === -c.drift ? T.driftCounterTurn : T.driftTurn) : steer;
-    c.heading -= turn * T.turnRate * sf * dt; // sağ = saat yönü (kamera arkadan bakar)
+    c.heading -= turn * T.turnRate * sf * (air ? T.rampAirSteer : 1) * dt; // sağ = saat yönü (kamera arkadan bakar)
   }
   fx = Math.sin(c.heading);
   fz = Math.cos(c.heading);
@@ -219,7 +251,8 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   // pist konumu, kar ve duvar
   const loc = track.locate(c.x, c.z, c.hint);
   c.hint = loc.i;
-  const limit = T.roadHalfWidth + T.snowWidth;
+  const half = roadHalfAt(track, loc.i);
+  const limit = half + T.snowWidth;
   if (Math.abs(loc.lateral) > limit) {
     const nx = -track.tz[loc.i]!;
     const nz = track.tx[loc.i]!;
@@ -238,11 +271,21 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
     if (c.drift) endDrift(c, false);
   }
   // Çizgiyi ileri geçince s sondan başa sarar → tur arttı (geri geçerse azalır)
+  // Rampa: kalkış kenarını yerdeyken ve yeterince hızlı ileri geçen zıplar
+  if (!air && env.ramps && forward > T.rampMinSpeed && !env.stopped) {
+    for (const r of env.ramps) {
+      if (c.s < r.s && loc.s >= r.s && loc.s - c.s < 20 && Math.abs(loc.lateral - r.lat) <= r.half) {
+        c.airT = T.rampAirTime;
+        ev.jump = true;
+        break;
+      }
+    }
+  }
   const ds = loc.s - c.s;
   if (ds < -track.length / 2) c.lap++;
   else if (ds > track.length / 2) c.lap--;
   c.s = loc.s;
   c.lateral = loc.lateral;
-  c.offroad = Math.abs(loc.lateral) > T.roadHalfWidth;
+  c.offroad = Math.abs(loc.lateral) > half;
   return ev;
 }

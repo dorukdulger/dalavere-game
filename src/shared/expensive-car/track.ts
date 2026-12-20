@@ -12,6 +12,8 @@ export interface Track {
   tz: Float32Array;
   /** Bir tur = n * STEP */
   length: number;
+  /** Noktadaki yol yarı genişliği (Faz C: genişleyip daralır). Yoksa sabit (CAR_TUNING.roadHalfWidth). */
+  hw?: Float32Array;
   /** s: tur içindeki mesafe (0 çizgide; dikişte -STEP/2..length+STEP/2 arası olabilir) */
   locate(x: number, z: number, hint: number): { i: number; s: number; lateral: number };
   /** Mesafe → en yakın nokta, tur içinde sarar */
@@ -180,8 +182,65 @@ function makeTrack(raw: Float32Array, n: number): Track {
   };
 }
 
+export interface WidthOptions {
+  base: number;
+  min: number;
+  max: number;
+  /** Yol kenarından duvara kadar (viraj içinde duvar katlanmasın diye genişlik sınırı) */
+  verge: number;
+  /** Başlangıç çizgisinin iki yanında bu kadar mesafe (m) sabit base genişlik: arabalar dizilir */
+  startFlat: number;
+}
+
+/**
+ * Faz C: yolun yarı genişliği pist boyunca yavaşça genişleyip daralır (iki düşük frekanslı dalga).
+ * Dar virajda iç duvar katlanmasın diye virajın yarıçapıyla sınırlanır; çizgi çevresi sabit kalır.
+ */
+export function roadWidths(t: Track, rng: Rng, o: WidthOptions): Float32Array {
+  const n = t.n;
+  const waves = [
+    { k: 2 + Math.floor(rng.next() * 2), a: rng.range(1.6, 2.6), p: rng.range(0, Math.PI * 2) },
+    { k: 5 + Math.floor(rng.next() * 3), a: rng.range(0.6, 1.3), p: rng.range(0, Math.PI * 2) },
+  ];
+  const h = new Float64Array(n);
+  for (let i = 0; i < n; i++) h[i] = Math.atan2(t.tx[i]!, t.tz[i]!);
+  const raw = new Float32Array(n);
+  const w = 3;
+  for (let i = 0; i < n; i++) {
+    const th = (i / n) * Math.PI * 2;
+    let v = o.base;
+    for (const wv of waves) v += wv.a * Math.sin(wv.k * th + wv.p);
+    const turn = Math.abs(angDiff(h[(i + w) % n]!, h[(i - w + n) % n]!));
+    const radius = turn > 1e-6 ? (2 * w * STEP) / turn : Infinity;
+    v = Math.min(v, radius - o.verge - 2);
+    // başlangıç çizgisi çevresi sabit
+    const d = Math.min(i, n - i) * STEP;
+    const f = Math.min(1, Math.max(0, (d - o.startFlat) / 40));
+    v = o.base + (v - o.base) * f;
+    raw[i] = Math.max(o.min, Math.min(o.max, v));
+  }
+  // yumuşat: viraj sınırının ani adımları kaybolsun
+  const out = new Float32Array(n);
+  const R = 8;
+  for (let i = 0; i < n; i++) {
+    let m = Infinity;
+    let sum = 0;
+    for (let k = -R; k <= R; k++) {
+      const v = raw[(i + k + n) % n]!;
+      sum += v;
+      m = Math.min(m, v);
+    }
+    out[i] = Math.min(sum / (2 * R + 1), m + 0.6);
+  }
+  return out;
+}
+
+/** Yanal sınır: sabit sayı ya da noktaya göre (değişken genişlikli yol) */
+type Lat = number | ((i: number) => number);
+const latAt = (v: Lat, i: number) => (typeof v === 'number' ? v : v(i));
+
 /** Pistin tamamı boyunca, merkezden a..b yanal aralığında kapalı şerit. keep(i) false ise o parça atlanır. */
-export function ribbon(t: Track, a: number, b: number, y: number, keep?: (i: number) => boolean): THREE.BufferGeometry {
+export function ribbon(t: Track, a0: Lat, b0: Lat, y: number, keep?: (i: number) => boolean): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
@@ -189,6 +248,8 @@ export function ribbon(t: Track, a: number, b: number, y: number, keep?: (i: num
     const i = k % t.n;
     const nx = -t.tz[i]!;
     const nz = t.tx[i]!;
+    const a = latAt(a0, i);
+    const b = latAt(b0, i);
     pos.push(t.px[i]! + nx * a, y, t.pz[i]! + nz * a, t.px[i]! + nx * b, y, t.pz[i]! + nz * b);
     uv.push(0, k * STEP * 0.05, 1, k * STEP * 0.05);
     if (k > 0 && (!keep || keep(i))) {

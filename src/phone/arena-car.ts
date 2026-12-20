@@ -14,7 +14,7 @@ import { THEMES, themeScene, type ThemeId } from '../shared/expensive-car/themes
 import { animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../shared/expensive-car/car-model';
 import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, makeZabitaMesh, type Course } from '../shared/expensive-car/course';
 import { allItemIcons, itemIconUrl } from '../shared/expensive-car/icons';
-import { driftLevel, isWrongWay, progressOf, spinAngle, stepMotion, type Motion, type MotionEnv } from '../shared/expensive-car/physics';
+import { airHeight, roadHalfAt, driftLevel, isWrongWay, progressOf, spinAngle, stepMotion, type Motion, type MotionEnv } from '../shared/expensive-car/physics';
 import type { CarSnap, CarSnapCar } from '../shared/expensive-car/snap';
 import { CAR_TUNING as T } from '../shared/expensive-car/tuning';
 import type { Arena } from './arena';
@@ -209,10 +209,10 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     const loc = course!.track.locate(d.x, d.z, d.i);
     return {
       x: d.x, z: d.z, heading: d.h, vx: d.vx, vz: d.vz, speed: Math.hypot(d.vx, d.vz),
-      hint: loc.i, s: d.s, lap: d.l, lateral: loc.lateral, offroad: Math.abs(loc.lateral) > T.roadHalfWidth,
+      hint: loc.i, s: d.s, lap: d.l, lateral: loc.lateral, offroad: Math.abs(loc.lateral) > roadHalfAt(course!.track, loc.i),
       boostT: d.b, slowT: d.sl, spinT: d.sp, spinDir: d.sd, iceT: d.ic,
       drift: d.dr, driftT: d.dt, holdT: d.hd, holdDir: d.hdr, counterT: d.ct,
-      starT: d.nz ?? 0, autoT: d.mb ?? 0, shrinkT: d.sk ?? 0, coins: d.cn ?? 0,
+      starT: d.nz ?? 0, autoT: d.mb ?? 0, shrinkT: d.sk ?? 0, coins: d.cn ?? 0, airT: d.ar ?? 0,
     };
   }
 
@@ -247,6 +247,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     return {
       track,
       pads: course!.pads,
+      ramps: course!.ramps,
       behind: clamp01((lead - progressOf(r.sim, track)) / T.rubberBandGap),
       stopped: !!r.data.f || !r.data.a,
     };
@@ -360,7 +361,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       r.oz -= r.oz * k;
       r.oh -= r.oh * k;
       const g = r.model.group;
-      g.position.set(r.sim.x + r.ox, 0, r.sim.z + r.oz);
+      g.position.set(r.sim.x + r.ox, airHeight(r.sim), r.sim.z + r.oz);
       // Driftte gövde viraja doğru açılı durur (TV ile aynı)
       g.rotation.y = r.sim.heading + r.oh - r.sim.drift * 0.3 + spinAngle(r.sim);
       const roll = r.sim.spinT > 0 ? 0 : -steerFor(r) * 0.08;

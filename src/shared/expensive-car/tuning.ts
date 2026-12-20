@@ -69,15 +69,34 @@ export const CAR_TUNING = {
   wrongWayAfter: 1.5,
 
   // --- Pist ---
+  /** Yolun ortalama yarı genişliği (başlangıç çizgisinde hep bu) */
   roadHalfWidth: 11,
+  /** Faz C: yol genişleyip daralır (yarı genişlik aralığı) */
+  roadMinHalfWidth: 8.5,
+  roadMaxHalfWidth: 14,
   /** Yol kenarından duvara kadar karlı alan */
   snowWidth: 9,
+
+  // --- Rampalar (Faz C) ---
+  rampCount: 2,
+  /** Rampanın yol boyunca uzunluğu ve kalkış kenarının yüksekliği (görsel) */
+  rampLength: 7,
+  rampHeight: 1.3,
+  /** Havada kalma süresi ve en yüksek nokta */
+  rampAirTime: 0.9,
+  rampJump: 4.2,
+  /** İnişte hızlanma (Mario Kart'taki rampa hızlanması gibi) */
+  rampBoost: 0.8,
+  /** Bundan yavaş giden zıplamaz */
+  rampMinSpeed: 14,
+  /** Havada direksiyon etkisi */
+  rampAirSteer: 0.35,
   /** Karda en yüksek hız */
   snowMaxSpeed: 15,
   /** Kapalı devrenin bir turu; laps × lapLength ≈ 60-70 sn yarış */
   lapLength: 640,
   laps: 3,
-  /** Pist üreteci: en dar viraj yarıçapı (yol+kar iç kenarda katlanmasın, roadHalfWidth+snowWidth=20'den büyük) */
+  /** Pist üreteci: en dar viraj yarıçapı (yol+kar iç kenarda katlanmasın; dar virajda yol roadWidths ile daralır) */
   minCurveRadius: 26,
   /** Pistin uzak iki parçası arası en az mesafe (karşılıklı duvarlar çakışmasın, ~2×(roadHalfWidth+snowWidth)'ten büyük) */
   minTrackGap: 52,
