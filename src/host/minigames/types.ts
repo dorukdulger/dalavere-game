@@ -29,6 +29,8 @@ export interface GameContext {
   };
   /** Canlı durumu tüm telefonlara yayınla (ör. Zoomies arenası). Saklanmaz; sık çağrılabilir. */
   stream(data: unknown): void;
+  /** Arkadaki oyun müziğinin hızı (1 normal; Pahalı Araba son turda hızlandırır) */
+  musicRate?(rate: number): void;
   /** Oyuncunun işi bitti: telefonu seyirci/emoji ekranına geçer. */
   markDone(playerId: string, title: string): void;
 }

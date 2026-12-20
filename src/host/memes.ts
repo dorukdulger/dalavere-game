@@ -294,6 +294,13 @@ export class MemeManager {
     else void this.music.play().catch(() => undefined);
   }
 
+  /** Müziği hızlandır/yavaşlat (perde de değişir: Mario Kart son turu gibi) */
+  setMusicRate(rate: number) {
+    if (!this.music) return;
+    this.music.preservesPitch = false;
+    this.music.playbackRate = rate;
+  }
+
   stopMusic() {
     if (!this.music) return;
     this.music.pause();

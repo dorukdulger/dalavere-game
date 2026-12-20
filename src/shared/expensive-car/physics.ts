@@ -73,6 +73,9 @@ export interface StepEvents {
   land: boolean;
 }
 
+/** Drift / mini-turbo seviye renkleri: 1 mavi, 2 turuncu, 3 mor (TV ve telefon) */
+export const DRIFT_COLORS = ['#3fa8ff', '#ff9a1a', '#c04dff'];
+
 export const NO_DRIFT = { drift: 0, driftT: 0, holdT: 0, holdDir: 0, counterT: 0 };
 export const NO_ITEM_FX = { starT: 0, autoT: 0, shrinkT: 0, coins: 0, airT: 0 };
 

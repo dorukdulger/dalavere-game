@@ -5,12 +5,13 @@ import { Character, makeLabel, sharedResources } from '../../../shared/character
 import { makeRng, type Rng } from '../../../shared/rng';
 import { disposeTree, type Snowfall } from '../../../shared/world';
 import { themeParticles } from '../../../shared/expensive-car/decor';
-import { THEMES, THEME_STORE_KEY, isThemeId, pickTheme, themeScene, type ThemeChoice, type ThemeId } from '../../../shared/expensive-car/themes';
+import { SKID_GEO, SkidMarks } from '../../../shared/expensive-car/skid';
+import { THEMES, THEME_STORE_KEY, isNightTheme, isThemeId, pickTheme, themeScene, type ThemeChoice, type ThemeId } from '../../../shared/expensive-car/themes';
 import { Bursts, HintThrottle, Shake } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
-import { animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
+import { animateCar, animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
 import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, makeZabitaMesh, type Course } from '../../../shared/expensive-car/course';
-import { NO_DRIFT, NO_ITEM_FX, addBoost, airHeight, roadHalfAt, driftLevel, isImmune, isWrongWay, spinAngle, stepMotion, steerOf, type Motion } from '../../../shared/expensive-car/physics';
+import { DRIFT_COLORS, NO_DRIFT, NO_ITEM_FX, addBoost, airHeight, roadHalfAt, driftLevel, isImmune, isWrongWay, spinAngle, stepMotion, steerOf, type Motion } from '../../../shared/expensive-car/physics';
 import { ITEM_FORCE_KEY, ITEM_HELP, ITEM_NAMES, ITEM_USES, isItemId, rollItem, type ItemId } from '../../../shared/expensive-car/items';
 import { allItemIcons, itemIconHtml } from '../../../shared/expensive-car/icons';
 import { CAR_SNAP_HZ, r2, r3, type CarSnap } from '../../../shared/expensive-car/snap';
@@ -56,6 +57,8 @@ interface Car extends Motion {
   uses: number;
   /** Eşya ruleti dönüyor (kalan sn): bu sırada GÜÇ çalışmaz */
   rollT: number;
+  /** önceki karede driftte miydi (drift sesi bir kez) */
+  wasDrift: boolean;
   finished: boolean;
   finishTime: number;
   input: PlayerInput;
@@ -93,7 +96,6 @@ interface Zabita { mesh: THREE.Group; from: Car; target: Car | null; x: number; 
 interface BotState { lane: number; laneT: number; usePending: boolean; wobble: number; rocket: boolean }
 
 /** Mini-turbo seviye renkleri: mavi, turuncu, mor */
-const DRIFT_COLORS = ['#3fa8ff', '#ff9a1a', '#c04dff'];
 
 /** Telefonda kendi arabanın arkasından 3B görüntü; altta SOL · GÜÇ · SAĞ */
 const PLAY_LAYOUT: ControlLayout = {
@@ -167,6 +169,7 @@ export class ExpensiveCar implements MiniGame {
   private hudTimer = 0;
   private calloutT = 0;
   private bursts = new Bursts(0.5, 14);
+  private skids = new SkidMarks();
   private shake = new Shake();
   private hints = new HintThrottle(0.8);
   private lastItem = new Map<string, string>();
@@ -199,6 +202,7 @@ export class ExpensiveCar implements MiniGame {
     this.snow = themeParticles(theme, 1500, 70, 40);
     if (this.snow) this.scene.add(this.snow.points);
     this.scene.add(this.bursts.points);
+    this.scene.add(this.skids.mesh);
     ctx.stage.show({ scene: this.scene, camera: this.camera });
     // Tanıtım sırasında pistin üstünden yavaş uçuş.
     this.stopPreview = ctx.stage.addTicker((dt) => {
@@ -343,6 +347,7 @@ export class ExpensiveCar implements MiniGame {
       const keep = sharedResources();
       for (const r of carSharedResources()) keep.add(r);
       Object.values(PROP_GEO).forEach((g) => keep.add(g));
+      keep.add(SKID_GEO);
       this.course?.dispose();
       disposeTree(this.scene, keep);
       this.scene.clear();
@@ -411,6 +416,7 @@ export class ExpensiveCar implements MiniGame {
       const s = t.length - 6 - row * 7;
       const i = t.index(s);
       const model = makeCarModel(info.colorIndex);
+      model.beams.visible = isNightTheme(THEMES[this.themeId]);
       const driver = new Character(info, false);
       model.seat.add(driver.root);
       const label = makeLabel(info.name, PLAYER_COLORS[info.colorIndex]?.hex ?? '#fff');
@@ -426,7 +432,7 @@ export class ExpensiveCar implements MiniGame {
         vx: 0, vz: 0, speed: 0, hint: i, s, lap: -1, lateral: lat, offroad: false,
         boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ...NO_DRIFT, ...NO_ITEM_FX, steer: 0, ramT: 0, ghostT: 0,
         startPress: null, startFx: 0, draftT: 0, wwT: 0,
-        item: null, uses: 0, rollT: 0, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
+        item: null, uses: 0, rollT: 0, wasDrift: false, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
       };
       this.cars.set(info.id, car);
       this.placeModel(car, 0);
@@ -559,11 +565,18 @@ export class ExpensiveCar implements MiniGame {
       this.ctx.sfx.boost();
       this.bursts.emit(this.rearOf(c), '#ffd84a', 18, 7);
     }
-    // Drift: arka tekerleklerden seviye renginde kıvılcım; bırakınca mini-turbo
+    // Drift: arka tekerleklerden seviye renginde kıvılcım ve yerde kayma izi; bırakınca mini-turbo
     const level = c.drift ? driftLevel(c.driftT) : 0;
     if (level && Math.random() < dt * 25) this.bursts.emit(this.rearOf(c), DRIFT_COLORS[level - 1]!, 3, 3);
+    if (c.drift && c.airT <= 0) {
+      if (!c.wasDrift) this.ctx.sfx.drift();
+      this.skids.mark(c.info.id, c.x, c.z, c.heading);
+    } else this.skids.lift(c.info.id);
+    c.wasDrift = c.drift !== 0;
+    // Hızlanma izi: egzozdan turuncu kıvılcım
+    if ((c.boostT > 0 || c.autoT > 0) && Math.random() < dt * 18) this.bursts.emit(this.rearOf(c), c.autoT > 0 ? '#ff5a4a' : '#ffb020', 2, 2.5);
     if (ev.turbo) {
-      this.ctx.sfx.boost();
+      this.ctx.sfx.turbo(ev.turbo);
       this.bursts.emit(this.rearOf(c), DRIFT_COLORS[ev.turbo - 1]!, 16, 6);
       if (ev.turbo === 3) this.memeOnce('mor-turbo', c.info.id);
     }
@@ -593,6 +606,7 @@ export class ExpensiveCar implements MiniGame {
         this.callout(`🏁 ${c.info.name} KAZANDI!`);
       }
       this.ctx.sfx.finish();
+      this.fireworks(c, place === 1);
       this.ctx.markDone(c.info.id, `Bitirdin! ${place}. oldun 🏁`);
     }
     this.placeModel(c, dt);
@@ -616,6 +630,7 @@ export class ExpensiveCar implements MiniGame {
         addBoost(c, T.rocketBoost);
         c.startFx = 1;
         this.bursts.emit(this.rearOf(c), '#ffb020', 20, 7);
+        this.ctx.sfx.rocket();
         this.memeOnce('roket-start', c.info.id);
       } else if (c.startPress > T.stallBefore) {
         c.slowT = T.stallTime;
@@ -651,16 +666,24 @@ export class ExpensiveCar implements MiniGame {
     }
   }
 
+  /** Bitişte havai fişek ve konfeti (birinciye daha çok) */
+  private fireworks(c: Car, first: boolean) {
+    const colors = ['#ff3fa4', '#ffe066', '#23d5ff', '#7dff6a', '#c04dff', '#ff8a3a'];
+    const n = first ? 6 : 3;
+    for (let k = 0; k < n; k++) {
+      const at = new THREE.Vector3(c.x + (Math.random() - 0.5) * 10, 7 + Math.random() * 7, c.z + (Math.random() - 0.5) * 10);
+      setTimeout(() => this.bursts.emit(at, colors[k % colors.length]!, first ? 40 : 26, 11), k * 180);
+    }
+    this.bursts.emit(new THREE.Vector3(c.x, 2, c.z), '#ffffff', 30, 9);
+    if (first) this.shake.shake(0.3);
+  }
+
   private placeModel(c: Car, dt: number) {
     const g = c.model.group;
     g.position.set(c.x, airHeight(c), c.z);
     // Driftte gövde viraja doğru açılı durur
     g.rotation.y = c.heading - c.drift * 0.3 + spinAngle(c);
-    const roll = c.spinT > 0 ? 0 : -c.steer * 0.08;
-    g.rotation.z += (roll - g.rotation.z) * Math.min(1, dt * 8);
-    for (const w of c.model.wheels) w.rotation.x += c.speed * dt * 2;
-    c.model.flame.visible = c.boostT > 0;
-    if (c.boostT > 0) c.model.flame.scale.setScalar(0.8 + Math.random() * 0.5);
+    animateCar(c.model, c, c.steer, dt);
     g.visible = c.ghostT <= 0 || Math.floor(c.ghostT * 10) % 2 === 0;
     c.driver.animate(dt, c.spinT > 0 ? 1 : 0.2);
     applyItemFx(c.model, c, T.shrinkScale, dt);
@@ -1149,6 +1172,8 @@ export class ExpensiveCar implements MiniGame {
     if (!this.finalLapCalled && lead.lap + 1 >= T.laps) {
       this.finalLapCalled = true;
       this.callout('🏁 SON TUR!');
+      // Mario Kart gibi: son turda müzik hızlanır
+      this.ctx.musicRate?.(1.12);
       this.ctx.sfx.whoosh();
       this.hud.lap.classList.add('final');
     }

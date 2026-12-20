@@ -153,7 +153,7 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
   // Kutular
   const qTex = questionTexture();
   disposables.push(qTex);
-  const boxMat = new THREE.MeshStandardMaterial({ map: qTex, emissive: '#ffb000', emissiveIntensity: 0.6, emissiveMap: qTex, transparent: true, opacity: 0.95 });
+  const boxMat = new THREE.MeshStandardMaterial({ map: qTex, emissive: '#ffffff', emissiveIntensity: 0.55, emissiveMap: qTex, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.93 });
   const boxes: Course['boxes'] = [];
   for (let s = 80; s < t.length - 40; s += T.boxSpacing) {
     const i = t.index(s);
@@ -361,25 +361,46 @@ function finishLine(t: Track, color: string, text: string): THREE.Group {
   return holder;
 }
 
+/** Eşya kutusu: gökkuşağı geçişli, parlak cam gibi; ortada gölgeli "?" ve çapraz parıltı */
 function questionTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  c.width = c.height = 256;
   const g = c.getContext('2d')!;
-  const grad = g.createLinearGradient(0, 0, 128, 128);
-  grad.addColorStop(0, '#ffd84a');
-  grad.addColorStop(1, '#ff3fa4');
+  const grad = g.createLinearGradient(0, 0, 256, 256);
+  grad.addColorStop(0, '#ffe066');
+  grad.addColorStop(0.35, '#ff8a3a');
+  grad.addColorStop(0.65, '#ff3fa4');
+  grad.addColorStop(1, '#8a5cff');
   g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = '#fff';
-  g.lineWidth = 8;
-  g.strokeRect(4, 4, 120, 120);
-  g.fillStyle = '#fff';
-  g.font = '900 96px system-ui, sans-serif';
+  g.fillRect(0, 0, 256, 256);
+  // iç panel ve çerçeve (eski Safari'de roundRect yok: düz kare)
+  const rr = (x: number, y: number, w: number, h: number, r: number) => (typeof g.roundRect === 'function' ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h));
+  g.fillStyle = '#ffffff22';
+  g.beginPath();
+  rr(22, 22, 212, 212, 28);
+  g.fill();
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 12;
+  g.beginPath();
+  rr(10, 10, 236, 236, 34);
+  g.stroke();
+  // çapraz parıltı
+  const shine = g.createLinearGradient(0, 0, 256, 256);
+  shine.addColorStop(0.18, '#ffffff00');
+  shine.addColorStop(0.28, '#ffffff88');
+  shine.addColorStop(0.36, '#ffffff00');
+  g.fillStyle = shine;
+  g.fillRect(0, 0, 256, 256);
+  g.font = '900 176px system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('?', 64, 70);
+  g.fillStyle = '#2c234299';
+  g.fillText('?', 136, 148);
+  g.fillStyle = '#ffffff';
+  g.fillText('?', 128, 140);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
   return t;
 }
 

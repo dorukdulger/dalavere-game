@@ -23,6 +23,10 @@ const G = {
   busWin: new THREE.BoxGeometry(2.74, 0.8, 7.4),
   busStripe: new THREE.BoxGeometry(2.74, 0.25, 8.44),
   busJoint: new THREE.BoxGeometry(2.76, 2.3, 0.5),
+  // Faz D: gölge, kafada dönen yıldızlar, far ışığı
+  shadow: new THREE.PlaneGeometry(3.4, 6.2).rotateX(-Math.PI / 2),
+  star: new THREE.OctahedronGeometry(0.3, 0),
+  beam: new THREE.ConeGeometry(1.7, 9, 14, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 4.5),
 };
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.45, metalness: 0.1 }),
@@ -39,7 +43,30 @@ const M = {
   busRed: new THREE.MeshStandardMaterial({ color: '#e8343c', roughness: 0.45 }),
   busWin: new THREE.MeshStandardMaterial({ color: '#203050', roughness: 0.2, metalness: 0.3 }),
   busJoint: new THREE.MeshStandardMaterial({ color: '#20233a', roughness: 0.9 }),
+  shadow: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.5, depthWrite: false }),
+  star: new THREE.MeshBasicMaterial({ color: '#ffe066' }),
+  beam: new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending }),
 };
+/** Yumuşak kenarlı gölge dokusu (ilk arabada kurulur) */
+let shadowTex: THREE.CanvasTexture | null = null;
+function shadowMaterial(): THREE.MeshBasicMaterial {
+  if (!shadowTex) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 128;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(32, 64, 6, 32, 64, 32);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.setTransform(1, 0, 0, 2, 0, -64);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 128);
+    shadowTex = new THREE.CanvasTexture(c);
+    M.shadow.map = shadowTex;
+    M.shadow.needsUpdate = true;
+  }
+  return M.shadow;
+}
 /** Tabela yazısı tuvalden: ilk araba yapılırken kurulur (testlerde DOM yok) */
 let signText: THREE.MeshBasicMaterial | null = null;
 
@@ -64,7 +91,7 @@ function signMaterial(): THREE.MeshBasicMaterial {
 }
 
 export function carSharedResources(): unknown[] {
-  return [...Object.values(G), ...Object.values(M), ...(signText ? [signText, signText.map] : [])];
+  return [...Object.values(G), ...Object.values(M), ...(signText ? [signText, signText.map] : []), ...(shadowTex ? [shadowTex] : [])];
 }
 
 export interface CarModel {
@@ -76,6 +103,44 @@ export interface CarModel {
   aura: THREE.Mesh;
   /** Metrobüs kaplaması (otomatik pilotta dolmuşun üstünü örter) */
   bus: THREE.Group;
+  /** Faz D: yerdeki gölge, savrulunca kafada dönen yıldızlar, far ışığı (gece pistlerinde) */
+  shadow: THREE.Mesh;
+  stars: THREE.Group;
+  beams: THREE.Group;
+}
+
+/** Arabanın anlık hâli (TV'de Car, telefonda tahmin): çizimde kullanılan kadarı */
+export interface CarLook {
+  speed: number;
+  drift: number;
+  spinT: number;
+  boostT: number;
+  starT: number;
+  autoT: number;
+}
+
+/**
+ * Dolmuşu canlandır (TV ve telefon aynı): tekerlekler döner, ön tekerlekler direksiyona kırılır, driftte gövde
+ * dışa yatar, hızlanmada egzoz alevi, savrulunca kafada yıldızlar, havadayken gölge yerde kalır ve küçülür.
+ * group.position (y dahil) önceden konmuş olmalı.
+ */
+export function animateCar(m: CarModel, s: CarLook, steer: number, dt: number) {
+  const g = m.group;
+  const wheelTurn = s.spinT > 0 ? 0 : -(s.drift ? s.drift * 0.55 : steer * 0.45);
+  m.wheels.forEach((w, k) => {
+    w.rotation.x += s.speed * dt * 2;
+    if (k < 2) w.rotation.y += (wheelTurn - w.rotation.y) * Math.min(1, dt * 14);
+  });
+  const roll = s.spinT > 0 ? 0 : -(s.drift ? s.drift * 0.13 : steer * 0.08);
+  g.rotation.z += (roll - g.rotation.z) * Math.min(1, dt * 8);
+  m.flame.visible = s.boostT > 0 || s.starT > 0 || s.autoT > 0;
+  if (m.flame.visible) m.flame.scale.setScalar(0.8 + Math.random() * 0.5);
+  m.stars.visible = s.spinT > 0;
+  if (m.stars.visible) m.stars.rotation.y += dt * 9;
+  const h = g.position.y;
+  const sc = g.scale.x || 1;
+  m.shadow.position.y = (-h + 0.04) / sc;
+  m.shadow.scale.setScalar(Math.max(0.45, 1 - h / 9));
 }
 
 /** Eşya etkilerini modele uygula (TV ve telefon aynı): nazar halesi, metrobüs, elektrikte küçülme */
@@ -120,8 +185,31 @@ export function makeCarModel(colorIndex: number): CarModel {
   add(G.signFace, signMaterial(), 0, 2.72, 1.62).rotation.y = Math.PI;
   const wheels: THREE.Mesh[] = [];
   for (const [x, z] of [[-1.1, 1.6], [1.1, 1.6], [-1.1, -1.55], [1.1, -1.55]] as const) {
-    wheels.push(add(G.wheel, M.tire, x, 0.48, z));
+    const w = add(G.wheel, M.tire, x, 0.48, z);
+    // önce direksiyon (y), sonra yuvarlanma (x): ön tekerlek kırılınca da doğru döner
+    w.rotation.order = 'YXZ';
+    wheels.push(w);
   }
+  const shadow = add(G.shadow, shadowMaterial(), 0, 0.04, 0);
+  shadow.renderOrder = -1;
+  const stars = new THREE.Group();
+  for (let k = 0; k < 3; k++) {
+    const st = new THREE.Mesh(G.star, M.star);
+    const a = (k / 3) * Math.PI * 2;
+    st.position.set(Math.cos(a) * 1.1, 0, Math.sin(a) * 1.1);
+    stars.add(st);
+  }
+  stars.position.set(0, 3.6, 0);
+  stars.visible = false;
+  group.add(stars);
+  const beams = new THREE.Group();
+  for (const s of [-0.78, 0.78]) {
+    const b = new THREE.Mesh(G.beam, M.beam);
+    b.position.set(s, 0.95, 2.5);
+    beams.add(b);
+  }
+  beams.visible = false;
+  group.add(beams);
   const flame = add(G.flame, M.flame, 0, 0.7, -3.1);
   flame.visible = false;
   // Sürücü sol koltukta (+x sol taraf), kafası cam bandında
@@ -144,5 +232,5 @@ export function makeCarModel(colorIndex: number): CarModel {
   }
   bus.visible = false;
   group.add(bus);
-  return { group, wheels, flame, seat, aura, bus };
+  return { group, wheels, flame, seat, aura, bus, shadow, stars, beams };
 }

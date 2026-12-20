@@ -100,6 +100,21 @@ export class Sfx {
   siren() { [0, 0.28, 0.56].forEach((d) => { this.tone(740, 0.14, 'square', 0.14, undefined, d); this.tone(990, 0.14, 'square', 0.14, undefined, d + 0.14); }); }
   /** Nazar / metrobüs başladı */
   power() { [523, 784, 1047, 1568].forEach((f, i) => this.tone(f, 0.1, 'triangle', 0.18, undefined, i * 0.05)); }
+  /** Drift başladı: kısa lastik cızırtısı */
+  drift() {
+    if (!this.gate('drift', 0.25)) return;
+    this.noise(0.22, 0.12, 2600);
+  }
+  /** Mini-turbo: seviye yükseldikçe daha tiz ve uzun (1 mavi, 2 turuncu, 3 mor) */
+  turbo(level: number) {
+    this.tone(300 + level * 140, 0.2 + level * 0.08, 'sawtooth', 0.16, 900 + level * 300);
+    this.noise(0.18 + level * 0.06, 0.14, 1500);
+  }
+  /** Roket start */
+  rocket() {
+    this.tone(220, 0.55, 'sawtooth', 0.2, 1200);
+    this.noise(0.5, 0.25, 1800);
+  }
   fanfare() {
     const notes = [523, 523, 523, 659, 784, 659, 784, 1047];
     notes.forEach((f, i) => this.tone(f, 0.22, 'square', 0.2, undefined, i * 0.16));
