@@ -44,11 +44,242 @@ const SAMPLES = 720;
  */
 export function buildLoopTrack(rng: Rng, length: number, opt: LoopOptions): Track {
   const n = Math.max(16, Math.round(length / STEP));
+  // Önce Mario Kart tarzı devre (keskin viraj, U dönüşü, sağ-sol S); tutmazsa eski yumuşak halka
+  for (let attempt = 0; attempt < CIRCUIT_ATTEMPTS; attempt++) {
+    const pts = relaxed(circuit(rng, opt.wiggle ?? 1, opt.aspect), n, opt.minRadius);
+    if (valid(pts, n, opt) && lively(pts, n)) return makeTrack(pts, n);
+  }
   for (let attempt = 0; attempt < ATTEMPTS - 1; attempt++) {
     const pts = resample(shape(rng, opt.wiggle ?? 1, opt.aspect), n);
     if (valid(pts, n, opt)) return makeTrack(pts, n);
   }
   return makeTrack(resample(shape(rng, 0, opt.aspect), n), n);
+}
+
+const CIRCUIT_ATTEMPTS = 80;
+
+/** Teşhis (testler/araçlar): devre denemesi neden tutmadı */
+export function circuitStats(rng: Rng, length: number, opt: LoopOptions, tries: number) {
+  const n = Math.max(16, Math.round(length / STEP));
+  let radius = 0, gap = 0, dull = 0, ok = 0;
+  for (let k = 0; k < tries; k++) {
+    const pts = relaxed(circuit(rng, opt.wiggle ?? 1, opt.aspect), n, opt.minRadius);
+    const r = validRadius(pts, n, opt);
+    const g = validGap(pts, n, opt);
+    const l = lively(pts, n);
+    if (!r) radius++;
+    if (!g) gap++;
+    if (!l) dull++;
+    if (r && g && l) ok++;
+  }
+  return { radius, gap, dull, ok };
+}
+
+/** Teşhis: tek devrenin en küçük viraj yarıçapı ve en küçük karşı yol aralığı */
+export function circuitProbe(rng: Rng, length: number, opt: LoopOptions) {
+  const n = Math.max(16, Math.round(length / STEP));
+  const pts = relaxed(circuit(rng, opt.wiggle ?? 1, opt.aspect), n, opt.minRadius);
+  const h = headings(pts, n);
+  let minR = Infinity;
+  let at = 0;
+  for (let i = 0; i < n; i++) {
+    const turn = Math.abs(angDiff(h[(i + 3) % n]!, h[(i - 3 + n) % n]!));
+    const r = turn > 1e-6 ? (6 * STEP) / turn : Infinity;
+    if (r < minR) { minR = r; at = i; }
+  }
+  const far = Math.ceil((Math.PI * opt.minRadius) / STEP);
+  let minG = Infinity;
+  for (let i = 0; i < n; i++) for (let j = i + far; j < n && n - (j - i) >= far; j++) minG = Math.min(minG, Math.hypot(pts[i * 2]! - pts[j * 2]!, pts[i * 2 + 1]! - pts[j * 2 + 1]!));
+  return { minR: Math.round(minR), at, minG: Math.round(minG), n };
+}
+
+/**
+ * Devre (kullanıcı isteği, Aralık 20: "hepsi donut, hiç sağa sola gitmek gerekmiyor"): rastgele noktaların
+ * dışbükey kabuğu → her kenarın ortasına içeri/dışarı itilmiş nokta (girintiler U dönüşü ve S olur) →
+ * birbirine fazla yakın noktalar itilir → kapalı Catmull-Rom eğrisi. Çıktı: yoğun kapalı çizgi x,z,...
+ */
+function circuit(rng: Rng, wiggle: number, aspectRange: [number, number] = [1.1, 1.4]): number[] {
+  const aspect = aspectRange[0] + rng.range(0, aspectRange[1] - aspectRange[0]);
+  const count = rng.int(10, 16);
+  const raw: [number, number][] = [];
+  for (let k = 0; k < count; k++) raw.push([rng.range(-1, 1) * aspect, rng.range(-1, 1) / aspect]);
+  const hull = convexHull(raw);
+  // kenar ortalarına girinti/çıkıntı
+  const pts: [number, number][] = [];
+  for (let k = 0; k < hull.length; k++) {
+    const a = hull[k]!;
+    const b = hull[(k + 1) % hull.length]!;
+    pts.push(a);
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.35) continue;
+    // kabuk saat yönünün tersine: içe normal (-dz, dx)
+    const push = rng.range(-0.2, 0.85) * wiggle * len * (rng.next() < 0.7 ? 1 : 0.4);
+    const t = rng.range(0.35, 0.65);
+    pts.push([a[0] + dx * t + (-dz / len) * push, a[1] + dz * t + (dx / len) * push]);
+  }
+  // birbirine çok yakın noktaları ayır
+  for (let it = 0; it < 6; it++) {
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const dx = pts[j]![0] - pts[i]![0];
+        const dz = pts[j]![1] - pts[i]![1];
+        const d = Math.hypot(dx, dz);
+        const min = 0.32;
+        if (d < min && d > 1e-6) {
+          const f = (min - d) / 2 / d;
+          pts[i]![0] -= dx * f;
+          pts[i]![1] -= dz * f;
+          pts[j]![0] += dx * f;
+          pts[j]![1] += dz * f;
+        }
+      }
+    }
+  }
+  const rot = rng.range(0, Math.PI * 2);
+  const out: number[] = [];
+  const m = pts.length;
+  const PER = 48;
+  for (let k = 0; k < m; k++) {
+    const p0 = pts[(k - 1 + m) % m]!;
+    const p1 = pts[k]!;
+    const p2 = pts[(k + 1) % m]!;
+    const p3 = pts[(k + 2) % m]!;
+    for (let q = 0; q < PER; q++) {
+      const [x, z] = bspline(p0, p1, p2, p3, q / PER);
+      out.push(x * Math.cos(rot) - z * Math.sin(rot), x * Math.sin(rot) + z * Math.cos(rot));
+    }
+  }
+  return out;
+}
+
+/**
+ * Sivri yerleri yerel olarak yumuşat: yarıçapı minRadius'un altındaki noktalar komşularının ortasına çekilir
+ * (yalnız oralar; düzlükler ve geniş virajlar olduğu gibi kalır). Her turda pist yeniden STEP aralığa ölçeklenir.
+ */
+function relaxed(dense: number[], n: number, minRadius: number): Float32Array {
+  let pts = resample(dense, n);
+  const target = minRadius * 1.15;
+  for (let round = 0; round < 12; round++) {
+    let tight = 0;
+    for (let it = 0; it < 25; it++) {
+      const h = headings(pts, n);
+      const next = new Float32Array(pts);
+      tight = 0;
+      for (let i = 0; i < n; i++) {
+        const turn = Math.abs(angDiff(h[(i + 3) % n]!, h[(i - 3 + n) % n]!));
+        if (turn < 1e-6 || (6 * STEP) / turn >= target) continue;
+        tight++;
+        // bu nokta ve çevresi komşu ortalamasına
+        for (let k = -2; k <= 2; k++) {
+          const j = (i + k + n) % n;
+          const a = (j - 1 + n) % n;
+          const b = (j + 1) % n;
+          next[j * 2] = (pts[a * 2]! + pts[j * 2]! * 2 + pts[b * 2]!) / 4;
+          next[j * 2 + 1] = (pts[a * 2 + 1]! + pts[j * 2 + 1]! * 2 + pts[b * 2 + 1]!) / 4;
+        }
+      }
+      pts = next;
+      if (!tight) break;
+    }
+    pts = resample(Array.from(pts), n);
+    if (!tight) break;
+  }
+  return pts;
+}
+
+/** Düzgün kübik B-spline: noktalara yaklaşır ama içinden geçmez, köşeleri yuvarlar (viraj yarıçapı büyür) */
+function bspline(p0: [number, number], p1: [number, number], p2: [number, number], p3: [number, number], t: number): [number, number] {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const b0 = (1 - 3 * t + 3 * t2 - t3) / 6;
+  const b1 = (4 - 6 * t2 + 3 * t3) / 6;
+  const b2 = (1 + 3 * t + 3 * t2 - 3 * t3) / 6;
+  const b3 = t3 / 6;
+  return [b0 * p0[0] + b1 * p1[0] + b2 * p2[0] + b3 * p3[0], b0 * p0[1] + b1 * p1[1] + b2 * p2[1] + b3 * p3[1]];
+}
+
+/** Merkezcil Catmull-Rom (alpha 0,5): sivri ilmek ve taşma yapmaz */
+function catmull(p0: [number, number], p1: [number, number], p2: [number, number], p3: [number, number], t: number): [number, number] {
+  const tj = (a: [number, number], b: [number, number]) => Math.max(1e-4, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
+  const t0 = 0;
+  const t1 = t0 + tj(p0, p1);
+  const t2 = t1 + tj(p1, p2);
+  const t3 = t2 + tj(p2, p3);
+  const u = t1 + (t2 - t1) * t;
+  const lerp = (a: [number, number], b: [number, number], ta: number, tb: number): [number, number] => {
+    const w = (u - ta) / (tb - ta);
+    return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w];
+  };
+  const a1 = lerp(p0, p1, t0, t1);
+  const a2 = lerp(p1, p2, t1, t2);
+  const a3 = lerp(p2, p3, t2, t3);
+  const b1 = lerp(a1, a2, t0, t2);
+  const b2 = lerp(a2, a3, t1, t3);
+  return lerp(b1, b2, t1, t2);
+}
+
+/** Andrew'un monoton zinciri: saat yönünün tersine dışbükey kabuk */
+function convexHull(points: [number, number][]): [number, number][] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper: [number, number][] = [];
+  for (const q of [...p].reverse()) {
+    while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)].map((q) => [q[0], q[1]] as [number, number]);
+}
+
+/** Pistin viraj özeti: en keskin virajın açısı (rad, 40 m içinde) ve ters yöne toplam dönüş (rad) */
+export function trackCharacter(px: ArrayLike<number>, pz: ArrayLike<number>, n: number): { sharpest: number; counter: number } {
+  const h = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = (i - 1 + n) % n;
+    const b = (i + 1) % n;
+    h[i] = Math.atan2(px[b]! - px[a]!, pz[b]! - pz[a]!);
+  }
+  let total = 0;
+  const d = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    d[i] = angDiff(h[(i + 1) % n]!, h[i]!);
+    total += d[i]!;
+  }
+  const dir = Math.sign(total) || 1;
+  // ters yöne dönüş: S virajları ve girintiler (donut pistte ~0)
+  let counter = 0;
+  const W = 6;
+  for (let i = 0; i < n; i += W) {
+    let seg = 0;
+    for (let k = 0; k < W; k++) seg += d[(i + k) % n]!;
+    if (Math.sign(seg) === -dir) counter += Math.abs(seg);
+  }
+  const win = Math.round(40 / STEP);
+  let sharpest = 0;
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    for (let k = 0; k < win; k++) sum += d[(i + k) % n]!;
+    sharpest = Math.max(sharpest, Math.abs(sum));
+  }
+  return { sharpest, counter };
+}
+
+/** Sıkıcı (donut) pistleri ele: en az bir sert viraj (40 m'de ≥ 95°) ve ters yöne en az ~80° dönüş */
+function lively(pts: Float32Array, n: number): boolean {
+  const px = new Float32Array(n);
+  const pz = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    px[i] = pts[i * 2]!;
+    pz[i] = pts[i * 2 + 1]!;
+  }
+  const c = trackCharacter(px, pz, n);
+  return c.sharpest >= (95 * Math.PI) / 180 && c.counter >= (80 * Math.PI) / 180;
 }
 
 /** wiggle 0: düzgün elips (hep geçerli yedek). Çıktı: yoğun kapalı çizgi x,z,... */
@@ -104,12 +335,20 @@ function headings(pts: Float32Array, n: number): Float64Array {
 const angDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 function valid(pts: Float32Array, n: number, opt: LoopOptions): boolean {
+  return validRadius(pts, n, opt) && validGap(pts, n, opt);
+}
+
+function validRadius(pts: Float32Array, n: number, opt: LoopOptions): boolean {
   const h = headings(pts, n);
   const w = 3;
   for (let i = 0; i < n; i++) {
     const turn = Math.abs(angDiff(h[(i + w) % n]!, h[(i - w + n) % n]!));
     if (turn > 1e-6 && (2 * w * STEP) / turn < opt.minRadius) return false;
   }
+  return true;
+}
+
+function validGap(pts: Float32Array, n: number, opt: LoopOptions): boolean {
   const far = Math.ceil((Math.PI * opt.minRadius) / STEP);
   const gap2 = opt.minGap * opt.minGap;
   for (let i = 0; i < n; i++) {
@@ -204,6 +443,16 @@ export function roadWidths(t: Track, rng: Rng, o: WidthOptions): Float32Array {
   ];
   const h = new Float64Array(n);
   for (let i = 0; i < n; i++) h[i] = Math.atan2(t.tx[i]!, t.tz[i]!);
+  // Pistin uzak bir parçası yakından geçiyorsa yol orada daralır: iki duvar çakışmasın
+  const near = new Float32Array(n).fill(Infinity);
+  const far = Math.ceil((Math.PI * 30) / STEP);
+  for (let i = 0; i < n; i++) {
+    for (let j = i + far; j < n && n - (j - i) >= far; j++) {
+      const d = Math.hypot(t.px[i]! - t.px[j]!, t.pz[i]! - t.pz[j]!);
+      if (d < near[i]!) near[i] = d;
+      if (d < near[j]!) near[j] = d;
+    }
+  }
   const raw = new Float32Array(n);
   const w = 3;
   for (let i = 0; i < n; i++) {
@@ -212,7 +461,7 @@ export function roadWidths(t: Track, rng: Rng, o: WidthOptions): Float32Array {
     for (const wv of waves) v += wv.a * Math.sin(wv.k * th + wv.p);
     const turn = Math.abs(angDiff(h[(i + w) % n]!, h[(i - w + n) % n]!));
     const radius = turn > 1e-6 ? (2 * w * STEP) / turn : Infinity;
-    v = Math.min(v, radius - o.verge - 2);
+    v = Math.min(v, radius - o.verge - 2, (near[i]! - 2 * o.verge - 1) / 2 - 1);
     // başlangıç çizgisi çevresi sabit
     const d = Math.min(i, n - i) * STEP;
     const f = Math.min(1, Math.max(0, (d - o.startFlat) / 40));

@@ -94,14 +94,14 @@ export const CAR_TUNING = {
   /** Karda en yüksek hız */
   snowMaxSpeed: 15,
   /** Kapalı devrenin bir turu; laps × lapLength ≈ 60-70 sn yarış */
-  lapLength: 640,
+  lapLength: 800,
   laps: 3,
   /** Pist üreteci: en dar viraj yarıçapı (yol+kar iç kenarda katlanmasın; dar virajda yol roadWidths ile daralır) */
-  minCurveRadius: 26,
+  minCurveRadius: 20,
   /** Pistin uzak iki parçası arası en az mesafe (karşılıklı duvarlar çakışmasın, ~2×(roadHalfWidth+snowWidth)'ten büyük) */
-  minTrackGap: 52,
+  minTrackGap: 40,
   /** Sınır süre */
-  timeLimit: 100,
+  timeLimit: 115,
   /** İlk bitirenden sonra diğerlerine kalan süre */
   endAfterFirstFinish: 15,
   countdown: 3,

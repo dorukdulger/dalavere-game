@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { makeRng } from '../rng';
 import { ground } from '../world';
 import { buildDecor } from './decor';
-import { THEMES, type Theme, type ThemeId } from './themes';
+import { THEMES, trackSeed, type Theme, type ThemeId } from './themes';
 import { STEP, buildLoopTrack, ribbon, roadWidths, type Track } from './track';
 import type { Ramp } from './physics';
 import { CAR_TUNING as T } from './tuning';
@@ -60,7 +60,7 @@ export interface Course {
 
 export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
   const theme = THEMES[themeId];
-  const track = buildLoopTrack(makeRng(seed), T.lapLength, { minRadius: T.minCurveRadius, minGap: T.minTrackGap, wiggle: theme.shape.wiggle, aspect: theme.shape.aspect });
+  const track = buildLoopTrack(makeRng(trackSeed(seed, theme.id)), T.lapLength, { minRadius: T.minCurveRadius, minGap: T.minTrackGap, wiggle: theme.shape.wiggle, aspect: theme.shape.aspect });
   // Faz C: değişken yol genişliği (ayrı rastgele akış: pist şekli ve dekor eskisiyle aynı kalır)
   track.hw = roadWidths(track, makeRng((seed ^ 0x2c1b3c6d) >>> 0), {
     base: T.roadHalfWidth, min: T.roadMinHalfWidth, max: T.roadMaxHalfWidth, verge: T.snowWidth, startFlat: 40,
