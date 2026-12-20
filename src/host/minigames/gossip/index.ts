@@ -2,7 +2,7 @@ import type { ControlLayout, PlayerInput } from '../../../shared/protocol';
 import type { GameContext } from '../types';
 import { PartyGame, esc, type PartyStep } from '../_party/base';
 import { loadContent } from '../_party/content';
-import { isSuffix, withSuffix } from '../../../shared/turkish';
+import { capitalizeFirst, isSuffix, withSuffix } from '../../../shared/turkish';
 
 export const META = {
   id: 'gossip',
@@ -44,7 +44,9 @@ export function renderPrompt(
     out += lit(prompt.slice(last, m.index));
     if (m[1]) {
       const p = cast[Number(m[1]) - 1] ?? { name: '?', color: '#fff' };
-      const text = m[2] && isSuffix(m[2]) ? withSuffix(p.name, m[2]) : p.name;
+      let text = m[2] && isSuffix(m[2]) ? withSuffix(p.name, m[2]) : p.name;
+      // Cümle başındaki ad büyük harfle (adlar "ayak yalarım" gibi küçük de yazılmış olabilir)
+      if (/^\s*$|[.!?]\s+$/.test(prompt.slice(0, m.index))) text = capitalizeFirst(text);
       out += opts.html ? `<span class="who" style="color:${p.color}">${esc(text)}</span>` : text;
     } else if (opts.html) {
       out += opts.answer ? `<b class="fill">${esc(opts.answer)}</b>` : '<u class="blank"></u>';
