@@ -237,8 +237,8 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
 
   function makeRide(d: CarSnapCar): Ride {
     const model = makeCarModel(d.ci);
-    // kendi arabanın far ışığı kameranın önüne sis gibi düşmesin
-    model.beams.visible = d.id !== me && !!themeId && isNightTheme(THEMES[themeId]);
+    // far ışığı yolda aydınlık leke (kendi arabanda da: önündeki yolu aydınlatır)
+    model.beams.visible = !!themeId && isNightTheme(THEMES[themeId]);
     const driver = new Character(info(d), false);
     model.seat.add(driver.root);
     let label: THREE.Sprite | null = null;

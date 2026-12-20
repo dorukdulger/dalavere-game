@@ -160,6 +160,12 @@ export function themeScene(t: Theme): THREE.Scene {
 }
 
 /** Ayar deposu anahtarı (TV'de, lobi ve test paneli yazar, oyun okur) */
+/** Pist şeklinin tohumu: tema da katılır (aynı tohum farklı temada farklı pist; Karlı Şehir'de tohumun kendisi) */
+export function trackSeed(seed: number, id: ThemeId): number {
+  const salt: Record<ThemeId, number> = { kar: 0, bogaz: 0x3b9ac9ff, kapadokya: 0x6d2b79f5, neon: 0x1b873593 };
+  return (seed ^ salt[id]) >>> 0;
+}
+
 /** Gece pisti mi (gök koyu): farlar yanar */
 export function isNightTheme(t: Theme): boolean {
   const c = parseInt(t.sky.slice(1), 16);

@@ -47,8 +47,21 @@ describe('Pahalı Araba Faz C: değişken yol genişliği', () => {
     }
   });
 
-  it('karşılıklı iki yolun duvarları çakışmaz (en geniş yolda bile)', () => {
-    expect(T.minTrackGap).toBeGreaterThan(2 * (T.roadMaxHalfWidth + T.snowWidth));
+  it('karşılıklı iki yolun duvarları çakışmaz: yaklaşan parçalarda yol daralır', () => {
+    expect(T.minTrackGap).toBeGreaterThan(2 * (T.roadMinHalfWidth + T.snowWidth));
+    for (const id of THEME_IDS) {
+      for (let seed = 1; seed <= 8; seed++) {
+        const t = build(id, seed);
+        const w = roadWidths(t, makeRng(seed), opts);
+        const far = Math.ceil((Math.PI * 30) / STEP);
+        for (let i = 0; i < t.n; i += 2) {
+          for (let j = i + far; j < t.n && t.n - (j - i) >= far; j += 2) {
+            const d = Math.hypot(t.px[i]! - t.px[j]!, t.pz[i]! - t.pz[j]!);
+            expect(d, `${id} ${seed} ${i}-${j}`).toBeGreaterThan(w[i]! + w[j]! + 2 * T.snowWidth);
+          }
+        }
+      }
+    }
   });
 });
 

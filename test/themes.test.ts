@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { STEP, buildLoopTrack } from '../src/shared/expensive-car/track';
-import { THEMES, THEME_IDS, pickTheme } from '../src/shared/expensive-car/themes';
+import { STEP, buildLoopTrack, trackCharacter } from '../src/shared/expensive-car/track';
+import { THEMES, THEME_IDS, pickTheme, trackSeed } from '../src/shared/expensive-car/themes';
 import { makeRng } from '../src/shared/rng';
 import { CAR_TUNING as T } from '../src/shared/expensive-car/tuning';
 
@@ -46,10 +46,27 @@ describe('Pahalı Araba pist temaları', () => {
     expect(new Set(shapes).size).toBe(THEME_IDS.length);
   });
 
-  it('karlı şehir ilk pistle birebir aynı (eski tohumlar aynı pisti verir)', () => {
-    const a = buildLoopTrack(makeRng(42), T.lapLength, base);
-    const sh = THEMES.kar.shape;
-    const b = buildLoopTrack(makeRng(42), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect });
-    for (let i = 0; i < a.n; i += 17) expect(b.px[i]).toBeCloseTo(a.px[i]!, 3);
+  it('aynı tohum + tema her zaman aynı pist (telefon da aynısını kurar)', () => {
+    for (const id of THEME_IDS) {
+      const sh = THEMES[id].shape;
+      const a = buildLoopTrack(makeRng(trackSeed(42, id)), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect });
+      const b = buildLoopTrack(makeRng(trackSeed(42, id)), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect });
+      expect([...b.px]).toEqual([...a.px]);
+    }
+  });
+
+  it('pistler donut değil (Aralık 20): sert viraj ve ters yöne dönüş (S, girinti) var', () => {
+    let lively = 0;
+    let total = 0;
+    for (const id of THEME_IDS) {
+      const sh = THEMES[id].shape;
+      for (let seed = 1; seed <= 20; seed++) {
+        const t = buildLoopTrack(makeRng(trackSeed(seed, id)), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect });
+        const c = trackCharacter(t.px, t.pz, t.n);
+        total++;
+        if (c.sharpest >= (95 * Math.PI) / 180 && c.counter >= (80 * Math.PI) / 180) lively++;
+      }
+    }
+    expect(lively / total).toBeGreaterThan(0.9);
   });
 });

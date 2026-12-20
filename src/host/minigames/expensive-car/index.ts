@@ -421,7 +421,11 @@ export class ExpensiveCar implements MiniGame {
       model.seat.add(driver.root);
       const label = makeLabel(info.name, PLAYER_COLORS[info.colorIndex]?.hex ?? '#fff');
       label.position.set(0, 4, 0);
-      label.scale.set(4.5, 1.12, 1);
+      // Ekranda sabit boy (kullanıcı isteği, Aralık 20): kameraya yaklaşan arabanın adı büyüyüp ekranı kaplamasın.
+      // sizeAttenuation kapalıyken ölçek görüş açısına göredir: yükseklik ekranın ~%3,2'si.
+      label.material.sizeAttenuation = false;
+      const lh = 0.032 * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+      label.scale.set(lh * 4, lh, 1);
       model.group.add(label);
       this.scene.add(model.group);
       const car: Car = {
@@ -684,6 +688,8 @@ export class ExpensiveCar implements MiniGame {
     // Driftte gövde viraja doğru açılı durur
     g.rotation.y = c.heading - c.drift * 0.3 + spinAngle(c);
     animateCar(c.model, c, c.steer, dt);
+    // kameranın dibindeki arabanın adı görüşü kapatmasın
+    c.label.visible = this.camera.position.distanceTo(g.position) > 9;
     g.visible = c.ghostT <= 0 || Math.floor(c.ghostT * 10) % 2 === 0;
     c.driver.animate(dt, c.spinT > 0 ? 1 : 0.2);
     applyItemFx(c.model, c, T.shrinkScale, dt);
