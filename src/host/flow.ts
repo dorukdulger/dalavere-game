@@ -10,13 +10,28 @@ import { gameById } from './minigames/registry';
 import type { GameContext, MiniGame } from './minigames/types';
 import { makeRng } from '../shared/rng';
 import {
-  applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, scoreboard, standings,
+  applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, rankByPoints, scoreboard, standings,
 } from './scoring';
 import { freshMemory, markPlayed, pickSituations, type SituationPick } from './situations';
 import { nightSummary, playSlides, type RoundRecord, type Slide } from './wrapped';
 import { instantCaption } from './captions';
 
-type Step = 'waiting' | 'announce' | 'clip' | 'photos' | 'intro' | 'play' | 'result' | 'scoreboard' | 'wrapped' | 'final';
+type Step = 'waiting' | 'announce' | 'clip' | 'photos' | 'intro' | 'play' | 'result' | 'blockboard' | 'scoreboard' | 'wrapped' | 'final';
+
+/**
+ * Oyun bloğu (kullanıcı isteği, Aralık 20): aynı oyunun art arda oynanan turları. Tur aralarında yalnız
+ * tur sonucu; blok bitince o oyunun toplam puanına göre klip → o oyunun sıralaması → genel puan tablosu.
+ */
+interface Block {
+  gameId: string;
+  title: string;
+  icon: string;
+  rounds: number;
+  points: Record<string, number>;
+  perf: Record<string, number[]>;
+  totalsBefore: Record<string, number>;
+  margin?: number;
+}
 /** single: tek oyun (test) · mixed: Karışık Gece · custom: Özel Seçim. Foto adımı ve sunumu yalnızca parti modlarında. */
 export type NightMode = 'single' | 'mixed' | 'custom';
 
@@ -74,6 +89,9 @@ export class Flow {
   private prevTotals: Record<string, number> = {};
   private lastPoints: Record<string, number> = {};
   private bag: string[] = [];
+  private block: Block | null = null;
+  /** Bu tur oyunun son turu mu (klip + oyun sıralaması + genel tablo gelir) */
+  private blockEnds = true;
   private lastGameId: string | null = null;
   private game: MiniGame | null = null;
   private participants: string[] = [];
@@ -261,16 +279,53 @@ export class Flow {
         this.startGame();
         break;
       case 'result':
-        this.playResultMeme();
+        // Oyunun turları sürüyorsa klip ve tablo yok: doğrudan sonraki tur
+        if (this.blockEnds) this.playResultMeme();
+        else this.nextRound();
+        break;
+      case 'blockboard':
+        this.showScoreboard();
         break;
       case 'scoreboard':
-        this.app.net.send({ type: 'save_scores', data: { round: this.round + 1, totalRounds: this.totalRounds, scores: this.scores, players: [...this.everyone.values()].map((p) => ({ id: p.id, name: p.name })) } });
-        this.disposeGame();
-        this.round++;
-        this.beginRound();
+        this.nextRound();
         break;
       default:
         break;
+    }
+  }
+
+  private nextRound() {
+    this.app.net.send({ type: 'save_scores', data: { round: this.round + 1, totalRounds: this.totalRounds, scores: this.scores, players: [...this.everyone.values()].map((p) => ({ id: p.id, name: p.name })) } });
+    this.disposeGame();
+    this.round++;
+    this.beginRound();
+  }
+
+  /** Klipten sonra: oyun birden çok tur oynandıysa önce o oyunun sıralaması, sonra genel tablo */
+  private afterMeme() {
+    if (this.block && this.block.rounds > 1) this.showBlockBoard();
+    else this.showScoreboard();
+  }
+
+  /** O oyunun (bloğun) toplam puan sıralaması */
+  private showBlockBoard() {
+    const block = this.block!;
+    this.step = 'blockboard';
+    this.timer = DUR.scoreboard;
+    const ranking = rankByPoints(block.points);
+    const places = placesFromRanking(ranking);
+    const max = Math.max(1, ...Object.values(block.points));
+    let i = 0;
+    const rows = ranking.flatMap((g) => g.map((id) => {
+      const pts = block.points[id] ?? 0;
+      return this.rowHtml(id, places[id]!, '', String(pts), i++, places[id] === 1, Math.max(2, Math.round((pts / max) * 100)));
+    }));
+    this.setScreen(`
+      <div class="board"><h2>${block.icon} ${escapeHtml(block.title)} sıralaması<small>${block.rounds} turun toplamı</small></h2>
+      <div class="rows" style="${rowsStyle(rows.length)}">${rows.join('')}</div></div>`);
+    for (const id of this.known) {
+      const place = places[id] ?? null;
+      this.app.view(id, { screen: 'result', title: `${block.title} sıralaması`, place, points: block.points[id] ?? 0, total: this.scores.totals[id] ?? 0 });
     }
   }
 
@@ -297,7 +352,7 @@ export class Flow {
       else if (this.photoShow) this.photoShow.skip();
       else if (this.step === 'wrapped') this.slides?.skip();
       else if (this.step === 'photos') this.endPhotoStep();
-      else if (['announce', 'result', 'scoreboard'].includes(this.step)) this.timer = 0;
+      else if (['announce', 'result', 'blockboard', 'scoreboard'].includes(this.step)) this.timer = 0;
       else if (this.step === 'intro' && this.initDone) {
         // Boşluk: hazır olmayanları beklemeden başlat
         this.introGo = true;
@@ -452,6 +507,19 @@ export class Flow {
   private nextGameId(): string {
     const ids = this.gameIds.filter((id) => gameById(id));
     if (ids.length === 1) return ids[0]!;
+    this.fillBag(ids);
+    return this.bag.shift()!;
+  }
+
+  /** Sıradaki turun oyunu (torbadan almadan) */
+  private peekNextGameId(): string | undefined {
+    const ids = this.gameIds.filter((id) => gameById(id));
+    if (ids.length === 1) return ids[0];
+    this.fillBag(ids);
+    return this.bag[0];
+  }
+
+  private fillBag(ids: string[]) {
     if (!this.bag.length) {
       if (this.sequential) {
         // Özel seçim: host'un belirlediği sırayla, karıştırmadan.
@@ -462,7 +530,6 @@ export class Flow {
         if (this.bag.length > 1 && this.bag[0] === this.lastGameId) this.bag.push(this.bag.shift()!);
       }
     }
-    return this.bag.shift()!;
   }
 
   private prepareGame() {
@@ -666,32 +733,51 @@ export class Flow {
     this.history.push({ gameId: game.id, title: game.title, icon: gameById(game.id)?.icon ?? '🎮', ranking, places, performance: result.performance, points: pts });
     this.hud.innerHTML = ''; // oyun göstergeleri sonuç ekranını kalabalıklaştırmasın
 
-    // Meme durumu (4.1)
-    const picked = pickSituations(
-      {
-        round: this.round + 1,
-        ranking,
-        performance: result.performance,
-        marginSeconds: result.marginSeconds,
-        totalsBefore: this.prevTotals,
-        totalsAfter: { ...this.scores.totals },
-        players: [...this.known],
-        maxPossible: this.maxPossible,
-      },
-      this.memory,
-    );
-    this.memory = picked.memory;
-    this.pendingPicks = picked.picks;
+    // Oyun bloğu: aynı oyunun art arda turları toplanır
+    if (!this.block || this.block.gameId !== game.id) {
+      this.block = { gameId: game.id, title: game.title, icon: gameById(game.id)?.icon ?? '🎮', rounds: 0, points: {}, perf: {}, totalsBefore: { ...this.prevTotals } };
+    }
+    const block = this.block;
+    block.rounds++;
+    block.margin = result.marginSeconds;
+    for (const id of this.participants) {
+      block.points[id] = (block.points[id] ?? 0) + (pts[id] ?? 0);
+      (block.perf[id] ??= []).push(result.performance[id] ?? 0);
+    }
+    this.blockEnds = this.round + 1 >= this.totalRounds || this.peekNextGameId() !== game.id;
     this.app.log(`süre ${((performance.now() - this.playStarted) / 1000).toFixed(1)} sn · sonuç: ${ranking.map((g) => g.map((id) => this.name(id)).join('=')).join(' > ')}${result.marginSeconds !== undefined ? ` · fark ${result.marginSeconds}s` : ''}`);
-    this.app.log(`uyan durumlar: ${picked.picks.map((p) => p.id).join(', ')}`);
-    this.app.memes.preload(picked.picks.map((p) => p.id));
+
+    // Meme durumu (4.1): yalnız oyun bloğu bitince, bloğun toplam puanına göre
+    this.pendingPicks = [];
+    if (this.blockEnds) {
+      const blockRanking = rankByPoints(block.points);
+      const avgPerf: Record<string, number> = {};
+      for (const [id, list] of Object.entries(block.perf)) avgPerf[id] = Math.round(list.reduce((a, b) => a + b, 0) / list.length);
+      const picked = pickSituations(
+        {
+          round: this.round + 1,
+          ranking: blockRanking,
+          performance: avgPerf,
+          marginSeconds: block.rounds === 1 ? block.margin : undefined,
+          totalsBefore: block.totalsBefore,
+          totalsAfter: { ...this.scores.totals },
+          players: [...this.known],
+          maxPossible: this.maxPossible,
+        },
+        this.memory,
+      );
+      this.memory = picked.memory;
+      this.pendingPicks = picked.picks;
+      this.app.log(`${block.title} bitti (${block.rounds} tur) · uyan durumlar: ${picked.picks.map((p) => p.id).join(', ')}`);
+      this.app.memes.preload(picked.picks.map((p) => p.id));
+    }
 
     this.step = 'result';
     this.timer = DUR.result;
     this.app.sfx.fanfare();
     const rows = ranking.flatMap((group) => group.map((id) => ({ id, place: places[id]!, gain: pts[id] ?? 0 })));
     this.setScreen(`
-      <div class="board"><h2>Tur Sonucu${mult > 1 ? '<small>🔥 2 kat puan</small>' : ''}</h2>
+      <div class="board"><h2>Tur Sonucu${mult > 1 ? '<small>🔥 2 kat puan</small>' : ''}${block.rounds > 1 || !this.blockEnds ? `<small>${block.icon} ${escapeHtml(block.title)} · ${block.rounds}. tur</small>` : ''}</h2>
       <div class="rows" style="${rowsStyle(rows.length)}">
         ${rows.map((r, i) => this.rowHtml(r.id, r.place, `+${r.gain}`, String(this.scores.totals[r.id] ?? 0), i, r.place === 1, this.barPct(this.scores.totals[r.id] ?? 0))).join('')}
       </div></div>`);
@@ -718,7 +804,7 @@ export class Flow {
       this.app.viewAll({ screen: 'watch' });
       const token = ++this.clipToken;
       void this.app.memes.playFull(img.situation, { caption: img.caption || undefined, kind: 'image' }).then(() => {
-        if (token === this.clipToken && !this.destroyed) this.showScoreboard();
+        if (token === this.clipToken && !this.destroyed) this.afterMeme();
       });
       return;
     }
@@ -726,12 +812,12 @@ export class Flow {
     const chosen = this.chooseClip(this.pendingPicks);
     if (!chosen) {
       this.app.log('meme: klip yok, atlandı');
-      return this.showScoreboard();
+      return this.afterMeme();
     }
     this.memory = markPlayed(this.memory, chosen.id, chosen.subject);
     this.app.log(`meme: ${chosen.id}`);
     const caption = captionFor(chosen.id, chosen.subject ? this.name(chosen.subject) : '', chosen.subject2 ? this.name(chosen.subject2) : '');
-    if (!this.playClips([{ id: chosen.id, caption }], () => this.showScoreboard())) this.showScoreboard();
+    if (!this.playClips([{ id: chosen.id, caption }], () => this.afterMeme())) this.afterMeme();
   }
 
   private showScoreboard() {
@@ -838,13 +924,16 @@ export class Flow {
   private finalClips(): ClipReq[] {
     const table = standings(this.scores, [...this.known]);
     const last = table[table.length - 1];
-    const seconds = [...table].sort((a, b) => b.seconds - a.seconds)[0];
     const champ = table[0];
+    // Genel ikinci (Aralık 20, kullanıcı: "2. için hiçbir klip oynamadı"; önceden yalnız en çok tur ikincisi
+    // olan şampiyondan farklıysa çalıyordu). Klipleri final-cok-ikinci havuzundan.
+    const second = table.length > 2 ? table[1] : undefined;
     const clips: ClipReq[] = [];
     if (last && table.length > 1) clips.push({ id: 'final-sonuncu', caption: `Sonuncu: ${this.name(last.id)} 🫡` });
-    const secondLast = table.length > 2 ? table[table.length - 2] : undefined;
+    // Sondan ikinci, ikinciyle aynı kişiyse (3 kişilik gece) bir kez: ikinci olarak
+    const secondLast = table.length > 3 ? table[table.length - 2] : undefined;
     if (secondLast) clips.push({ id: 'final-sondan-ikinci', caption: `Sondan ikinci: ${this.name(secondLast.id)} 😬` });
-    if (seconds && seconds.seconds > 0 && seconds.id !== champ?.id) clips.push({ id: 'final-cok-ikinci', caption: `Hep ikinci: ${this.name(seconds.id)} 🥈` });
+    if (second) clips.push({ id: 'final-cok-ikinci', caption: `İkinci: ${this.name(second.id)} 🥈` });
     if (champ) clips.push({ id: 'final-birinci', caption: `ŞAMPİYON: ${this.name(champ.id)} 👑` });
     return clips.filter((c) => this.app.memes.has(c.id));
   }

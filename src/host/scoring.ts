@@ -22,6 +22,20 @@ export function roundPoints(ranking: Ranking, multiplier = 1): Record<string, nu
   return out;
 }
 
+/** Puana göre sıralama (eşit puan aynı grupta): oyun bloğunun toplamından sıralama çıkarır */
+export function rankByPoints(points: Record<string, number>): Ranking {
+  const ids = Object.keys(points).sort((a, b) => (points[b] ?? 0) - (points[a] ?? 0));
+  const out: Ranking = [];
+  let prev: number | null = null;
+  for (const id of ids) {
+    const p = points[id] ?? 0;
+    if (prev !== null && p === prev) out[out.length - 1]!.push(id);
+    else out.push([id]);
+    prev = p;
+  }
+  return out;
+}
+
 /** Standart yarışma sıralaması: [["a"],["b","c"],["d"]] → a:1, b:2, c:2, d:4 */
 export function placesFromRanking(ranking: Ranking): Record<string, number> {
   const out: Record<string, number> = {};

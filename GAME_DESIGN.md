@@ -23,8 +23,10 @@ Evde, tek büyük ekran (TV veya laptop) etrafında oynanan 3D parti oyunu. Herk
 ## 2. Oyun akışı
 
 ```
-Lobi → [Tanıtım → Mini oyun → Sonuç → Meme → Puan tablosu] × N tur → Final
+Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme → Oyun sıralaması → Puan tablosu ] × oyunlar → Final
 ```
+
+**Oyun blokları (Aralık 20, kullanıcı isteği):** Aynı oyun art arda oynanıyorsa (Özel Seçim'de "×3" ya da tek oyun modu) tur aralarında yalnız tur sonucu gösterilir. Oyunun son turundan sonra: o oyunun **toplam** puanına göre seçilen meme klibi → o oyunun sıralaması ("Hızlı Hesap sıralaması · 2 turun toplamı", yalnız birden çok tur oynandıysa) → genel puan tablosu. Karışık Gece'de her oyun tek tur olduğundan sıra eskisi gibi. Test panelinde "🧩 blok" bunu dener.
 
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
@@ -32,8 +34,9 @@ Lobi → [Tanıtım → Mini oyun → Sonuç → Meme → Puan tablosu] × N tur
 | Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (⏳/✅ çipleri) | Kontrolün kendisi (denenebilir) + "✅ Hazırım" düğmesi |
 | Mini oyun | 60-90 sn | Oyun | Kontrol |
 | Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
-| Meme | en fazla 30 sn | Tam ekran klip | Kilitli: "Ekrana bak" |
-| Puan tablosu | 6 sn | Animasyonlu sıralama | Toplam puanın |
+| Meme | en fazla 30 sn (oyun bitince) | Tam ekran klip | Kilitli: "Ekrana bak" |
+| Oyun sıralaması | 6 sn (oyun birden çok tur oynandıysa) | O oyunun turlarının toplamı | O oyundaki sıran |
+| Puan tablosu | 6 sn (oyun bitince) | Animasyonlu sıralama | Toplam puanın |
 
 **Uzunluk seçenekleri:** 10 tur (~30 dk), 20 tur (~60 dk), 30 tur (~90 dk). Varsayılan 10.
 
@@ -268,7 +271,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `son-3-tur` | Son 3 tur başlarken, puan ikiye katlanma duyurusuyla (tam ekran) |
 | `son-tur` | Son tura girerken (3+ turluk gecede, tam ekran) |
 | `final-sondan-ikinci` | Finalde sondan ikinci için |
-| `final-cok-ikinci` | Finalde en çok 2. olan kişi için |
+| `final-cok-ikinci` | Finalde genel ikinci için (Aralık 20; önceden "en çok tur ikincisi", şampiyonla aynıysa hiç çalmıyordu) |
 | `final-sonuncu` | Finalde sonuncu için |
 | `final-birinci` | Finalde şampiyon için, tek klip |
 

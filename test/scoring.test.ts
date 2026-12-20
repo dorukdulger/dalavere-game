@@ -54,3 +54,11 @@ describe('puanlama', () => {
     expect(t2.map((r) => r.place)).toEqual([1, 2, 3, 4]);
   });
 });
+
+import { rankByPoints as rankBy } from '../src/host/scoring';
+describe('oyun bloğu sıralaması', () => {
+  it('puana göre sıralar, eşitler aynı grupta', () => {
+    expect(rankBy({ a: 3, b: 7, c: 3, d: 0 })).toEqual([['b'], ['a', 'c'], ['d']]);
+    expect(rankBy({})).toEqual([]);
+  });
+});
