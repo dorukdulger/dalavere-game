@@ -10,7 +10,7 @@ import { Bursts, HintThrottle, Shake } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 import { animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
 import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, makeZabitaMesh, type Course } from '../../../shared/expensive-car/course';
-import { NO_DRIFT, NO_ITEM_FX, addBoost, driftLevel, isImmune, isWrongWay, spinAngle, stepMotion, steerOf, type Motion } from '../../../shared/expensive-car/physics';
+import { NO_DRIFT, NO_ITEM_FX, addBoost, airHeight, roadHalfAt, driftLevel, isImmune, isWrongWay, spinAngle, stepMotion, steerOf, type Motion } from '../../../shared/expensive-car/physics';
 import { ITEM_FORCE_KEY, ITEM_HELP, ITEM_NAMES, ITEM_USES, isItemId, rollItem, type ItemId } from '../../../shared/expensive-car/items';
 import { allItemIcons, itemIconHtml } from '../../../shared/expensive-car/icons';
 import { CAR_SNAP_HZ, r2, r3, type CarSnap } from '../../../shared/expensive-car/snap';
@@ -545,10 +545,19 @@ export class ExpensiveCar implements MiniGame {
     // Lastik bant: liderden uzaklaştıkça en yüksek hız biraz artar (ışınlama yerine)
     const behind = Math.max(0, Math.min(1, (this.leadProgress - this.progress(c)) / T.rubberBandGap));
     // Hareket telefondaki tahminle AYNI kod (shared/expensive-car/physics.ts)
-    const ev = stepMotion(c, c.steer, dt, { track: this.track, pads: this.course.pads, behind, stopped });
+    const ev = stepMotion(c, c.steer, dt, { track: this.track, pads: this.course.pads, ramps: this.course.ramps, behind, stopped });
     if (ev.pad) {
       this.ctx.sfx.boost();
       this.bursts.emit(new THREE.Vector3(c.x, 0.6, c.z), '#23d5ff', 18, 7);
+    }
+    // Rampa: zıplayış ve iniş hızlanması
+    if (ev.jump) {
+      this.ctx.sfx.whoosh();
+      this.bursts.emit(new THREE.Vector3(c.x, 1.5, c.z), '#ffffff', 14, 6);
+    }
+    if (ev.land) {
+      this.ctx.sfx.boost();
+      this.bursts.emit(this.rearOf(c), '#ffd84a', 18, 7);
     }
     // Drift: arka tekerleklerden seviye renginde kıvılcım; bırakınca mini-turbo
     const level = c.drift ? driftLevel(c.driftT) : 0;
@@ -644,7 +653,7 @@ export class ExpensiveCar implements MiniGame {
 
   private placeModel(c: Car, dt: number) {
     const g = c.model.group;
-    g.position.set(c.x, 0, c.z);
+    g.position.set(c.x, airHeight(c), c.z);
     // Driftte gövde viraja doğru açılı durur
     g.rotation.y = c.heading - c.drift * 0.3 + spinAngle(c);
     const roll = c.spinT > 0 ? 0 : -c.steer * 0.08;
@@ -773,6 +782,7 @@ export class ExpensiveCar implements MiniGame {
     c.s = s;
     c.lap = lap;
     c.spinT = 0;
+    c.airT = 0;
     c.ghostT = T.ghostTime;
   }
 
@@ -954,7 +964,6 @@ export class ExpensiveCar implements MiniGame {
   }
 
   private updateBalls(dt: number) {
-    const wall = T.roadHalfWidth + T.snowWidth - 1;
     for (let k = this.balls.length - 1; k >= 0; k--) {
       const b = this.balls[k]!;
       let done = false;
@@ -982,6 +991,7 @@ export class ExpensiveCar implements MiniGame {
         b.z += b.vz * dt;
         const loc = this.track.locate(b.x, b.z, b.hint);
         b.hint = loc.i;
+        const wall = roadHalfAt(this.track, loc.i) + T.snowWidth - 1;
         if (Math.abs(loc.lateral) > wall) {
           if (b.bounces >= T.shotBounces) done = true;
           else {
@@ -1001,7 +1011,8 @@ export class ExpensiveCar implements MiniGame {
         b.mesh.position.set(b.x, 0.7, b.z);
         if (!done) {
           for (const o of this.cars.values()) {
-            if (o.finished || (o === b.from && b.age < 0.5)) continue;
+            // rampadan zıplayan kartopunun üstünden geçer
+            if (o.finished || o.airT > 0 || (o === b.from && b.age < 0.5)) continue;
             if (Math.hypot(o.x - b.x, o.z - b.z) < T.shotRadius) {
               this.ballHit(b, o);
               done = true;
@@ -1067,7 +1078,7 @@ export class ExpensiveCar implements MiniGame {
       p.life -= dt;
       let gone = false;
       for (const c of this.cars.values()) {
-        if (c.finished || c.ghostT > 0 || (p.arm > 0 && c.info.id === p.owner)) continue;
+        if (c.finished || c.ghostT > 0 || c.airT > 0 || (p.arm > 0 && c.info.id === p.owner)) continue;
         if (Math.hypot(c.x - p.x, c.z - p.z) < T.iceRadius + 0.8) {
           // nazarlı / metrobüsteki buzu ezip geçer
           if (this.hit(c, 'ice')) this.ctx.sfx.slip();
@@ -1263,6 +1274,7 @@ export class ExpensiveCar implements MiniGame {
         mb: r2(c.autoT),
         sk: r2(c.shrinkT),
         cn: c.coins,
+        ar: r2(c.airT),
         pl: k + 1,
       })),
       bx: this.boxes.map((b) => (b.respawn > 0 ? '0' : '1')).join(''),
