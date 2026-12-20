@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STEP, buildLoopTrack, trackCharacter } from '../src/shared/expensive-car/track';
-import { THEMES, THEME_IDS, pickTheme, trackSeed } from '../src/shared/expensive-car/themes';
+import { THEMES, THEME_IDS, loopOptions, pickTheme, trackSeed } from '../src/shared/expensive-car/themes';
 import { makeRng } from '../src/shared/rng';
 import { CAR_TUNING as T } from '../src/shared/expensive-car/tuning';
 
@@ -24,9 +24,8 @@ describe('Pahalı Araba pist temaları', () => {
 
   it('her temanın pisti kapanır, virajı ve karşılıklı duvar aralığı kurala uyar', () => {
     for (const id of THEME_IDS) {
-      const sh = THEMES[id].shape;
       for (let seed = 1; seed <= 25; seed++) {
-        const t = buildLoopTrack(makeRng(seed), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect });
+        const t = buildLoopTrack(makeRng(seed), T.lapLength, loopOptions(id));
         expect(t.length).toBe(t.n * STEP);
         const far = Math.ceil((Math.PI * base.minRadius) / STEP);
         let min = Infinity;
@@ -36,35 +35,32 @@ describe('Pahalı Araba pist temaları', () => {
         expect(min, `${id} tohum ${seed}`).toBeGreaterThanOrEqual(base.minGap - 0.01);
       }
     }
-  });
+  }, 30_000);
 
   it('temalar farklı şekilde pistler kurar (aynı tohum, farklı tema → farklı pist)', () => {
     const shapes = THEME_IDS.map((id) => {
-      const sh = THEMES[id].shape;
-      return [...buildLoopTrack(makeRng(99), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect }).px.slice(0, 20)].join();
+      return [...buildLoopTrack(makeRng(99), T.lapLength, loopOptions(id)).px.slice(0, 20)].join();
     });
     expect(new Set(shapes).size).toBe(THEME_IDS.length);
   });
 
   it('aynı tohum + tema her zaman aynı pist (telefon da aynısını kurar)', () => {
     for (const id of THEME_IDS) {
-      const sh = THEMES[id].shape;
-      const a = buildLoopTrack(makeRng(trackSeed(42, id)), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect });
-      const b = buildLoopTrack(makeRng(trackSeed(42, id)), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect });
+      const a = buildLoopTrack(makeRng(trackSeed(42, id)), T.lapLength, loopOptions(id));
+      const b = buildLoopTrack(makeRng(trackSeed(42, id)), T.lapLength, loopOptions(id));
       expect([...b.px]).toEqual([...a.px]);
     }
   });
 
-  it('pistler donut değil (Aralık 20): sert viraj ve ters yöne dönüş (S, girinti) var', () => {
+  it('pistler donut değil (Aralık 20): sert viraj, ters yöne dönüş (S, girinti) ve en az 8 dönemeç var', () => {
     let lively = 0;
     let total = 0;
     for (const id of THEME_IDS) {
-      const sh = THEMES[id].shape;
       for (let seed = 1; seed <= 20; seed++) {
-        const t = buildLoopTrack(makeRng(trackSeed(seed, id)), T.lapLength, { ...base, wiggle: sh.wiggle, aspect: sh.aspect });
+        const t = buildLoopTrack(makeRng(trackSeed(seed, id)), T.lapLength, loopOptions(id));
         const c = trackCharacter(t.px, t.pz, t.n);
         total++;
-        if (c.sharpest >= (95 * Math.PI) / 180 && c.counter >= (80 * Math.PI) / 180) lively++;
+        if (c.sharpest >= (95 * Math.PI) / 180 && c.counter >= (80 * Math.PI) / 180 && c.bends >= T.minBends && c.turning >= (T.minTurning * Math.PI) / 180) lively++;
       }
     }
     expect(lively / total).toBeGreaterThan(0.9);

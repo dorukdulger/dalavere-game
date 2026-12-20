@@ -15,7 +15,7 @@ import { DRIFT_COLORS, NO_DRIFT, NO_ITEM_FX, addBoost, airHeight, roadHalfAt, dr
 import { ITEM_FORCE_KEY, ITEM_HELP, ITEM_NAMES, ITEM_USES, isItemId, rollItem, type ItemId } from '../../../shared/expensive-car/items';
 import { allItemIcons, itemIconHtml } from '../../../shared/expensive-car/icons';
 import { CAR_SNAP_HZ, r2, r3, type CarSnap } from '../../../shared/expensive-car/snap';
-import type { Track } from '../../../shared/expensive-car/track';
+import { STEP, type Track } from '../../../shared/expensive-car/track';
 import { CAR_TUNING as T } from '../../../shared/expensive-car/tuning';
 
 /** Lobide / test panelinde seçilen pist (yoksa rastgele) */
@@ -40,7 +40,7 @@ function readForcedItem(): ItemId | null {
 }
 
 /** Bir arabaya isabet türü: ball kartopu, ice buz, ram tos, bump nazar/metrobüs çarpması, blast zabıta, shock elektrik */
-type HitKind = 'ball' | 'ice' | 'ram' | 'bump' | 'blast' | 'shock';
+type HitKind = 'ball' | 'ice' | 'ram' | 'bump' | 'blast' | 'shock' | 'pothole';
 
 interface Car extends Motion {
   info: PlayerInfo;
@@ -144,6 +144,8 @@ export class ExpensiveCar implements MiniGame {
   private lastBlackout = -Infinity;
   private blackoutT = 0;
   private fuzeUsed = false;
+  /** Tuzağa düşen araba → yeniden yakalanana dek kalan süre */
+  private trapCd = new Map<string, number>();
   /** Güdümlü kartopu (roket) yiyen → kaç kez; 2. roketi yiyene klip (yarışta 1 kez) */
   private rocketHits = new Map<string, number>();
   /** Yarış başına bir kez çalan sürüş meme'leri (mor-turbo, roket-start, ters-yon) */
@@ -284,6 +286,7 @@ export class ExpensiveCar implements MiniGame {
     this.updateBalls(dt);
     this.updateZabitas(dt);
     this.updateIce(dt);
+    this.updateTraps(dt);
     this.blackoutT = Math.max(0, this.blackoutT - dt);
     this.hud.root.classList.toggle('blackout', this.blackoutT > 0);
     this.updateCamera(dt);
@@ -385,6 +388,7 @@ export class ExpensiveCar implements MiniGame {
       b.lane = this.rng.range(-7, 7);
       b.laneT = this.rng.range(2, 5);
     }
+    this.dodgeTraps(car, b);
     const look = (car.hint + 8 + Math.round(car.speed * 0.45)) % this.track.n;
     const nx = -this.track.tz[look]!;
     const nz = this.track.tx[look]!;
@@ -404,6 +408,22 @@ export class ExpensiveCar implements MiniGame {
       b.usePending = false;
     }
     return { stick: { x: 0, y: 0 }, buttons };
+  }
+
+  /** Bot: önündeki 45 m'de şeridine düşen tuzak varsa yanından geçecek şeride kayar */
+  private dodgeTraps(car: Car, b: BotState) {
+    const L = this.track.length;
+    const s = car.hint * STEP;
+    for (const tr of this.course.traps) {
+      const ahead = (tr.s - s + L) % L;
+      if (ahead < 4 || ahead > 45) continue;
+      if (Math.abs(b.lane - tr.lat) >= tr.r + 2.6) continue;
+      const half = (this.track.hw?.[this.track.index(tr.s)] ?? T.roadHalfWidth) - 2.2;
+      const want = tr.lat + (b.lane >= tr.lat ? 1 : -1) * (tr.r + 3.5);
+      // öbür yanda yer yoksa diğer yandan geç
+      b.lane = Math.abs(want) <= half ? want : tr.lat - Math.sign(want - tr.lat) * (tr.r + 3.5);
+      b.laneT = Math.max(b.laneT, 1.2);
+    }
   }
 
   // ------------------------------------------------------------ kurulum
@@ -727,6 +747,13 @@ export class ExpensiveCar implements MiniGame {
         v.boostT = 0;
         v.vx *= 0.2;
         v.vz *= 0.2;
+        break;
+      case 'pothole':
+        v.spinT = T.potholeSpinTime;
+        v.slowT = Math.max(v.slowT, T.potholeSlowTime);
+        v.boostT = 0;
+        v.vx *= T.potholeSpeedKeep;
+        v.vz *= T.potholeSpeedKeep;
         break;
       case 'shock':
         v.shrinkT = T.shrinkTime;
@@ -1110,6 +1137,30 @@ export class ExpensiveCar implements MiniGame {
     }
   }
 
+  /** Yol tuzakları: yağ/buzlanma kaydırır, çukur yavaşlatıp sarsar. Havadaki araba üstünden geçer. */
+  private updateTraps(dt: number) {
+    for (const [id, t] of this.trapCd) {
+      if (t - dt <= 0) this.trapCd.delete(id);
+      else this.trapCd.set(id, t - dt);
+    }
+    const traps = this.course.traps;
+    if (!traps.length) return;
+    for (const c of this.cars.values()) {
+      if (c.finished || c.ghostT > 0 || c.airT > 0 || this.trapCd.has(c.info.id)) continue;
+      for (const tr of traps) {
+        if (Math.hypot(c.x - tr.x, c.z - tr.z) > tr.r + 0.9) continue;
+        if (!this.hit(c, tr.kind === 'yag' ? 'ice' : 'pothole')) break;
+        this.trapCd.set(c.info.id, T.trapCooldown);
+        if (tr.kind === 'yag') this.ctx.sfx.slip();
+        else {
+          this.ctx.sfx.hit();
+          this.bursts.emit(new THREE.Vector3(c.x, 0.6, c.z), '#8a8078', 18, 6);
+        }
+        break;
+      }
+    }
+  }
+
   private updateIce(dt: number) {
     for (let k = this.ice.length - 1; k >= 0; k--) {
       const p = this.ice[k]!;
@@ -1191,7 +1242,7 @@ export class ExpensiveCar implements MiniGame {
       // Mario Kart gibi: son turda müzik hızlanır
       this.ctx.musicRate?.(1.12);
       this.ctx.sfx.whoosh();
-      this.hud.lap.classList.add('final');
+      this.hud.lap.classList.add('last-lap');
     }
     if (lead.info.id !== this.leaderId) {
       const first = this.leaderId === null;

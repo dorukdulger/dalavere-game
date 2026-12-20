@@ -29,6 +29,23 @@ export interface LoopOptions {
   wiggle?: number;
   /** Tema: basıklık aralığı (ilk pist 1,1–1,4; büyük = uzun ince pist) */
   aspect?: [number, number];
+  /** Devrenin rastgele nokta sayısı aralığı (çok = daha çok dönemeç) */
+  points?: [number, number];
+  /** En az bu kadar dönemeç (40 m'de ≥ 45°) */
+  minBends?: number;
+  /** Şekil: 'hull' dışbükey kabuk + girinti, 'star' içe-dışa zikzak yıldız */
+  style?: 'hull' | 'star';
+  /** Yıldız: girintilerin derinliği (yarıçapın kesri) aralığı */
+  depth?: [number, number];
+  /** Yıldız: girintinin derin U dönüşü olma olasılığı */
+  deepChance?: number;
+  /** En az toplam dönüş (derece; düz halka 360) */
+  minTurning?: number;
+}
+
+function draft(rng: Rng, opt: LoopOptions): number[] {
+  if (opt.style === 'star') return star(rng, opt.wiggle ?? 1, opt.aspect ?? [1.1, 1.4], opt.points ?? [12, 16], opt.depth ?? [0.3, 0.5], opt.deepChance ?? 0);
+  return circuit(rng, opt.wiggle ?? 1, opt.aspect, opt.points);
 }
 
 const ATTEMPTS = 30;
@@ -46,8 +63,8 @@ export function buildLoopTrack(rng: Rng, length: number, opt: LoopOptions): Trac
   const n = Math.max(16, Math.round(length / STEP));
   // Önce Mario Kart tarzı devre (keskin viraj, U dönüşü, sağ-sol S); tutmazsa eski yumuşak halka
   for (let attempt = 0; attempt < CIRCUIT_ATTEMPTS; attempt++) {
-    const pts = relaxed(circuit(rng, opt.wiggle ?? 1, opt.aspect), n, opt.minRadius);
-    if (valid(pts, n, opt) && lively(pts, n)) return makeTrack(pts, n);
+    const pts = relaxed(draft(rng, opt), n, opt.minRadius);
+    if (valid(pts, n, opt) && lively(pts, n, opt.minBends ?? 0, opt.minTurning ?? 0)) return makeTrack(pts, n);
   }
   for (let attempt = 0; attempt < ATTEMPTS - 1; attempt++) {
     const pts = resample(shape(rng, opt.wiggle ?? 1, opt.aspect), n);
@@ -63,10 +80,10 @@ export function circuitStats(rng: Rng, length: number, opt: LoopOptions, tries: 
   const n = Math.max(16, Math.round(length / STEP));
   let radius = 0, gap = 0, dull = 0, ok = 0;
   for (let k = 0; k < tries; k++) {
-    const pts = relaxed(circuit(rng, opt.wiggle ?? 1, opt.aspect), n, opt.minRadius);
+    const pts = relaxed(draft(rng, opt), n, opt.minRadius);
     const r = validRadius(pts, n, opt);
     const g = validGap(pts, n, opt);
-    const l = lively(pts, n);
+    const l = lively(pts, n, opt.minBends ?? 0, opt.minTurning ?? 0);
     if (!r) radius++;
     if (!g) gap++;
     if (!l) dull++;
@@ -78,7 +95,7 @@ export function circuitStats(rng: Rng, length: number, opt: LoopOptions, tries: 
 /** Teşhis: tek devrenin en küçük viraj yarıçapı ve en küçük karşı yol aralığı */
 export function circuitProbe(rng: Rng, length: number, opt: LoopOptions) {
   const n = Math.max(16, Math.round(length / STEP));
-  const pts = relaxed(circuit(rng, opt.wiggle ?? 1, opt.aspect), n, opt.minRadius);
+  const pts = relaxed(draft(rng, opt), n, opt.minRadius);
   const h = headings(pts, n);
   let minR = Infinity;
   let at = 0;
@@ -98,9 +115,9 @@ export function circuitProbe(rng: Rng, length: number, opt: LoopOptions) {
  * dışbükey kabuğu → her kenarın ortasına içeri/dışarı itilmiş nokta (girintiler U dönüşü ve S olur) →
  * birbirine fazla yakın noktalar itilir → kapalı Catmull-Rom eğrisi. Çıktı: yoğun kapalı çizgi x,z,...
  */
-function circuit(rng: Rng, wiggle: number, aspectRange: [number, number] = [1.1, 1.4]): number[] {
+function circuit(rng: Rng, wiggle: number, aspectRange: [number, number] = [1.1, 1.4], points: [number, number] = [10, 16]): number[] {
   const aspect = aspectRange[0] + rng.range(0, aspectRange[1] - aspectRange[0]);
-  const count = rng.int(10, 16);
+  const count = rng.int(points[0], points[1]);
   const raw: [number, number][] = [];
   for (let k = 0; k < count; k++) raw.push([rng.range(-1, 1) * aspect, rng.range(-1, 1) / aspect]);
   const hull = convexHull(raw);
@@ -152,6 +169,43 @@ function circuit(rng: Rng, wiggle: number, aspectRange: [number, number] = [1.1,
     }
   }
   return out;
+}
+
+/**
+ * Yıldız devre (kullanıcı isteği, Aralık 20: "daha uzun ve daha çok dönemeçli"): merkez çevresinde açıya göre
+ * sıralı noktalar, yarıçapları içe/dışa zikzak (girinti = U dönüşü, ardışık girinti-çıkıntı = S). Kabuk yönteminden
+ * daha çok dönemeç verir. Çıktı: yoğun kapalı çizgi x,z,...
+ */
+function star(rng: Rng, wiggle: number, aspectRange: [number, number], points: [number, number], depthRange: [number, number], deepChance: number): number[] {
+  const aspect = aspectRange[0] + rng.range(0, aspectRange[1] - aspectRange[0]);
+  const count = rng.int(points[0], points[1]);
+  const pts: [number, number][] = [];
+  let out = rng.next() < 0.5;
+  for (let k = 0; k < count; k++) {
+    const th = ((k + rng.range(-0.3, 0.3)) / count) * Math.PI * 2;
+    // çoğunlukla içe-dışa sırayla, arada aynı yönde iki nokta (uzun düzlük ya da geniş viraj)
+    if (rng.next() < 0.75) out = !out;
+    // bazı girintiler derin: pist kendi üstüne katlanır (U dönüşü), diğerleri zikzak
+    const deep = !out && rng.next() < deepChance;
+    const depth = Math.min(0.85, deep ? rng.range(0.6, 0.78) : rng.range(depthRange[0], depthRange[1]) * wiggle);
+    const r = out ? rng.range(0.85, 1.05) : 1 - depth;
+    pts.push([Math.cos(th) * r * aspect, (Math.sin(th) * r) / aspect]);
+  }
+  const rot = rng.range(0, Math.PI * 2);
+  const res: number[] = [];
+  const m = pts.length;
+  const PER = 48;
+  for (let k = 0; k < m; k++) {
+    const p0 = pts[(k - 1 + m) % m]!;
+    const p1 = pts[k]!;
+    const p2 = pts[(k + 1) % m]!;
+    const p3 = pts[(k + 2) % m]!;
+    for (let q = 0; q < PER; q++) {
+      const [x, z] = bspline(p0, p1, p2, p3, q / PER);
+      res.push(x * Math.cos(rot) - z * Math.sin(rot), x * Math.sin(rot) + z * Math.cos(rot));
+    }
+  }
+  return res;
 }
 
 /**
@@ -238,7 +292,7 @@ function convexHull(points: [number, number][]): [number, number][] {
 }
 
 /** Pistin viraj özeti: en keskin virajın açısı (rad, 40 m içinde) ve ters yöne toplam dönüş (rad) */
-export function trackCharacter(px: ArrayLike<number>, pz: ArrayLike<number>, n: number): { sharpest: number; counter: number } {
+export function trackCharacter(px: ArrayLike<number>, pz: ArrayLike<number>, n: number): { sharpest: number; counter: number; bends: number; turning: number } {
   const h = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const a = (i - 1 + n) % n;
@@ -262,16 +316,32 @@ export function trackCharacter(px: ArrayLike<number>, pz: ArrayLike<number>, n: 
   }
   const win = Math.round(40 / STEP);
   let sharpest = 0;
+  const turn40 = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     let sum = 0;
     for (let k = 0; k < win; k++) sum += d[(i + k) % n]!;
+    turn40[i] = sum;
     sharpest = Math.max(sharpest, Math.abs(sum));
   }
-  return { sharpest, counter };
+  // dönemeç: 40 m'de ≥ 45° dönen yer; bitişik pencereler tek dönemeç sayılır (yön değişince yeni dönemeç)
+  const BEND = (45 * Math.PI) / 180;
+  let start = 0;
+  while (start < n && Math.abs(turn40[start]!) >= BEND) start++;
+  let bends = 0;
+  let inBend = 0;
+  for (let k = 0; k < n; k++) {
+    const v = turn40[(start + k) % n]!;
+    const sgn = Math.abs(v) >= BEND ? Math.sign(v) : 0;
+    if (sgn && sgn !== inBend) bends++;
+    inBend = sgn;
+  }
+  let turning = 0;
+  for (let i = 0; i < n; i++) turning += Math.abs(d[i]!);
+  return { sharpest, counter, bends, turning };
 }
 
 /** Sıkıcı (donut) pistleri ele: en az bir sert viraj (40 m'de ≥ 95°) ve ters yöne en az ~80° dönüş */
-function lively(pts: Float32Array, n: number): boolean {
+function lively(pts: Float32Array, n: number, minBends: number, minTurning: number): boolean {
   const px = new Float32Array(n);
   const pz = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -279,7 +349,7 @@ function lively(pts: Float32Array, n: number): boolean {
     pz[i] = pts[i * 2 + 1]!;
   }
   const c = trackCharacter(px, pz, n);
-  return c.sharpest >= (95 * Math.PI) / 180 && c.counter >= (80 * Math.PI) / 180;
+  return c.sharpest >= (95 * Math.PI) / 180 && c.counter >= (80 * Math.PI) / 180 && c.bends >= minBends && c.turning >= (minTurning * Math.PI) / 180;
 }
 
 /** wiggle 0: düzgün elips (hep geçerli yedek). Çıktı: yoğun kapalı çizgi x,z,... */

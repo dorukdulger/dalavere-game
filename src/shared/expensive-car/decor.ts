@@ -327,7 +327,8 @@ function neon(t: Track, rng: Rng, wall: number): Decor {
   for (let i = 24; i < t.n - 10; i += 38) {
     const m = new THREE.Mesh(arch, archMats[k++ % archMats.length]!);
     m.position.set(t.px[i]!, 0, t.pz[i]!);
-    m.rotation.y = Math.atan2(t.tx[i]!, t.tz[i]!) + Math.PI / 2;
+    // halkanın düzlemi yola dik: arabalar kemerin altından geçer
+    m.rotation.y = Math.atan2(t.tx[i]!, t.tz[i]!);
     group.add(m);
   }
 

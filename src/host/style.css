@@ -99,7 +99,8 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .race-hud .timer.warn { color: #ff5a5a; animation: throb .6s infinite; }
 .race-hud .lap { position: absolute; top: 4.6rem; left: 50%; transform: translateX(-50%); font-size: 1.4rem; font-weight: 900; background: #070b24a0; padding: .15rem .9rem; border-radius: .8rem; }
 .race-hud .lap:empty { display: none; }
-.race-hud .lap.final { color: var(--gold); box-shadow: 0 0 24px #ffd84a88; }
+/* "final" değil: o ad kürsü ekranının tam ekran kuralı (.final { position: fixed; inset: 0 }) ve son turda ekranın ortasını koyu kutu kaplıyordu */
+.race-hud .lap.last-lap { color: var(--gold); box-shadow: 0 0 24px #ffd84a88; }
 .race-hud .pos { position: absolute; top: 1rem; left: 1rem; display: flex; flex-direction: column; gap: .3rem; }
 .race-hud .pos div { display: flex; align-items: center; gap: .5rem; font-size: 1.25rem; font-weight: 800; background: #070b24a0; padding: .2rem .7rem; border-radius: .7rem; transition: transform .3s; }
 .race-hud .pos .sw { width: 1rem; height: 1rem; border-radius: 50%; }

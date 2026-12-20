@@ -78,7 +78,7 @@ export const CAR_TUNING = {
   snowWidth: 9,
 
   // --- Rampalar (Faz C) ---
-  rampCount: 2,
+  rampCount: 3,
   /** Rampanın yol boyunca uzunluğu ve kalkış kenarının yüksekliği (görsel) */
   rampLength: 7,
   rampHeight: 1.3,
@@ -93,15 +93,22 @@ export const CAR_TUNING = {
   rampAirSteer: 0.35,
   /** Karda en yüksek hız */
   snowMaxSpeed: 15,
-  /** Kapalı devrenin bir turu; laps × lapLength ≈ 60-70 sn yarış */
-  lapLength: 800,
+  /** Kapalı devrenin bir turu (kullanıcı isteği, Aralık 20: "daha uzun, daha çok dönemeçli": 800 → 1300). Lider ~35 sn/tur, yarış ~105 sn */
+  lapLength: 1300,
+  /** Pist üreteci: yıldız devrenin nokta sayısı, girinti derinliği, derin U dönüşü olasılığı */
+  circuitPoints: [16, 22] as [number, number],
+  circuitDepth: [0.3, 0.5] as [number, number],
+  circuitDeepChance: 0.3,
+  /** En az dönemeç (40 m'de ≥ 45°) ve toplam dönüş (derece; düz halka 360, eski pistler ~700) */
+  minBends: 8,
+  minTurning: 1100,
   laps: 3,
   /** Pist üreteci: en dar viraj yarıçapı (yol+kar iç kenarda katlanmasın; dar virajda yol roadWidths ile daralır) */
   minCurveRadius: 20,
   /** Pistin uzak iki parçası arası en az mesafe (karşılıklı duvarlar çakışmasın, ~2×(roadHalfWidth+snowWidth)'ten büyük) */
   minTrackGap: 40,
   /** Sınır süre */
-  timeLimit: 115,
+  timeLimit: 165,
   /** İlk bitirenden sonra diğerlerine kalan süre */
   endAfterFirstFinish: 15,
   countdown: 3,
@@ -132,6 +139,18 @@ export const CAR_TUNING = {
 
   // --- Buz (arkaya bırakılır) ---
   iceRadius: 2.8,
+  // --- Yol tuzakları (kullanıcı isteği, Aralık 20: "maplerde yere tuzaklar") ---
+  /** Turda tuzaklar arası ortalama mesafe (m) */
+  trapSpacing: 140,
+  /** Yağ birikintisi / buzlanma yarıçapı: buz eşyası gibi kaydırır */
+  slickRadius: 2.6,
+  /** Çukur yarıçapı: hız yarıya iner, kısa sarsılır */
+  potholeRadius: 1.9,
+  potholeSpeedKeep: 0.5,
+  potholeSlowTime: 0.8,
+  potholeSpinTime: 0.3,
+  /** Aynı arabayı tuzaklar en erken bu kadar sonra yeniden yakalar */
+  trapCooldown: 1.2,
   iceSpinTime: 1.0,
   iceLifetime: 25,
   iceGrip: 0.35,

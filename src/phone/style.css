@@ -179,6 +179,10 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 /* Zoomies: tam ekran 3B takip kamerası, düğmeler görüntünün üstünde (gamebuddies havası) */
 /* Arenada başlık ve ipucu gizli; tanıtımdaki "Hazırım" satırı düğmelerin hemen üstünde durur */
 .full:has(.pad.arena) { position: relative; }
+/* Yarış ekranı kenardan kenara (yatay iPhone'da çentik ve alt çubuk payı dahil); düğmeler ve yazılar payın içinde kalır */
+#app:has(.pad.arena) { padding: 0; position: fixed; inset: 0; height: auto; }
+.arena-row { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.az-top { margin-top: env(safe-area-inset-top); padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .full:has(.pad.arena) .head { position: absolute; left: 0; right: 0; top: auto; bottom: calc(42% + 10px); padding: 0 10px; z-index: 3; pointer-events: none; }
 .full:has(.pad.arena) .head h1, .full:has(.pad.arena) .head .hint { display: none; }
 .full:has(.pad.arena) .head .practice { background: #000a; color: #fff; }
