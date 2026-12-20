@@ -160,4 +160,11 @@ export function themeScene(t: Theme): THREE.Scene {
 }
 
 /** Ayar deposu anahtarı (TV'de, lobi ve test paneli yazar, oyun okur) */
+/** Gece pisti mi (gök koyu): farlar yanar */
+export function isNightTheme(t: Theme): boolean {
+  const c = parseInt(t.sky.slice(1), 16);
+  const lum = (0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255)) / 255;
+  return lum < 0.3;
+}
+
 export const THEME_STORE_KEY = 'yp_car_theme';

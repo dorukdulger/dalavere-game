@@ -10,11 +10,13 @@ import { Character, makeLabel, sharedResources } from '../shared/characters';
 import type { PlayerInfo } from '../shared/protocol';
 import { disposeTree, type Snowfall } from '../shared/world';
 import { themeParticles } from '../shared/expensive-car/decor';
-import { THEMES, themeScene, type ThemeId } from '../shared/expensive-car/themes';
-import { animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../shared/expensive-car/car-model';
+import { THEMES, isNightTheme, themeScene, type ThemeId } from '../shared/expensive-car/themes';
+import { Bursts } from '../shared/bursts';
+import { SKID_GEO, SkidMarks } from '../shared/expensive-car/skid';
+import { animateCar, animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../shared/expensive-car/car-model';
 import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, makeZabitaMesh, type Course } from '../shared/expensive-car/course';
 import { allItemIcons, itemIconUrl } from '../shared/expensive-car/icons';
-import { airHeight, roadHalfAt, driftLevel, isWrongWay, progressOf, spinAngle, stepMotion, type Motion, type MotionEnv } from '../shared/expensive-car/physics';
+import { DRIFT_COLORS, airHeight, roadHalfAt, driftLevel, type StepEvents, isWrongWay, progressOf, spinAngle, stepMotion, type Motion, type MotionEnv } from '../shared/expensive-car/physics';
 import type { CarSnap, CarSnapCar } from '../shared/expensive-car/snap';
 import { CAR_TUNING as T } from '../shared/expensive-car/tuning';
 import type { Arena } from './arena';
@@ -85,7 +87,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
   // ---------------------------------------------------------------- HUD (DOM)
   const hud = document.createElement('div');
   hud.className = 'az-hud';
-  hud.innerHTML = '<div class="az-dim"></div><div class="az-top"></div><div class="az-center"></div>';
+  hud.innerHTML = '<div class="az-speed"></div><div class="az-dim"></div><div class="az-top"></div><div class="az-center"></div>';
   box.append(hud);
   const topEl = hud.querySelector<HTMLElement>('.az-top')!;
   const centerEl = hud.querySelector<HTMLElement>('.az-center')!;
@@ -106,6 +108,14 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
   const balls: THREE.Mesh[] = [];
   const ices: THREE.Mesh[] = [];
   const zabitas: THREE.Group[] = [];
+  /** Faz D: kıvılcım/konfeti ve kayma izleri (dünyayla birlikte kurulur) */
+  let bursts: Bursts | null = null;
+  let skids: SkidMarks | null = null;
+  /** Telefon yavaşsa efektler azalır (bir kez düşünce geri açılmaz: titreşmesin) */
+  let lowFx = false;
+  let fpsAvg = 60;
+  let slowT = 0;
+  let wasFinished = false;
   const rides = new Map<string, Ride>();
   let snap: CarSnap | null = null;
   /** Paketin "en iyi gecikmeyle" varması gereken an (telefon saati), Zoomies'teki gibi */
@@ -178,6 +188,11 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     scene = themeScene(theme);
     course = createCourse(s.seed, theme.id);
     scene.add(course.group);
+    bursts = new Bursts(0.45, 12);
+    bursts.enabled = !lowFx;
+    skids = new SkidMarks();
+    skids.enabled = !lowFx;
+    scene.add(bursts.points, skids.mesh);
     snow = themeParticles(theme, 500, 40, 30);
     if (snow) scene.add(snow.points);
   }
@@ -192,6 +207,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     const keep = sharedResources();
     for (const r of carSharedResources()) keep.add(r);
     for (const g of Object.values(PROP_GEO)) keep.add(g);
+    keep.add(SKID_GEO);
     keep.add(ballMat);
     keep.add(iceMat);
     course?.dispose();
@@ -200,6 +216,9 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     scene = null;
     course = null;
     snow = null;
+    bursts = null;
+    skids = null;
+    wasFinished = false;
     camReady = false;
   }
 
@@ -218,6 +237,8 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
 
   function makeRide(d: CarSnapCar): Ride {
     const model = makeCarModel(d.ci);
+    // kendi arabanın far ışığı kameranın önüne sis gibi düşmesin
+    model.beams.visible = d.id !== me && !!themeId && isNightTheme(THEMES[themeId]);
     const driver = new Character(info(d), false);
     model.seat.add(driver.root);
     let label: THREE.Sprite | null = null;
@@ -253,13 +274,45 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     };
   }
 
-  function advance(r: Ride, t: number, lead: number) {
+  /** İlerlet; bu aradaki mini-turbo / zıplama olaylarını döndür (efekt için) */
+  function advance(r: Ride, t: number, lead: number): StepEvents {
+    const out: StepEvents = { pad: false, turbo: 0, jump: false, land: false };
     let rem = t;
     while (rem > 1e-4) {
       const d = Math.min(SUB, rem);
-      stepMotion(r.sim, steerFor(r), d, env(r, lead));
+      const ev = stepMotion(r.sim, steerFor(r), d, env(r, lead));
+      out.turbo = Math.max(out.turbo, ev.turbo);
+      out.land ||= ev.land;
+      out.jump ||= ev.jump;
       rem -= d;
     }
+    return out;
+  }
+
+  const rear = (r: Ride) => new THREE.Vector3(r.model.group.position.x - Math.sin(r.sim.heading) * 2.4, r.model.group.position.y + 0.4, r.model.group.position.z - Math.cos(r.sim.heading) * 2.4);
+
+  /** Arabanın parçacık ve iz efektleri (TV ile aynı renkler) */
+  function rideFx(r: Ride, ev: StepEvents | null, fdt: number) {
+    if (!bursts || !skids) return;
+    const sim = r.sim;
+    const level = sim.drift ? driftLevel(sim.driftT) : 0;
+    if (level && Math.random() < fdt * 22) bursts.emit(rear(r), DRIFT_COLORS[level - 1]!, 3, 3);
+    if (sim.drift && sim.airT <= 0) skids.mark(r.data.id, r.model.group.position.x, r.model.group.position.z, sim.heading);
+    else skids.lift(r.data.id);
+    if ((sim.boostT > 0 || sim.autoT > 0) && Math.random() < fdt * 16) bursts.emit(rear(r), sim.autoT > 0 ? '#ff5a4a' : '#ffb020', 2, 2.5);
+    if (ev?.turbo) {
+      bursts.emit(rear(r), DRIFT_COLORS[ev.turbo - 1]!, 16, 6);
+      if (r.data.id === me) vibrate(40 + ev.turbo * 30);
+    }
+    if (ev?.land) bursts.emit(rear(r), '#ffd84a', 14, 6);
+  }
+
+  /** Bitişte konfeti (kendi arabanın çevresinde) */
+  function confetti(r: Ride) {
+    if (!bursts) return;
+    const colors = ['#ff3fa4', '#ffe066', '#23d5ff', '#7dff6a', '#c04dff', '#ff8a3a'];
+    const p = r.model.group.position;
+    colors.forEach((c, k) => setTimeout(() => bursts?.emit(new THREE.Vector3(p.x + (Math.random() - 0.5) * 6, 5 + Math.random() * 4, p.z + (Math.random() - 0.5) * 6), c, 28, 9), k * 150));
   }
 
   const leadNow = () => {
@@ -349,9 +402,20 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     if (!snap || !scene || !course) return;
     const s = snap;
 
+    const evs = new Map<Ride, StepEvents>();
+    // FPS: 2 sn boyunca 40'ın altındaysa efektleri azalt
+    fpsAvg += (1 / Math.max(1e-3, fdt) - fpsAvg) * 0.05;
+    slowT = fpsAvg < 40 ? slowT + fdt : 0;
+    if (!lowFx && slowT > 2) {
+      lowFx = true;
+      if (bursts) bursts.enabled = false;
+      if (skids) skids.enabled = false;
+      renderer.setPixelRatio(1);
+      resize();
+    }
     if (s.ph === 'race') {
       const lead = leadNow();
-      for (const r of rides.values()) advance(r, fdt * rate, lead);
+      for (const r of rides.values()) evs.set(r, advance(r, fdt * rate, lead));
     }
     const k = 1 - Math.exp(-9 * fdt);
     const t = now / 1000;
@@ -364,16 +428,14 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       g.position.set(r.sim.x + r.ox, airHeight(r.sim), r.sim.z + r.oz);
       // Driftte gövde viraja doğru açılı durur (TV ile aynı)
       g.rotation.y = r.sim.heading + r.oh - r.sim.drift * 0.3 + spinAngle(r.sim);
-      const roll = r.sim.spinT > 0 ? 0 : -steerFor(r) * 0.08;
-      g.rotation.z += (roll - g.rotation.z) * Math.min(1, fdt * 8);
-      for (const w of r.model.wheels) w.rotation.x += r.sim.speed * fdt * 2;
-      r.model.flame.visible = r.sim.boostT > 0;
-      if (r.sim.boostT > 0) r.model.flame.scale.setScalar(0.8 + Math.random() * 0.5);
+      animateCar(r.model, r.sim, steerFor(r), fdt);
+      rideFx(r, evs.get(r) ?? null, fdt);
       g.visible = !r.data.g || Math.floor(t * 10) % 2 === 0;
       r.driver.animate(fdt, r.sim.spinT > 0 ? 1 : 0.2);
       applyItemFx(r.model, r.sim, T.shrinkScale, fdt);
     }
 
+    bursts?.update(fdt);
     course.boxes.forEach((b, i) => (b.mesh.visible = s.bx[i] !== '0'));
     animateCourse(course, fdt);
     pool(balls, s.bl.length / 3, () => new THREE.Mesh(PROP_GEO.ball, ballMat));
@@ -509,6 +571,14 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     else if (mine && mine.sim.shrinkT > 0) c = '<div class="t az-fx shock">⚡ Elektrikler kesildi!</div><div class="s">Küçüldün, biraz bekle</div>';
     else if (s.ek > 0) c = '<div class="t az-fx shock">⚡ Elektrikler kesildi!</div>';
     centerHtml = setHtml(centerEl, c, centerHtml);
+    hud.classList.toggle('fast', !!mine && !mine.data.f && (mine.sim.boostT > 0 || mine.sim.starT > 0 || mine.sim.autoT > 0));
+    hud.classList.toggle('low', lowFx);
+    // Bitirdin: konfeti ve titreşim (bir kez)
+    if (mine && mine.data.f && !wasFinished) {
+      confetti(mine);
+      vibrate(250);
+    }
+    wasFinished = !!mine?.data.f;
     hud.classList.toggle('dark', (s.ek ?? 0) > 0 || (!!mine && mine.sim.shrinkT > 0 && mine.sim.starT <= 0 && mine.sim.autoT <= 0));
   }
 

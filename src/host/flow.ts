@@ -496,6 +496,7 @@ export class Flow {
       hud: hudEl,
       isConnected: (pid) => this.everyone.get(pid)?.connected === true,
       emit: (event, pid, note) => this.onGameEvent(event, pid, note),
+      musicRate: (rate) => this.app.memes.setMusicRate(rate),
       media: {
         clips: () => this.app.memes.mediaClips(),
         play: (clip, opts) => this.app.memes.playClip(clip, opts),

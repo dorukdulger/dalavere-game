@@ -229,6 +229,13 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .az-pill.az-coin img { width: 24px; height: 24px; }
 .az-dim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #0a0a2a88, #000c 80%); opacity: 0; transition: opacity .25s; }
 .az-hud.dark .az-dim { opacity: 1; }
+/* Faz D: hızlanırken kenarlardan akan hız çizgileri */
+.az-speed { position: absolute; inset: -10%; opacity: 0; transition: opacity .2s;
+  background: repeating-conic-gradient(from 0deg at 50% 58%, #ffffff00 0deg 5deg, #ffffffaa 5.4deg, #ffffff00 6deg 13deg);
+  -webkit-mask: radial-gradient(circle at 50% 58%, transparent 34%, #000 72%); mask: radial-gradient(circle at 50% 58%, transparent 34%, #000 72%); }
+.az-hud.fast .az-speed { opacity: .55; animation: azspeed .18s linear infinite; }
+.az-hud.low .az-speed { animation: none; }
+@keyframes azspeed { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(3deg) scale(1.04); } 100% { transform: rotate(0deg) scale(1); } }
 .az-center .az-fx { font-size: 34px; }
 .az-center .az-fx.nazar { color: #7fd0ff; animation: azrev .4s ease-in-out infinite alternate; }
 .az-center .az-fx.bus { color: #ff6a5a; }
