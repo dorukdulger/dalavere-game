@@ -141,6 +141,25 @@ describe('durum seçimi', () => {
     expect(r6.memory.mid!.b).toBe(0);
   });
 
+  it('son-ikili: oyunun sıralamasında sonda tam 2 kişi berabere', () => {
+    const r = pickSituations(facts({ ranking: [['a'], ['b'], ['c'], ['d'], ['e', 'f']] }), freshMemory());
+    expect(r.picks.find((p) => p.id === 'son-ikili')).toEqual({ id: 'son-ikili', subject: 'e', subject2: 'f' });
+    expect(ids(facts({ ranking: [['a'], ['b'], ['c'], ['d', 'e', 'f']] }))).not.toContain('son-ikili');
+    expect(ids(facts({ ranking: [['a'], ['b', 'c']], players: ['a', 'b', 'c'] }))).toContain('son-ikili');
+    // iki kişilik oyunda berabere = son-anda, son-ikili değil
+    expect(ids(facts({ ranking: [['a', 'b']], players: ['a', 'b'] }))).not.toContain('son-ikili');
+  });
+
+  it('dort-puan: oyunun toplamında tam 4 puan; tek turluk oyunda kazanan sayılmaz', () => {
+    const blockPoints = { a: 6, b: 4, c: 3, d: 2, e: 1, f: 0 };
+    expect(pickSituations(facts({ blockPoints, blockRounds: 2 }), freshMemory()).picks.find((p) => p.id === 'dort-puan'))
+      .toEqual({ id: 'dort-puan', subject: 'b' });
+    expect(ids(facts({ blockPoints: { ...blockPoints, b: 5 }, blockRounds: 2 }))).not.toContain('dort-puan');
+    // tek tur: kazanan 4 aldıysa çıkmaz, başkası 4 aldıysa çıkar
+    expect(ids(facts({ blockPoints: { a: 4, b: 3, c: 2, d: 1, e: 0, f: 0 }, blockRounds: 1 }))).not.toContain('dort-puan');
+    expect(ids(facts({ blockPoints: { a: 4, b: 3, c: 2, d: 1, e: 0, f: 0 }, blockRounds: 2 }))).toContain('dort-puan');
+  });
+
   it('uyanis: önceki turun tek sonuncusu bu turu kazandı', () => {
     const mem = { ...freshMemory(), lastAlone: { id: 'f', streak: 1 } };
     const ranking = [['f'], ['a'], ['b'], ['c'], ['d'], ['e']];

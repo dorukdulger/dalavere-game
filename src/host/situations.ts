@@ -52,6 +52,10 @@ export interface RoundFacts {
   players: string[];
   /** O ana dek bir oyuncunun alabileceği en yüksek puan */
   maxPossible: number;
+  /** Bu oyun bloğunda oyuncuların topladığı puan (dort-puan) */
+  blockPoints?: Record<string, number>;
+  /** Bloğun tur sayısı */
+  blockRounds?: number;
 }
 
 export interface SituationPick {
@@ -179,6 +183,18 @@ export function pickSituations(f: RoundFacts, memory: SituationMemory): { picks:
       if (streak >= T.midStreak && !mem.midDone!.includes(id) && (!stuck || streak > stuck.streak)) stuck = { id, streak };
     }
     if (stuck) picks.push({ id: 'orta-sirada', subject: stuck.id });
+  }
+
+  // 7c. son-ikili: oyunun sıralamasında sonda tam 2 kişi berabere
+  if (lastGroup && lastGroup.length === 2 && f.ranking.flat().length >= 3) {
+    picks.push({ id: 'son-ikili', subject: lastGroup[0], subject2: lastGroup[1] });
+  }
+
+  // 7d. dort-puan: oyunun toplamında tam 4 puan (tek turluk oyunda kazanan hariç: her seferinde ona çıkmasın)
+  if (f.blockPoints) {
+    const winners = new Set((f.blockRounds ?? 1) <= 1 ? groups[0] ?? [] : []);
+    const four = f.ranking.flat().find((id) => f.blockPoints![id] === 4 && !winners.has(id));
+    if (four) picks.push({ id: 'dort-puan', subject: four });
   }
 
   // 8. normal-galibiyet

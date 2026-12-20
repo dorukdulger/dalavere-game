@@ -230,6 +230,8 @@ Birden fazla durum tutarsa en üstteki seçilir.
 | 6b | `basabas-zirve` | Genel sıralamada 1. ile 2. arası 2 puan ya da daha az (ya da liderin %5'i). 3. turdan itibaren |
 | 7 | `puan-ucurumu` | Genel 1. ile sonuncu arasındaki fark, o ana dek alınabilecek en yüksek puanın %60'ı veya üstü. 5. turdan itibaren, oyun başına 1 kez |
 | 7b | `orta-sirada` | Biri 4 tur üst üste genel sıralamanın ortasında (ne 1. ne sonuncu). En az 4 kişi, kişi başı gecede 1 kez (klibi çalınca) |
+| 7c | `son-ikili` | Oyunun sıralamasında sonda tam 2 kişi berabere (en az 3 kişi). Yazı iki adı da gösterir |
+| 7d | `dort-puan` | Biri oyunun toplamında tam 4 puan aldı. Tek turluk oyunda o oyunun birincisi sayılmaz (her seferinde ona çıkmasın) |
 | 8 | `normal-galibiyet` | Diğerleri tutmazsa. Kazananın kişisel klibi varsa o oynar |
 
 Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
@@ -250,6 +252,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `son-iki` | Zoomies'te 3+ kişilik turda son iki motor kalınca (anlık) |
 | `daralma` | Zoomies'te arena daralmaya başlayınca (anlık) |
 | `fuze` | Pahalı Araba'da güdümlü kartopu birini vurunca (anlık) |
+| `roket-yedi` | Pahalı Araba'da biri yarışta 2. kez güdümlü kartopu yiyince (yarış başına 1, anlık) |
 | `zabita` | Pahalı Araba'da Zabıta kullanılınca (anlık, klip bekleniyor) |
 | `nazar` | Pahalı Araba'da Nazar Boncuğu takılınca (anlık, klip bekleniyor) |
 | `metrobus` | Pahalı Araba'da Metrobüs'e binilince (anlık, klip bekleniyor) |

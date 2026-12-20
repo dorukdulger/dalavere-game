@@ -14,19 +14,23 @@ export const RESULT_SITUATIONS = [
   'puan-ucurumu',
   /** Biri 4 tur üst üste genel sıralamanın ortasında (kişi başı gecede 1 kez) */
   'orta-sirada',
+  /** Oyunun (blok) toplamında tam 4 puan alan (tek turluk blokta kazanan hariç) */
+  'dort-puan',
+  /** Oyunun sıralamasında sonuncu ikili (tam 2 kişi sonda berabere) */
+  'son-ikili',
   'normal-galibiyet',
 ] as const;
 
 /**
  * Oyun sürerken köşede çalan anlık klipler.
  * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
- * kendi-izine / son-iki / daralma: Zoomies · fuze / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
+ * kendi-izine / son-iki / daralma: Zoomies · fuze / roket-yedi / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
  * cevapsiz / son-saniye / seri-dogru: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Kartlar ·
  * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi · zabita / nazar / metrobus: Pahalı Araba eşyaları
  */
 export const INSTANT_SITUATIONS = [
   'kestirme', 'purna', 'birini-dusurme', 'yanlis-top', 'bocek-isirdi', 'kacin',
-  'kendi-izine', 'son-iki', 'daralma', 'fuze', 'yoldan-cikardi', 'mor-turbo', 'roket-start', 'ters-yon', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
+  'kendi-izine', 'son-iki', 'daralma', 'fuze', 'roket-yedi', 'yoldan-cikardi', 'mor-turbo', 'roket-start', 'ters-yon', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
   'seri-dogru', 'yakin-takip', 'zabita', 'nazar', 'metrobus',
 ] as const;
 /** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce · foto-sunumu: 2026 foto sunumunun müziği */

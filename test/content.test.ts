@@ -19,7 +19,7 @@ describe('meme listesi ve oyunlar', () => {
 
   it('final-birinci, jenerik ve araba müziği tanımlı', () => {
     const sits = new Set(entries.filter((e) => e.link).map((e) => e.situation));
-    for (const s of ['final-birinci', 'jenerik-yapimcilar', 'jenerik-oyuncular', 'muzik-expensive-car', 'basabas-zirve', 'kacin', 'orta-sirada', 'uyanis', 'son-tur', 'tanitim-zoomies', 'kendi-izine', 'fuze', 'cevapsiz', 'berbat', 'seri-dogru', 'yakin-takip', 'foto-sunumu']) expect(sits.has(s), s).toBe(true);
+    for (const s of ['final-birinci', 'jenerik-yapimcilar', 'jenerik-oyuncular', 'muzik-expensive-car', 'basabas-zirve', 'kacin', 'orta-sirada', 'uyanis', 'son-tur', 'tanitim-zoomies', 'kendi-izine', 'fuze', 'cevapsiz', 'berbat', 'seri-dogru', 'yakin-takip', 'foto-sunumu', 'roket-yedi', 'dort-puan', 'son-ikili', 'ters-yon', 'zabita', 'nazar']) expect(sits.has(s), s).toBe(true);
   });
 
   it('her satırın okunur bir başlığı var; müzik 35 sn sınırına takılmaz', () => {
