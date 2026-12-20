@@ -1039,7 +1039,7 @@ export class ExpensiveCar implements MiniGame {
           this.shake.shake(0.8);
           this.bursts.emit(new THREE.Vector3(t.x, 1.5, t.z), '#2f8bff', 40, 12);
           this.bursts.emit(new THREE.Vector3(t.x, 1.5, t.z), '#ff2a40', 40, 12);
-          this.callout(`🚨 Zabıta ${t.info.name}'i yakaladı!`);
+          this.callout(`🚨 Zabıta yakaladı: ${t.info.name}!`);
           done = true;
         } else {
           zb.x += (dx / d) * step;
