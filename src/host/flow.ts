@@ -103,7 +103,7 @@ export class Flow {
   private initDone = false;
   /** Tanıtımda "Hazırım" diyenler */
   private introReady = new Set<string>();
-  /** Herkes hazır (ya da Boşluk): kısa "Herkes hazır" sonrası oyun başlar */
+  /** Herkes hazır: kısa "Herkes hazır" sonrası oyun başlar */
   private introGo = false;
   /** Foto adımında "Bitti"/"Geç" diyenler */
   private photosDone = new Set<string>();
@@ -354,11 +354,7 @@ export class Flow {
       else if (this.step === 'wrapped') this.slides?.skip();
       else if (this.step === 'photos') this.endPhotoStep();
       else if (['announce', 'result', 'blockboard', 'scoreboard'].includes(this.step)) this.timer = 0;
-      else if (this.step === 'intro' && this.initDone) {
-        // Boşluk: hazır olmayanları beklemeden başlat
-        this.introGo = true;
-        this.timer = 0;
-      }
+      // Tanıtımda Boşluk oyunu başlatmaz: herkes "Hazırım" demeli (kopuk oyuncular zaten hazır sayılır; takılırsa Escape)
     } else if (e.key === 'Escape') {
       if (this.outtakes) {
         this.outtakes = false;
@@ -667,7 +663,7 @@ export class Flow {
       .join('');
     const status = this.introGo
       ? '<div class="go">Herkes hazır! 🚀</div>'
-      : `<div class="wait"><b>${n}/${this.participants.length} hazır</b> · Telefondan <b>✅ Hazırım</b> deyin · Boşluk: beklemeden başlat</div>`;
+      : `<div class="wait"><b>${n}/${this.participants.length} hazır</b> · Telefondan <b>✅ Hazırım</b> deyin</div>`;
     box.innerHTML = `<div class="chips">${chips}</div>${status}`;
   }
 
