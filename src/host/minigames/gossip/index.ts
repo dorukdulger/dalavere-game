@@ -306,15 +306,17 @@ export class Gossip extends PartyGame {
     const top = ranked[0];
     const topVotes = top ? this.votesOf(top.pid) : 0;
     const soloTop = top && topVotes > 0 && (ranked[1] ? this.votesOf(ranked[1].pid) < topVotes : true) ? top : null;
+    // En çok oyu alanlar (berabere olabilir): TV'de vurgulanır
+    const tops = topVotes > 0 ? ranked.filter((o) => this.votesOf(o.pid) === topVotes) : [];
 
     this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · sonuç`);
+    // TV'de kime kim oy verdi GÖSTERİLMEZ: cevap, yazarı ve aldığı oy sayısı. Kim oy verdi yalnız yazarın telefonunda.
     const rows = ranked
       .map((o) => {
-        const vs = this.voters.get(o.pid) ?? [];
-        const chips = vs.map((v) => `<i style="background:${this.color(v)}">${esc(this.name(v))}</i>`).join('');
-        return `<div class="gr-row${o === soloTop ? ' win' : ''}"><b class="gr-pts">${vs.length ? `+${vs.length}` : '0'}</b>`
+        const n = this.votesOf(o.pid);
+        return `<div class="gr-row${tops.includes(o) ? ' win' : ''}"><b class="gr-pts">${n ? `+${n}` : '0'}</b>`
           + `<div class="gr-body"><span class="gr-ans">${esc(o.answer)}</span>`
-          + `<span class="gr-by"><span style="color:${this.color(o.pid)}">${esc(this.name(o.pid))}</span>${chips ? ` · oy verenler: ${chips}` : ' · oy yok'}</span></div></div>`;
+          + `<span class="gr-by"><span style="color:${this.color(o.pid)}">${esc(this.name(o.pid))}</span> · ${n ? `${n} oy` : 'oy yok'}</span></div></div>`;
       })
       .join('');
     const board = [...this.scores.entries()]
@@ -324,9 +326,12 @@ export class Gossip extends PartyGame {
         return `<div><span class="sw" style="background:${this.color(id)}"></span><span>${esc(this.name(id))}</span><b>${sc}${g ? ` <small>+${g}</small>` : ''}</b></div>`;
       })
       .join('');
+    const who = (o: { pid: string }) => `<span style="color:${this.color(o.pid)}">${esc(this.name(o.pid))}</span>`;
     const head = soloTop
-      ? `<div class="gossip-sentence">${this.sentence(true, soloTop.answer)}</div>`
-      : this.promptCard(true);
+      ? `<div class="gossip-sentence">${this.sentence(true, soloTop.answer)}</div><div class="gr-top">🏆 En çok oy: ${who(soloTop)} · ${topVotes} oy</div>`
+      : tops.length
+        ? `${this.promptCard(true)}<div class="gr-top">🤝 Berabere: ${tops.map(who).join(', ')} · ${topVotes} oy</div>`
+        : this.promptCard(true);
     this.setMain(`${head}<div class="gossip-res"><div class="gr-list">${rows || '<div class="psub">Kimse cevap yazmadı 🤷</div>'}</div>`
       + `<div class="gr-board"><h3>🏆 Puan durumu</h3><div class="pboard">${board}</div></div></div>`
       + `<div class="psub gr-wait"></div>`);
