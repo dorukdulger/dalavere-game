@@ -2,16 +2,59 @@ import type { ControlLayout, PlayerInput } from '../../../shared/protocol';
 import type { GameContext } from '../types';
 import { PartyGame, esc, type PartyStep } from '../_party/base';
 import { loadContent } from '../_party/content';
+import { isSuffix, withSuffix } from '../../../shared/turkish';
 
 export const META = {
-  id: 'cards-against',
-  title: 'İnsanlığa Karşı Kartlar',
-  rule: 'Siyah karttaki boşluğa en komik cevabını sen yaz; hakem kazananı seçer.',
-  icon: '🃏',
-  tags: ['Sosyal', 'Kart'],
+  id: 'gossip',
+  title: 'Dedikodu',
+  rule: 'Aranızdan birileri hakkındaki cümlenin boşluğunu en komik şekilde doldur; hakem kazananı seçer.',
+  icon: '🗣️',
+  tags: ['Sosyal', 'Yazı'],
 };
 
-interface Deck { black: string[] }
+/**
+ * content/gossip.json: cümlelerde {1}, {2}, {3} oyuncu adı, ____ boşluk.
+ * Adın ardına hâl eki: {1:in} Ali'nin, {1:i} Ali'yi, {1:e} Ali'ye, {1:de} Ali'de, {1:den} Ali'den, {1:le} Ali'yle.
+ */
+interface Deck { prompts: string[] }
+
+/** Cümledeki ad yuvaları ve boşluk */
+const SLOT = /\{(\d)(?::([a-z]+))?\}|_{3,}/g;
+
+/** Cümlede kaç farklı oyuncu adı geçiyor ({1}..{n}) */
+export function castSize(prompt: string): number {
+  let n = 0;
+  for (const m of prompt.matchAll(SLOT)) if (m[1]) n = Math.max(n, Number(m[1]));
+  return n;
+}
+
+/**
+ * Cümleyi kur: adlar (ekleriyle) ve boşluk yerine cevap (yoksa çizgi).
+ * html: adlar oyuncu renginde, cevap vurgulu; değilse düz metin (telefon).
+ */
+export function renderPrompt(
+  prompt: string,
+  cast: { name: string; color: string }[],
+  opts: { html: boolean; answer?: string },
+): string {
+  const lit = (t: string) => (opts.html ? esc(t) : t);
+  let out = '';
+  let last = 0;
+  for (const m of prompt.matchAll(SLOT)) {
+    out += lit(prompt.slice(last, m.index));
+    if (m[1]) {
+      const p = cast[Number(m[1]) - 1] ?? { name: '?', color: '#fff' };
+      const text = m[2] && isSuffix(m[2]) ? withSuffix(p.name, m[2]) : p.name;
+      out += opts.html ? `<span class="who" style="color:${p.color}">${esc(text)}</span>` : text;
+    } else if (opts.html) {
+      out += opts.answer ? `<b class="fill">${esc(opts.answer)}</b>` : '<u class="blank"></u>';
+    } else {
+      out += opts.answer ?? '____';
+    }
+    last = m.index + m[0].length;
+  }
+  return out + lit(prompt.slice(last));
+}
 
 /** Cevap yazma süresi (sn) */
 const PICK = 40;
@@ -25,39 +68,33 @@ const MAX_ROUNDS = 12;
 
 /** Otopilot: gerçek oyuncu değil, sadece geliştirme sahte telefonları için örnek cevaplar */
 const BOT_FILLERS = [
-  'Bir tabak dolusu pişmanlık', 'Amcamın bıyığı', 'Gizli bir Netflix hesabı', 'Sosyal medya bağımlılığı',
-  'Kayınvalidemin bakışları', 'Üç kilo baklava', 'Beklenmedik bir fatura', 'Komşunun köpeği',
-  'Bitmeyen bir toplantı', 'Wi-Fi şifresini unutmak', 'Soğuk çay', 'Trafik',
+  'bir tabak dolusu pişmanlık', 'amcasının bıyığı', 'gizli bir Netflix hesabı', 'üç kilo baklava',
+  'beklenmedik bir fatura', 'komşunun köpeği', 'bitmeyen bir toplantı', 'soğuk çay', 'trafik', 'kayıp bir çorap',
 ];
 
 /**
- * Gece boyunca oynanan siyah kartlar: oyun tekrar seçilse de aynı soru bir daha gelmez.
- * (Sayfa yenilenirse sıfırlanır. Deste gerçekten yetmezse baştan karılır.)
+ * Gece boyunca oynanan cümleler: oyun tekrar seçilse de aynı cümle bir daha gelmez.
+ * (Sayfa yenilenirse sıfırlanır. Cümleler gerçekten yetmezse baştan karılır.)
  */
-const usedBlack = new Set<string>();
+const usedPrompts = new Set<string>();
 
 /**
  * Tur sayısı: herkes en az bir kez hakem olsun diye hedef oyuncu sayısı kadar,
- * ama en az 8 en fazla 12 (deste bu kadar siyah kartı karşılamıyorsa kısılır).
+ * ama en az 8 en fazla 12 (bu kadar cümle yoksa kısılır).
  */
-export function roundsFor(players: number, availableBlack: number): number {
+export function roundsFor(players: number, availablePrompts: number): number {
   const n = Math.max(2, players);
   const target = Math.min(MAX_ROUNDS, Math.max(MIN_ROUNDS, n));
-  return Math.max(0, Math.min(target, availableBlack));
+  return Math.max(0, Math.min(target, availablePrompts));
 }
 
-/** Siyah karttaki boşluk(lar)ı HTML'de çizgiye ya da verilen cevaba çevirir */
-function fill(black: string, answer?: string) {
-  return esc(black).replace(/_{3,}/g, answer ? `<b class="fill">${esc(answer)}</b>` : '<u class="blank"></u>');
-}
-
-export class CardsAgainst extends PartyGame {
+export class Gossip extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['✍️ Boşluğa koyacağın cevabı kendin yaz', '🏆 En komik cevap kazanır', '👨‍⚖️ Hakem her turda değişir, kazananı seçer'];
+  controlsLegend = ['✍️ Aranızdan birileri hakkındaki cümlenin boşluğunu sen doldur', '🏆 En komik cevap kazanır', '👨‍⚖️ Hakem her turda değişir, kazananı seçer'];
   layout: ControlLayout = {
-    key: 'cah-practice',
+    key: 'gossip-practice',
     text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
     buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
   };
@@ -65,6 +102,10 @@ export class CardsAgainst extends PartyGame {
   private rounds = MIN_ROUNDS;
   private prompts: string[] = [];
   private round = -1;
+  /** Bu turun cümlesindeki {1}, {2}, ... oyuncuları */
+  private cast: string[] = [];
+  /** Oyun boyunca kim kaç cümlede geçti: adı az geçen önce seçilir */
+  private mentions = new Map<string, number>();
   private judge = '';
   private judgeOffset = 0;
   private answers = new Map<string, string>();
@@ -81,17 +122,20 @@ export class CardsAgainst extends PartyGame {
   }
 
   async init(ctx: GameContext) {
-    this.deck = await loadContent<Deck>('cah');
+    this.deck = await loadContent<Deck>('gossip');
     const n = ctx.players.length;
-    this.rounds = roundsFor(n, this.deck.black.length);
-    if (this.rounds < 1) throw new Error('İnsanlığa Karşı Kartlar: yeterli siyah kart yok (content/cah.json)');
-    let blacks = this.deck.black.filter((b) => !usedBlack.has(b));
-    if (blacks.length < this.rounds) {
-      usedBlack.clear();
-      blacks = [...this.deck.black];
+    // Oyuncu sayısından fazla ad isteyen cümleler bu oyunda çıkmaz
+    const fits = this.deck.prompts.filter((p) => castSize(p) <= n);
+    this.rounds = roundsFor(n, fits.length);
+    if (this.rounds < 1) throw new Error('Dedikodu: yeterli cümle yok (content/gossip.json)');
+    let fresh = fits.filter((p) => !usedPrompts.has(p));
+    if (fresh.length < this.rounds) {
+      for (const p of fits) usedPrompts.delete(p);
+      fresh = [...fits];
     }
     await super.init(ctx);
-    this.prompts = this.rng.shuffle(blacks).slice(0, this.rounds);
+    this.prompts = this.rng.shuffle(fresh).slice(0, this.rounds);
+    this.mentions.clear();
     this.judgeOffset = this.rng.int(0, this.players.length - 1);
   }
 
@@ -121,8 +165,22 @@ export class CardsAgainst extends PartyGame {
     return this.prompts[this.round] ?? '____';
   }
 
-  private blackCard(small = false) {
-    return `<div class="bcard${small ? ' small' : ''}"><span>${fill(this.prompt)}</span><i>İnsanlığa Karşı Kartlar</i></div>`;
+  /** Bu turun cümlesi: TV'de adlar renkli (html), telefonda düz metin */
+  private sentence(html: boolean, answer?: string) {
+    const cast = this.cast.map((pid) => ({ name: this.name(pid), color: this.color(pid) }));
+    return renderPrompt(this.prompt, cast, { html, answer });
+  }
+
+  private promptCard(small = false) {
+    return `<div class="gcard${small ? ' small' : ''}"><span>${this.sentence(true)}</span><i>🗣️ Dedikodu</i></div>`;
+  }
+
+  /** Cümleye girecek oyuncular: en az adı geçenler, eşitlikte rastgele */
+  private pickCast() {
+    const ids = this.rng.shuffle(this.players.map((p) => p.id));
+    ids.sort((a, b) => (this.mentions.get(a) ?? 0) - (this.mentions.get(b) ?? 0));
+    this.cast = this.rng.shuffle(ids.slice(0, castSize(this.prompt)));
+    for (const pid of this.cast) this.mentions.set(pid, (this.mentions.get(pid) ?? 0) + 1);
   }
 
   private chipsPick() {
@@ -140,17 +198,19 @@ export class CardsAgainst extends PartyGame {
     this.judging = false;
     this.stepStart = performance.now();
     this.judge = this.players[(this.judgeOffset + i) % this.players.length]!.id;
-    usedBlack.add(this.prompt);
-    this.setLabel(`Kart ${i + 1} / ${this.rounds} · 👨‍⚖️ Hakem: ${this.name(this.judge)}`);
-    this.setMain(`${this.blackCard()}<div class="psub">Boşluğa koyacağın en komik cevabı yaz!</div>`);
+    usedPrompts.add(this.prompt);
+    this.pickCast();
+    this.setLabel(`Cümle ${i + 1} / ${this.rounds} · 👨‍⚖️ Hakem: ${this.name(this.judge)}`);
+    this.setMain(`${this.promptCard()}<div class="psub">Boşluğa en komik cevabı yaz!</div>`);
     this.chipsPick();
+    const text = this.sentence(false);
     const layout: ControlLayout = {
-      key: `cah-${i}`,
+      key: `gossip-${i}`,
       text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
       buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
     };
-    for (const pid of this.submitters()) this.ctx.setControls(pid, layout, `🃏 ${this.prompt}`);
-    this.lock(this.judge, `👨‍⚖️ Bu turda hakem sensin!\n\n${this.prompt}\n\nCevaplar gelince en komiğini seçeceksin.`);
+    for (const pid of this.submitters()) this.ctx.setControls(pid, layout, `🗣️ ${text}`);
+    this.lock(this.judge, `👨‍⚖️ Bu turda hakem sensin!\n\n${text}\n\nCevaplar gelince en komiğini seçeceksin.`);
     this.ctx.sfx.beep();
   }
 
@@ -179,10 +239,10 @@ export class CardsAgainst extends PartyGame {
   private renderRead() {
     const last = this.order[this.shown - 1];
     const cards = this.order
-      .map((o, k) => (k < this.shown ? `<div class="wcard pop"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>` : '<div class="wcard back"><span>?</span></div>'))
+      .map((o, k) => (k < this.shown ? `<div class="acard pop"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>` : '<div class="acard back"><span>?</span></div>'))
       .join('');
-    this.setLabel(`Kart ${this.round + 1} / ${this.rounds} · cevaplar`);
-    this.setMain(`<div class="cah-sentence">${last ? fill(this.prompt, last.answer) : fill(this.prompt)}</div><div class="wcards n${Math.min(this.order.length, 12)}">${cards}</div>`);
+    this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · cevaplar`);
+    this.setMain(`<div class="gsentence">${this.sentence(true, last?.answer)}</div><div class="acards n${Math.min(this.order.length, 12)}">${cards}</div>`);
   }
 
   // ------------------------------------------------------------ 3) hakem seçer
@@ -190,15 +250,15 @@ export class CardsAgainst extends PartyGame {
     this.judging = true;
     this.stepStart = performance.now();
     this.setLabel(`👨‍⚖️ ${this.name(this.judge)} seçiyor…`);
-    this.setMain(`${this.blackCard(true)}<div class="wcards n${Math.min(this.order.length, 12)}">${this.order
-      .map((o, k) => `<div class="wcard"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
+    this.setMain(`${this.promptCard(true)}<div class="acards n${Math.min(this.order.length, 12)}">${this.order
+      .map((o, k) => `<div class="acard"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
       .join('')}</div>`);
     for (const pid of this.submitters()) this.lock(pid, '🤔 Hakem seçiyor…');
     this.ctx.setControls(this.judge, {
-      key: `cah-judge-${this.round}`,
+      key: `gossip-judge-${this.round}`,
       grid: true,
       buttons: this.order.map((o, k) => ({ id: `w${k}`, label: `${k + 1}. ${o.answer}`, side: 'left' as const, variant: 'card' as const })),
-    }, `👨‍⚖️ ${this.prompt}`);
+    }, `👨‍⚖️ ${this.sentence(false)}`);
   }
 
   // ------------------------------------------------------------ 4) kazanan
@@ -206,21 +266,21 @@ export class CardsAgainst extends PartyGame {
     this.judging = false;
     const win = this.order.find((o) => o.pid === this.winner);
     if (win) this.addScore(win.pid, 1);
-    this.setLabel(`Kart ${this.round + 1} / ${this.rounds} · sonuç`);
+    this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · sonuç`);
     const list = this.order
       .map((o) => `<div class="${o.pid === this.winner ? 'win' : ''}"><span class="sw" style="background:${this.color(o.pid)}"></span><span>${esc(this.name(o.pid))}</span><em>${esc(o.answer)}</em></div>`)
       .join('');
     this.setMain(win
-      ? `<div class="cah-sentence big">${fill(this.prompt, win.answer)}</div><div class="cah-winner">🏆 <span style="color:${this.color(win.pid)}">${esc(this.name(win.pid))}</span></div><div class="mclist">${list}</div>`
-      : `${this.blackCard(true)}<div class="psub">Hakem seçmedi 🤷</div><div class="mclist">${list}</div>`);
+      ? `<div class="gsentence big">${this.sentence(true, win.answer)}</div><div class="gwinner">🏆 <span style="color:${this.color(win.pid)}">${esc(this.name(win.pid))}</span></div><div class="mclist">${list}</div>`
+      : `${this.promptCard(true)}<div class="psub">Hakem seçmedi 🤷</div><div class="mclist">${list}</div>`);
     this.renderChips((pid) => (pid === this.winner ? '+1 🏆' : pid === this.judge ? '👨‍⚖️' : undefined));
     for (const pl of this.players) {
-      if (pl.id === this.winner) this.lock(pl.id, `🏆 Kartın kazandı! +1\n\n${win!.answer}`);
+      if (pl.id === this.winner) this.lock(pl.id, `🏆 Cevabın kazandı! +1\n\n${win!.answer}`);
       else if (win) this.lock(pl.id, `Kazanan: ${this.name(win.pid)}\n\n${win.answer}`);
       else this.lock(pl.id, 'Bu turda kazanan yok');
     }
     if (win) this.ctx.sfx.fanfare();
-    // Köşe klibi: oyunun ilk üç kazanan kartında (üç klip var; sonrası tekrar olur)
+    // Köşe klibi: oyunun ilk üç kazanan cevabında (üç klip var; sonrası tekrar olur)
     if (win && this.cardMemes < 3) {
       this.cardMemes++;
       this.ctx.emit('kart-kazandi', win.pid);
@@ -265,6 +325,6 @@ export class CardsAgainst extends PartyGame {
 }
 
 /** Testler için: gece hafızasını sıfırla */
-export function resetCardsAgainstNight() {
-  usedBlack.clear();
+export function resetGossipNight() {
+  usedPrompts.clear();
 }

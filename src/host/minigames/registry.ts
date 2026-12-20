@@ -7,7 +7,7 @@ import { EmojiFilm, META as EMOJI } from './emoji-film';
 import { Trivia, META as TRIVIA } from './trivia';
 import { RareAnswer, META as RARE } from './rare-answer';
 import { YearWrapped, META as WRAPPED } from './year-wrapped';
-import { CardsAgainst, META as CARDS } from './cards-against';
+import { Gossip, META as GOSSIP } from './gossip';
 import { Zoomies, META as ZOOMIES } from './zoomies';
 import type { MiniGame } from './types';
 
@@ -37,7 +37,7 @@ export const MINI_GAMES: MiniGameEntry[] = [
   { ...TRIVIA, kind: 'quick', make: () => new Trivia() },
   { ...RARE, kind: 'social', make: () => new RareAnswer() },
   { ...WRAPPED, kind: 'social', make: () => new YearWrapped() },
-  { ...CARDS, kind: 'social', make: () => new CardsAgainst() },
+  { ...GOSSIP, kind: 'social', make: () => new Gossip() },
 ];
 
 export const gameById = (id: string) => MINI_GAMES.find((g) => g.id === id);

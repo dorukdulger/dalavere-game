@@ -33,7 +33,7 @@ Büyük ekranda "Başlat"tan sonra **"Ne oynuyoruz?"** kartları çıkar: tek bi
 
 Şu an açık oyunlar:
 
-- **🎁 Sosyal:** İnsanlığa Karşı Kartlar (gerçek Cards Against Humanity, 200 Türkçe cevap kartı), Kimin 2026'sı? (Wrapped kartları), Nadir Cevap (listeden seç)
+- **🎁 Sosyal:** Dedikodu (oyuncuların adlarıyla kurulan cümlelerde boşluk doldurma), Kimin 2026'sı? (Wrapped kartları), Nadir Cevap (listeden seç)
 - **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Emoji Film, Bilgi Yarışması
 - **🏃 Aksiyon:** Pahalı Araba, Ters Merdiven, Böcek İstilası, Zoomies (ışık motorları; herkes kendi telefon ekranından oynar)
 
@@ -70,7 +70,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |
 | `content/rare-prompts.json` | Nadir Cevap soruları; `answers`: geçerli cevap listesi, eş anlamlılar `\|` ile (`"Cristiano Ronaldo\|Ronaldo\|CR7"`) |
 | `content/year-prompts.json` | Kimin 2026'sı? soruları |
-| `content/cah.json` | İnsanlığa Karşı Kartlar: `black` (boşluk `____`) ve `white` (200 cevap) |
+| `content/gossip.json` | Dedikodu cümleleri: `{1}` `{2}` `{3}` oyuncu adı, `____` boşluk; ad ekleri `{1:in}` Ali'nin, `{1:i}` Ali'yi, `{1:e}` Ali'ye, `{1:de}` Ali'de, `{1:den}` Ali'den, `{1:le}` Ali'yle |
 | `content/memes.txt` | Klip listesi: `durum \| ad \| link \| aralık \| başlık` |
 
 `npm test` içerik dosyalarını da denetler (ör. her emoji cevabı listede mi, başka bir film yanlışlıkla doğru sayılıyor mu).
@@ -136,10 +136,9 @@ Yeni mini oyun: `src/host/minigames/<kimlik>/` altında `MiniGame` arayüzünü 
 
 ## Teşekkür ve lisanslar
 
-- İnsanlığa Karşı Kartlar'daki siyah ve beyaz kartların bir kısmı [Cards Against Humanity](https://cardsagainsthumanity.com) kartlarından Türkçeye uyarlanmış, kalanı yerelleştirilerek yazılmıştır (CC BY-NC-SA 2.0; ticari olmayan kullanım).
 - Zoomies, [gamebuddies.io](https://gamebuddies.io/games/zoomies) oyunundan esinlenmiştir.
 - Renk Hafızası fikri [dialed.gg](https://dialed.gg) oyunlarından esinlenmiştir.
 
-Kod [MIT lisansı](LICENSE) ile açıktır. Bunun tek istisnası `content/cah.json`: Cards Against Humanity'den uyarlanan kartları içerdiği için CC BY-NC-SA 2.0 altında kalır.
+[MIT lisansı](LICENSE) ile açıktır.
 
 Katkı vermek için: [CONTRIBUTING.md](CONTRIBUTING.md) (fork → branch → pull request).

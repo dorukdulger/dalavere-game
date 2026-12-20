@@ -40,6 +40,6 @@ Both should pass. If your change is visible (graphics, screens, controls), try i
 - Anything from `data/` (photos and saved state from a party night).
 - Personal information about real people.
 
-## Content licensing
+## License
 
-The code is under the [MIT License](LICENSE). `content/cah.json` includes cards adapted from Cards Against Humanity, which is licensed under [CC BY-NC-SA 2.0](https://creativecommons.org/licenses/by-nc-sa/2.0/). Changes to that file stay under CC BY-NC-SA 2.0.
+By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE). Only send content (questions, sentences, cards) that you wrote yourself or that is free to use.
