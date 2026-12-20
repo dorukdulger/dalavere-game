@@ -51,6 +51,7 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
   'son-iki': 'son-iki',
   daralma: 'daralma',
   fuze: 'fuze',
+  'roket-yedi': 'roket-yedi',
   'yoldan-cikardi': 'yoldan-cikardi',
   'mor-turbo': 'mor-turbo',
   'roket-start': 'roket-start',
@@ -763,6 +764,8 @@ export class Flow {
           totalsAfter: { ...this.scores.totals },
           players: [...this.known],
           maxPossible: this.maxPossible,
+          blockPoints: { ...block.points },
+          blockRounds: block.rounds,
         },
         this.memory,
       );
@@ -1130,6 +1133,8 @@ function captionFor(id: string, name: string, name2 = ''): string {
     case 'basabas-zirve': return `🤨 Zirvede başa baş: ${name} ve ${name2}`;
     case 'acik-ara-sonuncu': return `🐢 ${name} açık ara sonuncu`;
     case 'puan-ucurumu': return `🏔️ ${name} uçtu gidiyor`;
+    case 'dort-puan': return `🔮 ${name} tam 4 puan aldı`;
+    case 'son-ikili': return `🫂 Sonda el ele: ${name} ve ${name2}`;
     default: return `🏆 ${name} kazandı`;
   }
 }

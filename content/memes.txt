@@ -23,6 +23,8 @@ normal-galibiyet | sigara-yakip-dans-eden-adam | https://x.com/yalcdb/status/212
 normal-galibiyet | bilal-hanci-tatlum-tatlum | https://x.com/yalcdb/status/2030085645540917316 | 0:00-0:15 | Bilal Hancı: tatlum tatlum
 normal-galibiyet | ali-bicim-vuhuhu-yes | https://x.com/yalcdb/status/1964792462482006462 |  | Ali Biçim: vuhuhu yes
 normal-galibiyet | ali-bicim-messi-kurulma | https://x.com/yalcdb/status/2081432671662616676 |  | Ali Biçim: Messi kurulması
+normal-galibiyet | bu-gece-kral-benim | https://x.com/OWHarchive/status/2092924403302408598 |  | Yarın yine borçlarım olacak ama bu gece kral benim
+normal-galibiyet | ebu-ubeyde-hamas-sozcusu | https://x.com/Virtuoz_arsiv/status/2129116803909484689 | 0:00-0:17 | Ebu Ubeyde: Hamas'ın eski sözcüsü
 son-anda | ali-riza-bey-top-sov | https://x.com/yalcdb/status/2109172643429601623 |  | Ali Rıza Bey top şov
 son-anda | bedo-besiktas-golu | https://x.com/yalcdb/status/1974774175421382786 |  | Bedo: Beşiktaş golü
 son-anda | killa-hakan-hakan-abi | https://x.com/waddminarsiv/status/2130213268790681989 |  | Killa Hakan: Hakan abi
@@ -39,6 +41,11 @@ uyanis | bebek-cem-yilmaz | https://x.com/yalcdb/status/2118275034724655435 |  |
 # orta-sirada: biri 4 tur üst üste genel sıralamanın ortasında takılırsa (kişi başı gecede 1 kez)
 orta-sirada | ali-koc-rabbim-bizi-test-ediyor | https://x.com/spensfnx/status/2131181402724901110 |  | Ali Koç: belki de Rabbim bizi test ediyordur
 orta-sirada | safak-sezer-mahsur-kalma | https://x.com/MutlakFedaykin/status/2129654902091853981 | 0:00-0:35 | Şafak Sezer: mahsur kalma
+orta-sirada | ali-koc-orkestra-sefi-yok | https://x.com/Virtuoz_arsiv/status/2010795696115630211 |  | Ali Koç: yapının orkestra şefi yok (Ali, Mourinho, Acun)
+# dort-puan: bir oyunun (blok) toplamında tam 4 puan alan (tek turluk oyunda o oyunun birincisi hariç)
+dort-puan | ahmet-cakar-gs-puan-tahmini | https://x.com/OWHarchive/status/2097997966049005863 |  | Ahmet Çakar: Galatasaray'ın puan tahmini
+# son-ikili: oyunun sıralamasında sonda tam 2 kişi berabere kaldı
+son-ikili | mourinho-materazzi-veda | https://x.com/Virtuoz_arsiv/status/2048891802418024896 |  | Mourinho Inter'den ayrılırken Materazzi'ye sarılıyor
 ust-uste-sonuncu | delirdim-geceleri | https://x.com/ND1907FB/status/2081814353255256176 | 0:00-0:15 | Delirdim geceleri
 ust-uste-sonuncu | fariz-dayanamayacagim | https://x.com/KonyArsiv/status/2103577000489173181 |  | Fariz: dayanamayacağım
 ust-uste-sonuncu | alparslan-kuytul-o-bedeli-odemek-zorundasin | https://x.com/yalcdb/status/2126681063565164633 | 0:00-0:35 | Kuytul: o bedeli ödemek zorundasın
@@ -82,16 +89,20 @@ yakin-takip | tampon-yapan-ticari-arac | https://x.com/yasayabiliyorum/status/17
 # Pahalı Araba: kartopu (güdümlü füze) hedefi vurdu · tos ile rakip yoldan çıktı
 fuze | fettah-fuzesi-bos-bardak | https://x.com/yugusugufarsiv/status/2126051218833432587 | 0:10-0:22 | Fettah füzesi: boş bardak
 yoldan-cikardi | olamaz-kadin-surucu | https://x.com/Virtuoz_arsiv/status/2044749149678027167 | 0:05-0:11 | Olamaz kadın sürücü
+# Pahalı Araba: biri yarışta 2. kez güdümlü kartopu (roket) yedi
+roket-yedi | tolunay-oren-bu-roket-atiyo | https://x.com/yalcdb/status/1698744395334340865 |  | Tolunay Ören: olm bu roket atıyo ya
+# Pahalı Araba: biri 1,5 sn ters yönde gitti · Zabıta eşyasını kullandı (lideri yakalar) · Nazar Boncuğu taktı (6 sn dokunulmaz)
+ters-yon | dursun-ozbek-baskan-nereye-gidiyor | https://x.com/yalcdb/status/1942569458712621333 |  | Dursun Özbek: başkan nereye gidiyor?
+zabita | kontravolta-fevzi-ceza-yaziyor | https://x.com/yalcdb/status/1782079663428276401 | 0:14-0:26 | Kontravolta Fevzi: polis ceza yazıyor
+nazar | htalks-masallahlari-alayim | https://x.com/BelalArsiv/status/2027072649898119554 | 0:03-0:09 | HTalks: maşallahları alayım, nazar değiyor sonra
 # Pahalı Araba sürüş anları (klip bekleniyor: linki gelince satır eklenir)
 #   mor-turbo   → mor seviye drift mini-turbosu
 #   roket-start → geri sayımda doğru anda GÜÇ ile roketle kalkış
-#   ters-yon    → biri 1,5 sn ters yönde gidince
-#   zabita      → biri Zabıta eşyasını kullanınca (lideri yakalar)
-#   nazar       → biri Nazar Boncuğu taktı (6 sn dokunulmaz)
 #   metrobus    → biri Metrobüs'e bindi (3 sn otomatik pilot)
 # Bilgi oyunları: süre bitti cevap yok · son saniyede doğru cevap · 3 soru üst üste doğru (seri-dogru)
 cevapsiz | cakmagini-unutan-adam | https://x.com/yugusugufarsiv/status/2103536360749502529 |  | Çakmağını evde unutan adam
 seri-dogru | abdullah-avci-bilgi-tecrube | https://x.com/ArsivVid2/status/2133079676973371500 | 0:00-0:12 | Abdullah Avcı: bilgi ve tecrübe
+seri-dogru | gullu-erhan-her-seyimizi-bilen | https://x.com/OWHarchive/status/2094406593123131415 | 0:00-0:10 | Kurtlar Vadisi: Güllü Erhan, her şeyimizi bilen o eleman
 son-saniye | muslera-kurtarisi-bunu-nasil-cikariyosun | https://x.com/yalcdb/status/2125921912119239002 | 0:00-0:07 | Muslera'ya deliren Fenerbahçeli: bunu nasıl çıkarıyosun
 # Renk Hafızası: kusursuz renk · berbat renk
 mukemmel | uludag-g-10-numara-kedi | https://x.com/juliuscaesar26_/status/2040380463009747446 |  | Uludağ G: 10 numara kedi

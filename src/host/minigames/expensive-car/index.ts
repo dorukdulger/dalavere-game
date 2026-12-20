@@ -144,6 +144,8 @@ export class ExpensiveCar implements MiniGame {
   private lastBlackout = -Infinity;
   private blackoutT = 0;
   private fuzeUsed = false;
+  /** Güdümlü kartopu (roket) yiyen → kaç kez; 2. roketi yiyene klip (yarışta 1 kez) */
+  private rocketHits = new Map<string, number>();
   /** Yarış başına bir kez çalan sürüş meme'leri (mor-turbo, roket-start, ters-yon) */
   private memesUsed = new Set<string>();
   private ramUsed = false;
@@ -988,6 +990,14 @@ export class ExpensiveCar implements MiniGame {
     if (b.kind === 'homing' && !this.fuzeUsed) {
       this.fuzeUsed = true;
       this.ctx.emit('fuze', b.from.info.id, `🎯 ${b.from.info.name} güdümlü kartopuyla vurdu: ${v.info.name}`);
+    }
+    if (b.kind === 'homing') {
+      const n = (this.rocketHits.get(v.info.id) ?? 0) + 1;
+      this.rocketHits.set(v.info.id, n);
+      if (n === 2 && !this.memesUsed.has('roket-yedi')) {
+        this.memesUsed.add('roket-yedi');
+        this.ctx.emit('roket-yedi', v.info.id, `🚀 ${v.info.name} ikinci roketi de yedi`);
+      }
     }
     return true;
   }
