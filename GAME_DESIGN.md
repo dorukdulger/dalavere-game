@@ -79,7 +79,12 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
   - Tema TV'de seçilir, pakette (`th`) telefona gider; telefon aynı tohum + temayla birebir aynı parkuru kurar. Karlı Şehir'in pisti eski tohumlarla aynı kalır.
   - Sırada (Faz C devamı): değişken yol genişliği, rampalar ve zıplama.
 - **Sıralama:** Toplam ilerleme = tur × tur uzunluğu + tur içindeki mesafe; sıralama, lastik bant, kartopu hedefi ve performans bununla hesaplanır. Telefonda "Tur x/3 · n. sıradasın" görünür.
-- **Kutular:** Purna (kısa hızlanma), kartopu (öndekini yavaşlatır), buz (arkaya bırakılır), tos (kısa hızlanma + çarptığı rakibi yoldan çıkarır). Gerideki oyuncuya Purna çıkma ihtimali yüksektir.
+- **Eşyalar (Mario Kart Faz B, Aralık 20):** Kutuya çarpınca 1,2 sn eşya ruleti döner (bu sırada GÜÇ çalışmaz), sonra sıraya göre ihtimal tablosundan (`items.ts`) eşya çıkar: lidere savunma ve bozukluk, ortaya saldırı, sondakilere yetişme eşyaları. Simgeler kendi çizimimiz (`icons.ts`, Canvas 2D); TV sıralama satırında ve telefonun üst şeridinde görünür.
+  - **Purna** kısa hızlanma · **3'lü Purna** üç kez · **Kartopu** dümdüz gider, duvardan 3 kez seker, ilk değdiğini savurur · **Güdümlü Kartopu** öndekini vurur · **Buz** arkaya bırakılır · **Tos** çarptığını yoldan çıkarır.
+  - **Nazar Boncuğu** (yıldız): 6 sn dokunulmaz ve hızlı, renkli hale; değdiğini savurur. **Metrobüs** (kurşun): 3 sn otomatik pilot, çok hızlı, dokunulmaz.
+  - **Elektrik Kesintisi** (yıldırım): öndeki herkes 3 sn küçülür ve yavaşlar, ekran kararır; iki kesinti arası en az 15 sn. **Zabıta** (mavi kabuk): lidere uçar, çevresindekileri durdurur; aynı anda tek zabıta.
+  - **Bozukluk:** yolda 4'lü sıralar halinde; her biri en yüksek hızı %1 artırır (en çok 10), isabet alan 3 tane düşürür; eşya olarak +2.
+  - Test panelinde "🎁 eşya" ile kutudan hep aynı eşya çıkar (yalnız `?debug`).
 - **Gizli kestirme:** Her parkurda 1 tane, yeri değişir. İlk bulan `shortcut_found` olayını tetikler.
 - **Kamera ve geride kalanlar (Aralık 18, kullanıcı kararı: ileri ışınlama yok):** TV kamerası lideri ve onun 60 birim gerisindekileri izler. Geride kalan **ışınlanmaz**; TV'nin sol altındaki mini haritada herkes görünür (Faz 2'den sonra herkes kendi arabasını telefonunda da görür). Gerideki araba Mario Kart tarzı hafif bir lastik bantla yetişebilir: liderin gerisinde kaldıkça en yüksek hızı en fazla %12 artar (150 birim geride tam etki). Gerideki oyuncuya Purna çıkma ihtimali de yüksektir.
 - **Performans:** Alınan yol yüzdesi. Bitirenler için 100. Bitirenler arasındaki fark ayrıca saniye olarak kaydedilir.
@@ -239,6 +244,9 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `son-iki` | Zoomies'te 3+ kişilik turda son iki motor kalınca (anlık) |
 | `daralma` | Zoomies'te arena daralmaya başlayınca (anlık) |
 | `fuze` | Pahalı Araba'da güdümlü kartopu birini vurunca (anlık) |
+| `zabita` | Pahalı Araba'da Zabıta kullanılınca (anlık, klip bekleniyor) |
+| `nazar` | Pahalı Araba'da Nazar Boncuğu takılınca (anlık, klip bekleniyor) |
+| `metrobus` | Pahalı Araba'da Metrobüs'e binilince (anlık, klip bekleniyor) |
 | `yoldan-cikardi` | Pahalı Araba'da tos ile rakip yoldan çıkarılınca (anlık) |
 | `mor-turbo` | Pahalı Araba'da mor seviye drift mini-turbosu (yarış başına 1, anlık) |
 | `roket-start` | Pahalı Araba'da roket start (yarış başına 1, anlık) |

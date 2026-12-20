@@ -1,3 +1,4 @@
+import type { ItemId } from './items';
 import type { ThemeId } from './themes';
 /**
  * Pahalı Araba TV → telefon canlı durum paketi. Simülasyonun yetkilisi TV'dir; telefon parkuru aynı tohumdan
@@ -48,8 +49,15 @@ export interface CarSnapCar {
   r: 0 | 1;
   f: 0 | 1;
   a: 0 | 1;
-  /** elindeki eşyanın simgesi ('' = yok) */
-  it: string;
+  /** elindeki eşya ('' = yok), kalan kullanım (3'lü Purna), eşya ruleti kalan süresi */
+  it: ItemId | '';
+  iu: number;
+  ro: number;
+  /** eşya etkileri: nazar, metrobüs, elektrik (küçülme) kalan süreleri; bozukluk sayısı */
+  nz: number;
+  mb: number;
+  sk: number;
+  cn: number;
   /** canlı sıra (1'den) */
   pl: number;
 }
@@ -76,6 +84,12 @@ export interface CarSnap {
   /** havadaki kartopları x,y,z,... ve yerdeki buzlar x,z,... */
   bl: number[];
   ice: number[];
+  /** uçan zabıtalar x,y,z,... */
+  zb: number[];
+  /** yoldaki bozuklukların görünürlüğü, course.coins sırasıyla ('1' görünür) */
+  cv: string;
+  /** elektrik kesintisi: ekran kararması kalan süresi (sn) */
+  ek: number;
 }
 
 export const r2 = (v: number) => Math.round(v * 100) / 100;

@@ -104,6 +104,14 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .race-hud .pos div { display: flex; align-items: center; gap: .5rem; font-size: 1.25rem; font-weight: 800; background: #070b24a0; padding: .2rem .7rem; border-radius: .7rem; transition: transform .3s; }
 .race-hud .pos .sw { width: 1rem; height: 1rem; border-radius: 50%; }
 .race-hud .pos .it { font-size: 1.2rem; }
+.race-hud .pos .it { display: inline-flex; align-items: center; gap: .25rem; min-height: 2rem; }
+.race-hud .pos .iti { width: 2.1rem; height: 2.1rem; display: block; }
+.race-hud .pos .iti.roll { animation: itroll .18s ease-in-out infinite alternate; }
+.race-hud .pos .cn { font-size: .95rem; color: #ffd23a; }
+.race-hud .pos .cn::before { content: '₺'; margin-right: .1rem; }
+@keyframes itroll { from { transform: scale(.85) rotate(-8deg); } to { transform: scale(1.1) rotate(8deg); } }
+.race-hud::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #05051a99, #000d 75%); opacity: 0; transition: opacity .2s; }
+.race-hud.blackout::before { opacity: 1; }
 .race-hud .pos .done { color: var(--ok); }
 .race-hud .pos .gone { opacity: .45; }
 .race-hud .minimap { position: absolute; left: 1rem; bottom: 1rem; background: #070b24b0; border-radius: 1rem; }

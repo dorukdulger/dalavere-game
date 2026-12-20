@@ -47,6 +47,9 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
   'kart-kazandi': 'kart-kazandi',
   'seri-dogru': 'seri-dogru',
   'yakin-takip': 'yakin-takip',
+  zabita: 'zabita',
+  nazar: 'nazar',
+  metrobus: 'metrobus',
 };
 
 /**

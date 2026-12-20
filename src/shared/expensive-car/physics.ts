@@ -34,6 +34,12 @@ export interface Motion {
   holdDir: number;
   /** Drift sırasında karşı yöne ne zamandır basılı */
   counterT: number;
+  /** Eşya etkileri: Nazar Boncuğu, Metrobüs (otomatik pilot), Elektrik Kesintisi (küçülme) kalan süreleri */
+  starT: number;
+  autoT: number;
+  shrinkT: number;
+  /** Toplanan bozukluk: her biri en yüksek hızı coinBonus kadar artırır */
+  coins: number;
 }
 
 export interface MotionEnv {
@@ -54,6 +60,19 @@ export interface StepEvents {
 }
 
 export const NO_DRIFT = { drift: 0, driftT: 0, holdT: 0, holdDir: 0, counterT: 0 };
+export const NO_ITEM_FX = { starT: 0, autoT: 0, shrinkT: 0, coins: 0 };
+
+/** Nazar ya da metrobüs: isabet almaz, kar ve yavaşlatma işlemez */
+export const isImmune = (c: Pick<Motion, 'starT' | 'autoT'>) => c.starT > 0 || c.autoT > 0;
+
+/** Metrobüs otomatik pilotu: biraz ilerideki yol ortasına yönelen direksiyon (−1..1) */
+export function autoSteer(c: Pick<Motion, 'x' | 'z' | 'heading' | 'hint'>, track: Track): number {
+  const j = (c.hint + T.metroLook) % track.n;
+  const want = Math.atan2(track.px[j]! - c.x, track.pz[j]! - c.z);
+  let diff = want - c.heading;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  return Math.max(-1, Math.min(1, -diff * 3));
+}
 
 export const progressOf = (c: Pick<Motion, 'lap' | 's'>, track: Track) => c.lap * track.length + c.s;
 
@@ -109,6 +128,10 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   c.slowT = Math.max(0, c.slowT - dt);
   c.spinT = Math.max(0, c.spinT - dt);
   c.iceT = Math.max(0, c.iceT - dt);
+  c.starT = Math.max(0, c.starT - dt);
+  c.autoT = Math.max(0, c.autoT - dt);
+  c.shrinkT = Math.max(0, c.shrinkT - dt);
+  const immune = isImmune(c);
 
   let fx = Math.sin(c.heading);
   let fz = Math.cos(c.heading);
@@ -116,7 +139,10 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
 
   // Lastik bant: liderden uzaklaştıkça en yüksek hız biraz artar (ışınlama yerine)
   let target: number = c.boostT > 0 ? T.boostSpeed : T.maxSpeed * (1 + T.rubberBand * env.behind);
-  if (c.offroad && c.boostT <= 0) target = Math.min(target, T.snowMaxSpeed);
+  target *= 1 + T.coinBonus * Math.min(T.coinMax, c.coins);
+  if (c.starT > 0) target = Math.max(target, T.starSpeed);
+  if (c.autoT > 0) target = Math.max(target, T.metroSpeed);
+  if (c.offroad && c.boostT <= 0 && !immune) target = Math.min(target, T.snowMaxSpeed);
   // Hız şeridi
   if (!env.stopped) {
     for (const pad of env.pads) {
@@ -126,18 +152,26 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
       }
     }
   }
-  if (c.slowT > 0) target *= T.snowballSpeedFactor;
-  if (c.spinT > 0) target *= T.spinSpeedFactor;
+  if (!immune) {
+    if (c.slowT > 0) target *= T.snowballSpeedFactor;
+    if (c.spinT > 0) target *= T.spinSpeedFactor;
+    if (c.shrinkT > 0) target *= T.shrinkSpeedFactor;
+  }
   if (env.stopped) target = 0;
-  const accel = c.boostT > 0 ? T.boostAccel : T.accel;
+  const accel = c.boostT > 0 || immune ? T.boostAccel : T.accel;
   if (forward < target) forward = Math.min(target, forward + accel * dt);
   else forward = Math.max(target, forward - (c.offroad ? T.drag * 2 : T.drag) * dt);
 
-  const steer = env.stopped ? 0 : steerIn;
+  const steer = env.stopped ? 0 : c.autoT > 0 ? autoSteer(c, track) : steerIn;
 
   // Otomatik drift: hızlıyken aynı yöne basılı tut → drift; tuttukça mini-turbo seviyesi artar, bırakınca hızlanma
   const dir = Math.abs(steer) > 0.6 ? Math.sign(steer) : 0;
-  if (!c.drift) {
+  if (c.autoT > 0) {
+    // metrobüste drift yok
+    if (c.drift) endDrift(c, false);
+    c.holdT = 0;
+    c.holdDir = 0;
+  } else if (!c.drift) {
     if (dir && dir === c.holdDir) c.holdT += dt;
     else {
       c.holdDir = dir;
@@ -174,7 +208,7 @@ export function stepMotion(c: Motion, steerIn: number, dt: number, env: MotionEn
   const rz = fx;
   let lat = c.vx * rx + c.vz * rz;
   // Savrulurken tutuş az: çarpmanın itmesi arabayı kaydırır (tos yoldan çıkarır)
-  const grip = c.iceT > 0 ? T.iceGrip : c.spinT > 0 ? T.spinGrip : c.drift || (Math.abs(steer) > 0.3 && forward > T.driftSpeed) ? T.driftGrip : T.grip;
+  const grip = c.autoT > 0 ? T.grip * 1.5 : c.iceT > 0 ? T.iceGrip : c.spinT > 0 ? T.spinGrip : c.drift || (Math.abs(steer) > 0.3 && forward > T.driftSpeed) ? T.driftGrip : T.grip;
   lat *= Math.exp(-grip * dt);
   c.vx = fx * forward + rx * lat;
   c.vz = fz * forward + rz * lat;

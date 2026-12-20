@@ -16,7 +16,25 @@ export const PROP_GEO = {
   box: new THREE.BoxGeometry(1.6, 1.6, 1.6),
   ball: new THREE.IcosahedronGeometry(0.6, 1),
   ice: new THREE.CylinderGeometry(1, 1, 0.08, 20),
+  coin: new THREE.CylinderGeometry(0.75, 0.75, 0.16, 18).rotateX(Math.PI / 2),
+  zabita: new THREE.SphereGeometry(1, 16, 10),
 };
+
+/** Uçan zabıta: lacivert gövde, tepede kırmızı-mavi lamba */
+export function makeZabitaMesh(): THREE.Group {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(PROP_GEO.zabita, new THREE.MeshStandardMaterial({ color: '#1f3a8a', emissive: '#1a40ff', emissiveIntensity: 0.5 }));
+  body.scale.set(1.3, 0.8, 1.6);
+  const red = new THREE.Mesh(PROP_GEO.zabita, new THREE.MeshBasicMaterial({ color: '#ff2a40' }));
+  red.scale.setScalar(0.45);
+  red.position.set(-0.45, 0.8, 0);
+  const blue = new THREE.Mesh(PROP_GEO.zabita, new THREE.MeshBasicMaterial({ color: '#2f8bff' }));
+  blue.scale.setScalar(0.45);
+  blue.position.set(0.45, 0.8, 0);
+  g.add(body, red, blue);
+  g.scale.setScalar(1.4);
+  return g;
+}
 
 export const makeBallMaterial = () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, emissive: '#3060ff', emissiveIntensity: 0.4 });
 export const makeIceMaterial = () => new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.75 });
@@ -29,6 +47,8 @@ export interface Course {
   /** Sırası TV ile telefonda aynıdır (telefon görünürlüğü indeksle alır) */
   boxes: { mesh: THREE.Mesh; x: number; z: number }[];
   pads: { x: number; z: number }[];
+  /** Yolda toplanan bozukluklar (sırası TV ile telefonda aynı) */
+  coins: { mesh: THREE.Mesh; x: number; z: number }[];
   gate: { x: number; z: number; mesh: THREE.Mesh };
   /** temanın hareketli dekoru (balonlar vb.) */
   animateDecor?: (dt: number, time: number) => void;
@@ -133,6 +153,25 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
     }
   }
 
+  // Bozukluklar: yolda 4'lü sıralar (ayrı rastgele akış: pist ve dekor eskisiyle aynı kalır)
+  const crng = makeRng((seed ^ 0x51ed27a3) >>> 0);
+  const coinMat = new THREE.MeshStandardMaterial({ color: '#ffc93a', metalness: 0.6, roughness: 0.3, emissive: '#a06a00', emissiveIntensity: 0.5 });
+  disposables.push(coinMat);
+  const coins: Course['coins'] = [];
+  for (let s0 = 180; s0 < t.length - 60; s0 += T.coinSpacing) {
+    const base = s0 + crng.range(-15, 15);
+    const lat = crng.range(-7, 7);
+    for (let k = 0; k < 4; k++) {
+      const i = t.index(base + k * 5);
+      const x = t.px[i]! - t.tz[i]! * lat;
+      const z = t.pz[i]! + t.tx[i]! * lat;
+      const mesh = new THREE.Mesh(PROP_GEO.coin, coinMat);
+      mesh.position.set(x, 1.1, z);
+      group.add(mesh);
+      coins.push({ mesh, x, z });
+    }
+  }
+
   // Gizli kestirme: viraj içinde, karın içinde parıldayan şeker kamışı kapı
   const gi = t.index(rng.range(0.3, 0.6) * t.length);
   const side = rng.next() < 0.5 ? -1 : 1;
@@ -154,6 +193,7 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
     animateDecor: decor.animate,
     boxes,
     pads,
+    coins,
     gate: { x: gx, z: gz, mesh: gateMesh },
     dispose: () => disposables.forEach((d) => d.dispose()),
   };
@@ -165,6 +205,7 @@ export function animateCourse(c: Course, dt: number) {
     b.mesh.rotation.y += dt * 1.5;
     b.mesh.rotation.x += dt * 0.7;
   }
+  for (const c0 of c.coins) c0.mesh.rotation.y += dt * 3;
   (c.gate.mesh.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.sin(performance.now() / 300) * 0.2;
   c.animateDecor?.(dt, performance.now() / 1000);
 }

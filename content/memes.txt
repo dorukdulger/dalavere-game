@@ -86,6 +86,9 @@ yoldan-cikardi | olamaz-kadin-surucu | https://x.com/Virtuoz_arsiv/status/204474
 #   mor-turbo   → mor seviye drift mini-turbosu
 #   roket-start → geri sayımda doğru anda GÜÇ ile roketle kalkış
 #   ters-yon    → biri 1,5 sn ters yönde gidince
+#   zabita      → biri Zabıta eşyasını kullanınca (lideri yakalar)
+#   nazar       → biri Nazar Boncuğu taktı (6 sn dokunulmaz)
+#   metrobus    → biri Metrobüs'e bindi (3 sn otomatik pilot)
 # Bilgi oyunları: süre bitti cevap yok · son saniyede doğru cevap · 3 soru üst üste doğru (seri-dogru)
 cevapsiz | cakmagini-unutan-adam | https://x.com/yugusugufarsiv/status/2103536360749502529 |  | Çakmağını evde unutan adam
 seri-dogru | abdullah-avci-bilgi-tecrube | https://x.com/ArsivVid2/status/2133079676973371500 | 0:00-0:12 | Abdullah Avcı: bilgi ve tecrübe

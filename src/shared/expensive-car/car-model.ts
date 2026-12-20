@@ -17,6 +17,12 @@ const G = {
   sign: new THREE.BoxGeometry(1.2, 0.4, 0.14),
   signFace: new THREE.PlaneGeometry(1.1, 0.32),
   flame: new THREE.ConeGeometry(0.45, 2.2, 10).rotateX(-Math.PI / 2),
+  // Eşya etkileri (Faz B)
+  aura: new THREE.SphereGeometry(3.3, 20, 14),
+  busBody: new THREE.BoxGeometry(2.7, 2.5, 8.4),
+  busWin: new THREE.BoxGeometry(2.74, 0.8, 7.4),
+  busStripe: new THREE.BoxGeometry(2.74, 0.25, 8.44),
+  busJoint: new THREE.BoxGeometry(2.76, 2.3, 0.5),
 };
 const M = {
   blue: new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.45, metalness: 0.1 }),
@@ -28,6 +34,11 @@ const M = {
   head: new THREE.MeshBasicMaterial({ color: '#fff6c0' }),
   tail: new THREE.MeshBasicMaterial({ color: '#ff2040' }),
   flame: new THREE.MeshBasicMaterial({ color: '#ffb020', transparent: true, opacity: 0.85 }),
+  /** Nazar halesi: rengi animateItemFx ile döner (bütün arabalarda aynı) */
+  aura: new THREE.MeshBasicMaterial({ color: '#4fb4ff', transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }),
+  busRed: new THREE.MeshStandardMaterial({ color: '#e8343c', roughness: 0.45 }),
+  busWin: new THREE.MeshStandardMaterial({ color: '#203050', roughness: 0.2, metalness: 0.3 }),
+  busJoint: new THREE.MeshStandardMaterial({ color: '#20233a', roughness: 0.9 }),
 };
 /** Tabela yazısı tuvalden: ilk araba yapılırken kurulur (testlerde DOM yok) */
 let signText: THREE.MeshBasicMaterial | null = null;
@@ -61,6 +72,25 @@ export interface CarModel {
   wheels: THREE.Mesh[];
   flame: THREE.Mesh;
   seat: THREE.Group;
+  /** Nazar Boncuğu halesi */
+  aura: THREE.Mesh;
+  /** Metrobüs kaplaması (otomatik pilotta dolmuşun üstünü örter) */
+  bus: THREE.Group;
+}
+
+/** Eşya etkilerini modele uygula (TV ve telefon aynı): nazar halesi, metrobüs, elektrikte küçülme */
+export function applyItemFx(m: CarModel, fx: { starT: number; autoT: number; shrinkT: number }, shrinkScale: number, dt: number) {
+  m.aura.visible = fx.starT > 0;
+  if (m.aura.visible) m.aura.scale.setScalar(0.92 + Math.sin(performance.now() / 90) * 0.08);
+  m.bus.visible = fx.autoT > 0;
+  const want = fx.shrinkT > 0 && fx.autoT <= 0 && fx.starT <= 0 ? shrinkScale : 1;
+  const cur = m.group.scale.x;
+  m.group.scale.setScalar(cur + (want - cur) * Math.min(1, dt * 8));
+}
+
+/** Nazar halesinin rengi döner (karede bir kez) */
+export function animateItemFx() {
+  M.aura.color.setHSL(((performance.now() / 1500) % 1 + 1) % 1, 0.9, 0.6);
 }
 
 /** Mavi dolmuş. +z yönüne bakar. Sürücü sol koltukta, camdan görünür. */
@@ -99,5 +129,20 @@ export function makeCarModel(colorIndex: number): CarModel {
   seat.position.set(0.5, 0.95, 1.2);
   seat.scale.setScalar(0.62);
   group.add(seat);
-  return { group, wheels, flame, seat };
+  const aura = add(G.aura, M.aura, 0, 1.4, 0);
+  aura.visible = false;
+  const bus = new THREE.Group();
+  for (const [geo, mat, y, z] of [
+    [G.busBody, M.busRed, 1.75, -0.4],
+    [G.busWin, M.busWin, 2.3, -0.4],
+    [G.busStripe, M.white, 1.3, -0.4],
+    [G.busJoint, M.busJoint, 1.75, -0.4],
+  ] as const) {
+    const o = new THREE.Mesh(geo, mat);
+    o.position.set(0, y, z);
+    bus.add(o);
+  }
+  bus.visible = false;
+  group.add(bus);
+  return { group, wheels, flame, seat, aura, bus };
 }

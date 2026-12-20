@@ -11,8 +11,9 @@ import type { PlayerInfo } from '../shared/protocol';
 import { disposeTree, type Snowfall } from '../shared/world';
 import { themeParticles } from '../shared/expensive-car/decor';
 import { THEMES, themeScene, type ThemeId } from '../shared/expensive-car/themes';
-import { carSharedResources, makeCarModel, type CarModel } from '../shared/expensive-car/car-model';
-import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, type Course } from '../shared/expensive-car/course';
+import { animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../shared/expensive-car/car-model';
+import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, makeZabitaMesh, type Course } from '../shared/expensive-car/course';
+import { allItemIcons, itemIconUrl } from '../shared/expensive-car/icons';
 import { driftLevel, isWrongWay, progressOf, spinAngle, stepMotion, type Motion, type MotionEnv } from '../shared/expensive-car/physics';
 import type { CarSnap, CarSnapCar } from '../shared/expensive-car/snap';
 import { CAR_TUNING as T } from '../shared/expensive-car/tuning';
@@ -84,7 +85,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
   // ---------------------------------------------------------------- HUD (DOM)
   const hud = document.createElement('div');
   hud.className = 'az-hud';
-  hud.innerHTML = '<div class="az-top"></div><div class="az-center"></div>';
+  hud.innerHTML = '<div class="az-dim"></div><div class="az-top"></div><div class="az-center"></div>';
   box.append(hud);
   const topEl = hud.querySelector<HTMLElement>('.az-top')!;
   const centerEl = hud.querySelector<HTMLElement>('.az-center')!;
@@ -104,6 +105,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
   const iceMat = makeIceMaterial();
   const balls: THREE.Mesh[] = [];
   const ices: THREE.Mesh[] = [];
+  const zabitas: THREE.Group[] = [];
   const rides = new Map<string, Ride>();
   let snap: CarSnap | null = null;
   /** Paketin "en iyi gecikmeyle" varması gereken an (telefon saati), Zoomies'teki gibi */
@@ -186,6 +188,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     rides.clear();
     balls.length = 0;
     ices.length = 0;
+    zabitas.length = 0;
     const keep = sharedResources();
     for (const r of carSharedResources()) keep.add(r);
     for (const g of Object.values(PROP_GEO)) keep.add(g);
@@ -209,6 +212,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       hint: loc.i, s: d.s, lap: d.l, lateral: loc.lateral, offroad: Math.abs(loc.lateral) > T.roadHalfWidth,
       boostT: d.b, slowT: d.sl, spinT: d.sp, spinDir: d.sd, iceT: d.ic,
       drift: d.dr, driftT: d.dt, holdT: d.hd, holdDir: d.hdr, counterT: d.ct,
+      starT: d.nz ?? 0, autoT: d.mb ?? 0, shrinkT: d.sk ?? 0, coins: d.cn ?? 0,
     };
   }
 
@@ -350,6 +354,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     }
     const k = 1 - Math.exp(-9 * fdt);
     const t = now / 1000;
+    animateItemFx();
     for (const r of rides.values()) {
       r.ox -= r.ox * k;
       r.oz -= r.oz * k;
@@ -365,6 +370,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       if (r.sim.boostT > 0) r.model.flame.scale.setScalar(0.8 + Math.random() * 0.5);
       g.visible = !r.data.g || Math.floor(t * 10) % 2 === 0;
       r.driver.animate(fdt, r.sim.spinT > 0 ? 1 : 0.2);
+      applyItemFx(r.model, r.sim, T.shrinkScale, fdt);
     }
 
     course.boxes.forEach((b, i) => (b.mesh.visible = s.bx[i] !== '0'));
@@ -380,6 +386,24 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       return m;
     });
     for (let i = 0; i < s.ice.length / 2; i++) ices[i]!.position.set(s.ice[i * 2]!, 0.08, s.ice[i * 2 + 1]!);
+    course.coins.forEach((c0, i) => (c0.mesh.visible = s.cv?.[i] !== '0'));
+    const zb = s.zb ?? [];
+    while (zabitas.length < zb.length / 3) {
+      const m = makeZabitaMesh();
+      scene.add(m);
+      zabitas.push(m);
+    }
+    const blink = Math.floor(now / 150) % 2 === 0;
+    zabitas.forEach((m, i) => {
+      m.visible = i < zb.length / 3;
+      if (!m.visible) return;
+      const x = zb[i * 3]!;
+      const z = zb[i * 3 + 2]!;
+      if (m.position.x !== 0 || m.position.z !== 0) m.rotation.y = Math.atan2(x - m.position.x, z - m.position.z) || m.rotation.y;
+      m.position.set(x, zb[i * 3 + 1]!, z);
+      m.children[1]!.visible = blink;
+      m.children[2]!.visible = !blink;
+    });
 
     // Kamera: kendi arabanın arkası; bitirdiysen (ya da yarışta değilsen) lideri biraz yukarıdan izle
     const mine = me ? rides.get(me) : undefined;
@@ -462,7 +486,9 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
       topEl,
       (d ? `<span class="az-pill">TUR <b>${lap}</b>/${s.laps}</span><span class="az-pill"><b>${d.pl}</b>/${s.p.length}</span>` : '') +
         (s.ph === 'race' ? `<span class="az-pill">⏱ ${s.tl}</span>` : '') +
-        (d?.it ? `<span class="az-pill">${d.it} → GÜÇ</span>` : '') +
+        (d && d.ro > 0 ? `<span class="az-pill az-item roll"><img src="${rouletteIcon(now)}" alt=""></span>`
+          : d?.it ? `<span class="az-pill az-item"><img src="${itemIconUrl(d.it)}" alt="">${d.iu > 1 ? `<b>×${d.iu}</b>` : ''} GÜÇ</span>` : '') +
+        (d?.cn ? `<span class="az-pill az-item az-coin"><img src="${itemIconUrl('bozukluk')}" alt=""><b>${d.cn}</b></span>` : '') +
         (mine?.sim.drift ? `<span class="az-pill az-drift lv${level}">DRİFT${level ? ' ' + '●'.repeat(level) : ''}</span>` : '') +
         (d?.df ? '<span class="az-pill az-draft">💨 RÜZGÂR</span>' : ''),
       topHtml,
@@ -477,7 +503,18 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
     else if (d?.f) c = `<div class="t">🏁 ${d.pl}. oldun!</div>`;
     else if (wrongT >= T.wrongWayAfter) c = '<div class="t az-wrong">↩ TERS YÖN!</div>';
     else if (lapFlashT > 0) c = `<div class="t lapflash">${lapFlash}</div>`;
+    else if (mine && mine.sim.autoT > 0) c = '<div class="t az-fx bus">🚌 METROBÜS</div><div class="s">Otomatik pilot · kimse durduramaz</div>';
+    else if (mine && mine.sim.starT > 0) c = '<div class="t az-fx nazar">🧿 NAZAR BONCUĞU</div><div class="s">Dokunulmazsın · çarp, savur!</div>';
+    else if (mine && mine.sim.shrinkT > 0) c = '<div class="t az-fx shock">⚡ Elektrikler kesildi!</div><div class="s">Küçüldün, biraz bekle</div>';
+    else if (s.ek > 0) c = '<div class="t az-fx shock">⚡ Elektrikler kesildi!</div>';
     centerHtml = setHtml(centerEl, c, centerHtml);
+    hud.classList.toggle('dark', (s.ek ?? 0) > 0 || (!!mine && mine.sim.shrinkT > 0 && mine.sim.starT <= 0 && mine.sim.autoT <= 0));
+  }
+
+  /** Rulet: eşya simgeleri hızla döner */
+  function rouletteIcon(now: number) {
+    const all = allItemIcons();
+    return all[Math.floor(now / 90) % all.length]!;
   }
 
   raf = requestAnimationFrame(frame);

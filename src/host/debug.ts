@@ -6,6 +6,7 @@ import { PHOTO_SHOW_MUSIC } from '../shared/memes';
 import type { PhotoInfo } from '../shared/photos';
 import { MINI_GAMES } from './minigames/registry';
 import { THEMES, THEME_IDS, THEME_STORE_KEY } from '../shared/expensive-car/themes';
+import { ITEM_FORCE_KEY, ITEM_IDS, ITEM_NAMES } from '../shared/expensive-car/items';
 
 /** /?debug=1 : FPS, sahte telefon, mini oyunu doğrudan açma, meme durumu tetikleme, olay kaydı. YALNIZCA GELİŞTİRME. */
 export class DebugPanel {
@@ -25,7 +26,8 @@ export class DebugPanel {
         <div><button data-a="add1">+1 sahte</button><button data-a="add3">+3</button><button data-a="add11">doldur</button><button data-a="rm">sahteleri sil</button></div>
         <div>1 tur: ${games}<button data-a="mix">🎲 karışık 6</button></div>
         <div><button data-a="lobby">⏹ lobi</button><button data-a="crash">💥 hata fırlat</button>
-          <label title="Pahalı Araba pisti">🏎️ pist <select class="track"><option value="rastgele">🎲 rastgele</option>${THEME_IDS.map((id) => `<option value="${id}">${THEMES[id].icon} ${THEMES[id].name}</option>`).join('')}</select></label></div>
+          <label title="Pahalı Araba pisti">🏎️ pist <select class="track"><option value="rastgele">🎲 rastgele</option>${THEME_IDS.map((id) => `<option value="${id}">${THEMES[id].icon} ${THEMES[id].name}</option>`).join('')}</select></label>
+          <label title="Pahalı Araba: kutudan hep bu eşya çıksın (yalnız ?debug ile)">🎁 eşya <select class="item"><option value="">🎲 normal</option>${ITEM_IDS.map((id) => `<option value="${id}">${ITEM_NAMES[id]}</option>`).join('')}</select></label></div>
         <div><button data-a="photos" title="Sahte oyuncular adına 24 örnek foto (yatay, dikey, kare)">📸 deneme fotoları (24)</button><button data-a="photos-clear">📸 sil</button><button data-a="photos-show" title="Yüklü fotolarla sunumu şimdi oynat">▶ 📸 sunum</button></div>
         <div class="memes"><select></select><button data-a="full">▶ tam</button><button data-a="inst">▶ anlık</button><button data-a="reload">↻</button><div class="mi"></div></div>
         <div class="log"></div>
@@ -41,6 +43,12 @@ export class DebugPanel {
     track.onchange = () => {
       localStorage.setItem(THEME_STORE_KEY, track.value);
       this.log(`pist: ${track.value} (sonraki Pahalı Araba yarışı)`);
+    };
+    const item = this.el.querySelector<HTMLSelectElement>('select.item')!;
+    item.value = localStorage.getItem(ITEM_FORCE_KEY) ?? '';
+    item.onchange = () => {
+      localStorage.setItem(ITEM_FORCE_KEY, item.value);
+      this.log(`eşya: ${item.value || 'normal'}`);
     };
     this.sel.innerHTML = ALL_SITUATIONS.map((s) => `<option>${s}</option>`).join('');
     this.el.addEventListener('click', (e) => {
