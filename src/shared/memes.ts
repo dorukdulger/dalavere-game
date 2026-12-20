@@ -100,6 +100,8 @@ export interface MemeLine {
   title: string;
   /** Yazılan aralığın kırpılmamış uzunluğu (sn); aralık boşsa null. Görsellerde ekranda kalma süresi. */
   span: number | null;
+  /** Ses çarpanı (memes.txt'de "%70" → 0.7); yazılmadıysa 1 */
+  volume: number;
   raw: string;
 }
 
@@ -113,6 +115,16 @@ export function parseTime(t: string): number | null {
   const s = t.trim();
   if (!/^\d+(:\d{1,2})*(\.\d+)?$/.test(s)) return null;
   return s.split(':').reduce((acc, part) => acc * 60 + Number(part), 0);
+}
+
+/** Ses sütunu: "%70", "70%", "70" → 0.7; boş → 1; geçersiz → null (en fazla %200) */
+export function parseVolume(raw: string): number | null {
+  const s = raw.trim();
+  if (!s) return 1;
+  const m = /^%?\s*(\d{1,3})\s*%?$/.exec(s);
+  if (!m) return null;
+  const pct = Number(m[1]);
+  return pct > 0 && pct <= 200 ? pct / 100 : null;
 }
 
 /** "0:03-0:15" → [3, 15]. Boşsa ilk 30 sn (müzikte tamamı). Üst sınırı aşan aralık kırpılır. */
@@ -160,10 +172,10 @@ export function parseMemesTxt(text: string): ParseResult {
     if (!raw || raw.startsWith('#')) return;
     const parts = raw.split('|').map((p) => p.trim());
     if (parts.length < 3) {
-      errors.push({ line, message: 'Biçim: durum | ad | link | başlangıç-bitiş | başlık' });
+      errors.push({ line, message: 'Biçim: durum | ad | link | başlangıç-bitiş | başlık | ses' });
       return;
     }
-    const [situation = '', name = '', link = '', range = '', title = ''] = parts;
+    const [situation = '', name = '', link = '', range = '', title = '', vol = ''] = parts;
     if (!SAFE.test(situation)) return void errors.push({ line, message: `Geçersiz durum: "${situation}"` });
     if (!SAFE.test(name)) return void errors.push({ line, message: `Geçersiz ad (küçük harf, rakam, tire): "${name}"` });
     const music = isMusicSituation(situation);
@@ -171,9 +183,11 @@ export function parseMemesTxt(text: string): ParseResult {
     if (!r) return void errors.push({ line, message: `Geçersiz aralık: "${range}" (örnek 0:03-0:15)` });
     const isLink = /^https?:\/\//i.test(link);
     if (!isLink && link !== 'LINK_YOK') return void errors.push({ line, message: `Geçersiz link: "${link}"` });
+    const volume = parseVolume(vol);
+    if (volume === null) return void errors.push({ line, message: `Geçersiz ses: "${vol}" (örnek %70)` });
     const full = range ? parseRange(range, Infinity) : null;
     const span = full ? full.end - full.start : null;
-    entries.push({ line, situation, name, link: isLink ? link : null, start: r.start, end: r.end, title: title || humanize(name), span, raw });
+    entries.push({ line, situation, name, link: isLink ? link : null, start: r.start, end: r.end, title: title || humanize(name), span, volume, raw });
   });
   return { entries, errors };
 }
@@ -185,5 +199,6 @@ export function imageSeconds(span: number | null | undefined): number {
 
 /** İşlenmiş klibin değişip değişmediğini anlamak için satır imzası (başlık değişince yeniden kesilmez) */
 export function lineSignature(e: MemeLine): string {
-  return `${e.link}|${e.start}|${e.end}`;
+  // Ses yalnız değiştirildiyse imzaya girer: eski satırlar yeniden kesilmez
+  return `${e.link}|${e.start}|${e.end}${e.volume !== 1 ? `|v${e.volume}` : ''}`;
 }

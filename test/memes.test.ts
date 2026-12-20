@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { imageSeconds, parseMemesTxt, parseRange, parseTime, sourceHandle, videoSources } from '../src/shared/memes';
+import { imageSeconds, lineSignature, parseMemesTxt, parseRange, parseTime, parseVolume, sourceHandle, videoSources } from '../src/shared/memes';
 
 describe('memes.txt okuma', () => {
   it('zaman ve aralık', () => {
@@ -26,6 +26,18 @@ purna | p1 | https://x.com/b | 9-3`);
     expect(r.entries[0]).toMatchObject({ situation: 'ezici-galibiyet', name: 'messi', link: null, start: 0, end: 30 });
     expect(r.entries[1]).toMatchObject({ situation: 'son-anda', link: 'https://x.com/a/status/1', start: 2, end: 8, line: 3 });
     expect(r.errors.map((e) => e.line)).toEqual([5, 6, 7]);
+  });
+
+  it('ses sütunu: %70 → 0.7, boş → 1; değişirse klip yeniden kesilir, boşsa eski imza aynı kalır', () => {
+    expect(['%70', '70%', '70', '', '%200'].map(parseVolume)).toEqual([0.7, 0.7, 0.7, 1, 2]);
+    expect(['yarım', '%0', '%300'].map(parseVolume)).toEqual([null, null, null]);
+    const r = parseMemesTxt(`a | x | https://x.com/a/status/1 | 0:01-0:05 | Başlık | %70
+a | y | https://x.com/a/status/2 | 0:01-0:05 | Başlık
+a | z | https://x.com/a/status/3 | 0:01-0:05 | Başlık | çok`);
+    expect(r.entries.map((e) => e.volume)).toEqual([0.7, 1]);
+    expect(r.errors.map((e) => e.line)).toEqual([3]);
+    expect(lineSignature(r.entries[1]!)).toBe('https://x.com/a/status/2|1|5');
+    expect(lineSignature(r.entries[0]!)).toBe('https://x.com/a/status/1|1|5|v0.7');
   });
 
   it('gerçek content/memes.txt hatasız okunur', () => {

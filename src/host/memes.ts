@@ -10,8 +10,11 @@ export interface MediaClip { situation: string; name: string; url: string; kind:
 const MUSIC_VOLUME = 0.55;
 interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<string, Omit<Clip, 'test'>[]>; sources?: string[] }
 
-/** Anlık memeler arası en az süre (sn) */
-const INSTANT_GAP = 10;
+/**
+ * Anlık (köşe) memeler arası en az süre (sn).
+ * Kullanıcı kararı (Aralık 20): klipler çoğalınca büyüsü kaçıyordu → 10'dan 45'e (oyun başına sınır: flow.ts).
+ */
+const INSTANT_GAP = 45;
 /**
  * Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken bu kadar sonra tekrar çalar (sn).
  * Kullanıcı kararı (Aralık 18): 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu → 30.
@@ -390,7 +393,7 @@ export class MemeManager {
     );
   }
 
-  /** Köşede küçük anlık meme (en fazla 12 sn). Aynı anda 1, aralarında en az 10 sn. */
+  /** Köşede anlık meme (en fazla 12 sn). Aynı anda 1, aralarında en az INSTANT_GAP sn. */
   instant(situation: string, caption?: string): boolean {
     const now = performance.now() / 1000;
     // Köşeye yalnızca video: görseller okunacak kadar büyük değil (tur sonunda tam ekran gösterilir)
@@ -414,13 +417,14 @@ export class MemeManager {
       wrap.append(c);
     }
     document.body.append(wrap);
-    // Kutuyu videonun oranına göre boyutla: yükseklik ekranın %40'ı, genişlik ona göre (en fazla %46)
+    // Kutuyu videonun oranına göre boyutla: yükseklik ekranın %50'si, genişlik ona göre (en fazla %50)
+    // (kullanıcı, Aralık 20: %40 "bir tık küçük" geliyordu)
     const fit = (w: number, h: number) => {
       if (!w || !h) return;
       const aspect = w / h;
-      let bh = window.innerHeight * 0.4;
+      let bh = window.innerHeight * 0.5;
       let bw = bh * aspect;
-      const maxW = window.innerWidth * 0.46;
+      const maxW = window.innerWidth * 0.5;
       if (bw > maxW) {
         bw = maxW;
         bh = bw / aspect;

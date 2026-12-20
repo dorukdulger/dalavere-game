@@ -1,5 +1,6 @@
-# durum | ad | link | başlangıç-bitiş | başlık
+# durum | ad | link | başlangıç-bitiş | başlık | ses
 #
+# - Ses (isteğe bağlı): klip fazla gürültülüyse %70 gibi yaz (boş = %100). Değişince klip kendiliğinden yeniden kesilir.
 # - Aralık örneği: 0:03-0:15. Boş bırakırsan ilk 30 saniye alınır (en fazla 35 sn; müzik en fazla 180 sn).
 # - Başlık: Meme Kartları oyununda telefonda görünen ad. Boşsa addan üretilir.
 # - Aynı klibi iki durumda kullanmak için satırı kopyalayıp durumu değiştir (link bir kez indirilir).
@@ -111,7 +112,7 @@ berbat | ibrahim-abi-mezara-su | https://x.com/yalc362/status/191645750041874051
 # İnsanlığa Karşı Kartlar: kartın kazandı
 kart-kazandi | sigara-yakip-dans-eden-adam | https://x.com/yalcdb/status/2126681914144698529 |  | Sigara yakıp dans eden adam
 kart-kazandi | ali-bicim-vuhuhu-yes | https://x.com/yalcdb/status/1964792462482006462 |  | Ali Biçim: vuhuhu yes
-kart-kazandi | bro-cookin-alevler-icinde | https://x.com/tanimazlarbro/status/2131152046946443509 |  | Bro cookin: alevler içinde yazı
+kart-kazandi | bro-cookin-alevler-icinde | https://x.com/tanimazlarbro/status/2131152046946443509 |  | Bro cookin: alevler içinde yazı | %70
 
 # --- Oyun sırasında müzik (döngüde) ---
 muzik-expensive-car | arapca-sarkili-minibus-edit | https://x.com/yalcdb/status/2132580156023665060 |  | Arapça şarkılı minibüs edit

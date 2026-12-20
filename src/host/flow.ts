@@ -75,6 +75,8 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
 const OUTTAKES = { minRounds: 10, maxClips: 15, maxSeconds: 8, imageSeconds: 6, longImage: 12 };
 /** Köşe doluyken gelen anlık olay en fazla bu kadar bekler */
 const PENDING_INSTANT_SECONDS = 8;
+/** Bir oyunda köşede en fazla bu kadar klip (kullanıcı, Aralık 20: çoğalınca büyüsü kaçıyordu) */
+const MAX_CORNER_CLIPS_PER_GAME = 2;
 /** Kayan jenerik süresi: mutlu son klibiyle (en fazla 35 sn) aşağı yukarı aynı */
 const CREDITS_SECONDS = 34;
 
@@ -544,6 +546,7 @@ export class Flow {
     this.lastGameId = entry.id;
     this.game = game;
     this.pendingInstant = null;
+    this.cornerClips = 0;
     this.done.clear();
     this.hints.clear();
     this.layouts.clear();
@@ -669,13 +672,22 @@ export class Flow {
 
   /** Köşe dolu olduğu için çalamayan son anlık olay: birkaç saniye içinde köşe boşalırsa çalar */
   private pendingInstant: { sit: string; caption?: string; left: number } | null = null;
+  /** Bu oyunda köşede çalan klip sayısı */
+  private cornerClips = 0;
+
+  /** Köşe klibi: oyun başına sınır dolmadıysa dener; çaldıysa sayar */
+  private playInstant(sit: string, caption?: string): boolean {
+    if (this.cornerClips >= MAX_CORNER_CLIPS_PER_GAME || !this.app.memes.instant(sit, caption)) return false;
+    this.cornerClips++;
+    return true;
+  }
 
   private retryInstant(dt: number) {
     const p = this.pendingInstant;
     if (!p) return;
     p.left -= dt;
-    if (p.left <= 0) this.pendingInstant = null;
-    else if (this.app.memes.instant(p.sit, p.caption)) this.pendingInstant = null;
+    if (p.left <= 0 || this.cornerClips >= MAX_CORNER_CLIPS_PER_GAME) this.pendingInstant = null;
+    else if (this.playInstant(p.sit, p.caption)) this.pendingInstant = null;
   }
 
   private onGameEvent(event: string, pid?: string, note?: string) {
@@ -683,7 +695,7 @@ export class Flow {
     const sit = INSTANT_FOR_EVENT[event];
     if (!sit || this.step !== 'play') return;
     const caption = instantCaption(sit, pid ? this.name(pid) : undefined, note);
-    if (!this.app.memes.instant(sit, caption) && this.app.memes.hasKind(sit, 'video')) {
+    if (this.cornerClips < MAX_CORNER_CLIPS_PER_GAME && !this.playInstant(sit, caption) && this.app.memes.hasKind(sit, 'video')) {
       this.pendingInstant = { sit, caption, left: PENDING_INSTANT_SECONDS };
     }
     // Okunması gereken foto köşeye sığmaz: tur sonunda ortada, tam ekran

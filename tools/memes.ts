@@ -135,7 +135,7 @@ async function main() {
       mkdirSync(join(OUT, e.situation), { recursive: true });
       const r = await run('ffmpeg', [
         '-y', '-loglevel', 'error', '-ss', String(e.start), '-i', join(CACHE, src), '-t', String(e.end - e.start),
-        '-vf', VIDEO_FILTER, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', ...ENCODE, outFile(e),
+        '-vf', VIDEO_FILTER, '-af', `loudnorm=I=-16:TP=-1.5:LRA=11${e.volume !== 1 ? `,volume=${e.volume}` : ''}`, ...ENCODE, outFile(e),
       ]);
       if (r.ok) {
         rmSync(imageFile(e), { force: true });
