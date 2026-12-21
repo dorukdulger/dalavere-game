@@ -3,9 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { scanFrames } from '../src/server/media';
-import { filmSlug, pickBackdrops, pickMatch, type FilmRef, type TmdbImage } from '../src/shared/film-frames';
+import { FRAMES_PER_FILM, contentBox, filmSlug, type FramePicks } from '../src/shared/film-frames';
 
-const films: (FilmRef & { isSeries?: boolean })[] = JSON.parse(readFileSync('content/films.json', 'utf8'));
+const films: { tr: string; en?: string; aka?: string[]; year?: number; isSeries?: boolean }[] = JSON.parse(readFileSync('content/films.json', 'utf8'));
+const picks: FramePicks = JSON.parse(readFileSync('content/film-frames.json', 'utf8'));
 
 describe('film kareleri', () => {
   it('her filmin klasör adı geçerli ve benzersiz; seri geneli dışında hepsinin yılı var', () => {
@@ -18,24 +19,37 @@ describe('film kareleri', () => {
     expect(filmSlug('G.O.R.A.')).toBe('gora');
   });
 
-  it('eşleşme: ad tutmalı, yıl en fazla 1 oynar; aynı adlı filmler yılla ayrılır', () => {
-    const lion: FilmRef = { tr: 'Aslan Kral', en: 'The Lion King', year: 1994 };
-    const results = [
-      { id: 2, title: 'Aslan Kral', original_title: 'The Lion King', release_date: '2019-07-12', popularity: 90 },
-      { id: 1, title: 'Aslan Kral', original_title: 'The Lion King', release_date: '1994-06-15', popularity: 50 },
-    ];
-    expect(pickMatch(results, lion)?.id).toBe(1);
-    expect(pickMatch([results[0]!], lion)).toBeNull();
-    expect(pickMatch([{ id: 3, title: 'Aslan Kral 2', release_date: '1994-01-01' }], lion)).toBeNull();
-    expect(pickMatch([{ id: 4, title: 'Rocky 4', original_title: 'Rocky IV', release_date: '1985-11-21' }], { tr: 'Rocky 4', year: 1985 })?.id).toBe(4);
-    expect(pickMatch([{ id: 5, name: 'Ezel', first_air_date: '2009-09-28' }], { tr: 'Ezel', year: 2009, tv: true })?.id).toBe(5);
-    expect(pickMatch([{ id: 6, title: 'Ezel' }], { tr: 'Ezel', year: 2009 })).toBeNull(); // tarihi yok: emin değiliz
+  it('seçim listesi: her kayıt gerçek bir filme ait, 4 farklı an ve geçerli video numarası', () => {
+    const slugs = new Set(films.filter((f) => !f.isSeries).map((f) => filmSlug(f.tr)));
+    const seen = new Map<string, string>();
+    for (const [slug, p] of Object.entries(picks)) {
+      expect(slugs.has(slug), slug).toBe(true);
+      expect(p.v, slug).toMatch(/^[\w-]{11}$/);
+      expect(p.t.length, slug).toBe(FRAMES_PER_FILM);
+      expect(new Set(p.t).size, slug).toBe(FRAMES_PER_FILM);
+      for (const t of p.t) expect(t, slug).toBeGreaterThan(0);
+      // Aynı video iki filme yazılmış olmasın (devam filmleri karışır)
+      expect(seen.get(p.v), `${slug} ile aynı video`).toBeUndefined();
+      seen.set(p.v, slug);
+    }
+    expect(Object.keys(picks).length).toBeGreaterThan(200);
   });
 
-  it('kareler: yazılı, dikey ve küçük görseller elenir; en beğenilen sona kalır', () => {
-    const img = (file_path: string, vote_average: number, over: Partial<TmdbImage> = {}): TmdbImage => ({ file_path, vote_average, vote_count: 5, iso_639_1: null, width: 1920, height: 1080, ...over });
-    const out = pickBackdrops([img('a', 5), img('yazili', 9, { iso_639_1: 'en' }), img('b', 8), img('dikey', 9, { width: 1000, height: 1500 }), img('kucuk', 9, { width: 640, height: 360 }), img('c', 7), img('d', 6), img('e', 4)]);
-    expect(out.map((i) => i.file_path)).toEqual(['a', 'd', 'c', 'b']);
+  it('siyah şerit: yalnız bütün karelerde siyah olan kenar kesilir', () => {
+    const W = 80;
+    const H = 40;
+    const frame = (x0: number, x1: number, y0: number, y1: number) => Array.from({ length: W * H }, (_, i) => (i % W >= x0 && i % W < x1 && Math.floor(i / W) >= y0 && Math.floor(i / W) < y1 ? 120 : 16));
+    expect(contentBox([frame(0, W, 0, H)], W, H)).toEqual({ left: 0, top: 0, width: W, height: H });
+    // Üst-alt 5 piksel şerit (+2 pay); sol yarısı karanlık ikinci kare sonucu değiştirmez
+    expect(contentBox([frame(0, W, 5, 35), frame(40, W, 5, 35)], W, H)).toEqual({ left: 0, top: 7, width: W, height: 26 });
+    // Şeridin içindeki kanal yazısı (2-3. satır) da gider
+    const text = frame(0, W, 9, H);
+    for (let x = 5; x < 40; x++) for (const y of [2, 3]) text[y * W + x] = 120;
+    expect(contentBox([text], W, H)).toEqual({ left: 0, top: 11, width: W, height: H - 11 });
+    // Tamamen karanlık kareler: en az yarısı kalır
+    const dark = contentBox([frame(0, 0, 0, 0)], W, H);
+    expect(dark.width).toBeGreaterThanOrEqual(W / 2 - 4);
+    expect(dark.height).toBeGreaterThanOrEqual(H / 2 - 4);
   });
 
   it('sunucu: klasördeki kareler sırayla, başka dosyalar ve yarım inenler yok', async () => {

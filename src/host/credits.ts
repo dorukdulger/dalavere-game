@@ -30,7 +30,7 @@ export interface Credits {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
-export function creditsRoll(seconds: number, data: { players: string[]; sources: string[]; /** Bu gece Film Karesi oynandı mı (TMDB kaynak yazısı) */ frames?: boolean }): Credits {
+export function creditsRoll(seconds: number, data: { players: string[]; sources: string[]; /** Bu gece Film Karesi oynandı mı (kaynak yazısı) */ frames?: boolean }): Credits {
   const root = document.createElement('div');
   root.className = 'credits';
   const rows = (list: [string, string][]) => list.map(([role, who]) => `<div class="cr-row"><span>${esc(role)}</span><b>${esc(who)}</b></div>`).join('');
@@ -40,7 +40,7 @@ export function creditsRoll(seconds: number, data: { players: string[]; sources:
     <div class="cr-block">${rows(CREW)}</div>
     ${data.players.length ? `<div class="cr-head">Oynayanlar</div><div class="cr-grid">${data.players.map((p) => `<span>${esc(p)}</span>`).join('')}</div>` : ''}
     ${data.sources.length ? `<div class="cr-head">Video kaynakları</div><div class="cr-grid small">${data.sources.map((s) => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
-    ${data.frames ? '<div class="cr-head">Film kareleri</div><div class="cr-grid small"><span>TMDB (themoviedb.org)</span><span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span></div>' : ''}
+    ${data.frames ? '<div class="cr-head">Film kareleri</div><div class="cr-grid small"><span>Filmlerin kendi fragmanlarından</span><span>Hakları yapımcılarına aittir</span></div>' : ''}
     <div class="cr-end">🦁 Mutlu son 🦁</div>
   </div>`;
   document.body.append(root);
