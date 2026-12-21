@@ -1,6 +1,7 @@
 [
 {
 "tr": "Oyuncak Hikayesi",
+"year": 1995,
 "en": "Toy Story",
 "aka": [
 "Toy Story 1",
@@ -10,21 +11,25 @@
 },
 {
 "tr": "Oyuncak Hikayesi 2",
+"year": 1999,
 "en": "Toy Story 2",
 "series": "toy-story"
 },
 {
 "tr": "Oyuncak Hikayesi 3",
+"year": 2010,
 "en": "Toy Story 3",
 "series": "toy-story"
 },
 {
 "tr": "Oyuncak Hikayesi 4",
+"year": 2019,
 "en": "Toy Story 4",
 "series": "toy-story"
 },
 {
 "tr": "Arabalar",
+"year": 2006,
 "en": "Cars",
 "aka": [
 "Cars 1",
@@ -34,16 +39,19 @@
 },
 {
 "tr": "Arabalar 2",
+"year": 2011,
 "en": "Cars 2",
 "series": "cars"
 },
 {
 "tr": "Arabalar 3",
+"year": 2017,
 "en": "Cars 3",
 "series": "cars"
 },
 {
 "tr": "Kayıp Balık Nemo",
+"year": 2003,
 "en": "Finding Nemo",
 "aka": [
 "Nemo"
@@ -52,6 +60,7 @@
 },
 {
 "tr": "Kayıp Balık Dori",
+"year": 2016,
 "en": "Finding Dory",
 "aka": [
 "Dori",
@@ -61,6 +70,7 @@
 },
 {
 "tr": "Canavarlar Şirketi",
+"year": 2001,
 "en": "Monsters, Inc.",
 "aka": [
 "Monsters Inc"
@@ -69,11 +79,13 @@
 },
 {
 "tr": "Canavarlar Üniversitesi",
+"year": 2013,
 "en": "Monsters University",
 "series": "monsters"
 },
 {
 "tr": "İnanılmaz Aile",
+"year": 2004,
 "en": "The Incredibles",
 "aka": [
 "Incredibles"
@@ -82,6 +94,7 @@
 },
 {
 "tr": "İnanılmaz Aile 2",
+"year": 2018,
 "en": "Incredibles 2",
 "aka": [
 "The Incredibles 2"
@@ -90,10 +103,12 @@
 },
 {
 "tr": "Ratatuy",
+"year": 2007,
 "en": "Ratatouille"
 },
 {
 "tr": "WALL-E",
+"year": 2008,
 "aka": [
 "Wall E",
 "Walle"
@@ -101,10 +116,12 @@
 },
 {
 "tr": "Yukarı Bak",
+"year": 2009,
 "en": "Up"
 },
 {
 "tr": "Ters Yüz",
+"year": 2015,
 "en": "Inside Out",
 "aka": [
 "Inside Out 1",
@@ -114,21 +131,26 @@
 },
 {
 "tr": "Ters Yüz 2",
+"year": 2024,
 "en": "Inside Out 2",
 "series": "inside-out"
 },
 {
-"tr": "Coco"
+"tr": "Coco",
+"year": 2017
 },
 {
-"tr": "Luca"
+"tr": "Luca",
+"year": 2021
 },
 {
 "tr": "Cesur",
+"year": 2012,
 "en": "Brave"
 },
 {
 "tr": "Karlar Ülkesi",
+"year": 2013,
 "en": "Frozen",
 "aka": [
 "Frozen 1",
@@ -138,6 +160,7 @@
 },
 {
 "tr": "Karlar Ülkesi 2",
+"year": 2019,
 "en": "Frozen II",
 "aka": [
 "Frozen 2"
@@ -146,6 +169,7 @@
 },
 {
 "tr": "Moana",
+"year": 2016,
 "aka": [
 "Moana 1"
 ],
@@ -153,17 +177,21 @@
 },
 {
 "tr": "Moana 2",
+"year": 2024,
 "series": "moana"
 },
 {
 "tr": "Zootropolis",
+"year": 2016,
 "en": "Zootopia"
 },
 {
-"tr": "Encanto"
+"tr": "Encanto",
+"year": 2021
 },
 {
 "tr": "Karmakarışık",
+"year": 2010,
 "en": "Tangled",
 "aka": [
 "Rapunzel"
@@ -171,6 +199,7 @@
 },
 {
 "tr": "Aslan Kral",
+"year": 1994,
 "en": "The Lion King",
 "aka": [
 "Lion King"
@@ -178,6 +207,7 @@
 },
 {
 "tr": "Alaaddin",
+"year": 1992,
 "en": "Aladdin",
 "aka": [
 "Aladin"
@@ -185,6 +215,7 @@
 },
 {
 "tr": "Küçük Deniz Kızı",
+"year": 1989,
 "en": "The Little Mermaid",
 "aka": [
 "Little Mermaid"
@@ -192,10 +223,12 @@
 },
 {
 "tr": "Güzel ve Çirkin",
+"year": 1991,
 "en": "Beauty and the Beast"
 },
 {
 "tr": "Pamuk Prenses ve Yedi Cüceler",
+"year": 1937,
 "en": "Snow White and the Seven Dwarfs",
 "aka": [
 "Pamuk Prenses",
@@ -204,33 +237,42 @@
 },
 {
 "tr": "Külkedisi",
+"year": 1950,
 "en": "Cinderella"
 },
 {
 "tr": "Pinokyo",
+"year": 1940,
 "en": "Pinocchio"
 },
 {
-"tr": "Dumbo"
+"tr": "Dumbo",
+"year": 1941
 },
 {
-"tr": "Bambi"
+"tr": "Bambi",
+"year": 1942
 },
 {
 "tr": "Herkül",
+"year": 1997,
 "en": "Hercules"
 },
 {
-"tr": "Mulan"
+"tr": "Mulan",
+"year": 1998
 },
 {
-"tr": "Tarzan"
+"tr": "Tarzan",
+"year": 1999
 },
 {
-"tr": "Pocahontas"
+"tr": "Pocahontas",
+"year": 1995
 },
 {
 "tr": "Shrek",
+"year": 2001,
 "aka": [
 "Shrek 1"
 ],
@@ -238,15 +280,18 @@
 },
 {
 "tr": "Shrek 2",
+"year": 2004,
 "series": "shrek"
 },
 {
 "tr": "Shrek 3",
+"year": 2007,
 "en": "Shrek the Third",
 "series": "shrek"
 },
 {
 "tr": "Shrek: Sonsuza Dek Mutlu",
+"year": 2010,
 "en": "Shrek Forever After",
 "aka": [
 "Shrek 4"
@@ -255,11 +300,13 @@
 },
 {
 "tr": "Çizmeli Kedi",
+"year": 2011,
 "en": "Puss in Boots",
 "series": "shrek"
 },
 {
 "tr": "Madagaskar",
+"year": 2005,
 "en": "Madagascar",
 "aka": [
 "Madagascar 1",
@@ -269,6 +316,7 @@
 },
 {
 "tr": "Madagaskar 2",
+"year": 2008,
 "en": "Madagascar: Escape 2 Africa",
 "aka": [
 "Madagascar 2"
@@ -277,6 +325,7 @@
 },
 {
 "tr": "Madagaskar 3",
+"year": 2012,
 "en": "Madagascar 3: Europe's Most Wanted",
 "aka": [
 "Madagascar 3"
@@ -285,6 +334,7 @@
 },
 {
 "tr": "Kung Fu Panda",
+"year": 2008,
 "aka": [
 "Kung Fu Panda 1"
 ],
@@ -292,18 +342,22 @@
 },
 {
 "tr": "Kung Fu Panda 2",
+"year": 2011,
 "series": "kung-fu-panda"
 },
 {
 "tr": "Kung Fu Panda 3",
+"year": 2016,
 "series": "kung-fu-panda"
 },
 {
 "tr": "Kung Fu Panda 4",
+"year": 2024,
 "series": "kung-fu-panda"
 },
 {
 "tr": "Ejderhanı Nasıl Eğitirsin",
+"year": 2010,
 "en": "How to Train Your Dragon",
 "aka": [
 "Ejderhanı Nasıl Eğitirsin 1",
@@ -313,11 +367,13 @@
 },
 {
 "tr": "Ejderhanı Nasıl Eğitirsin 2",
+"year": 2014,
 "en": "How to Train Your Dragon 2",
 "series": "httyd"
 },
 {
 "tr": "Ejderhanı Nasıl Eğitirsin 3",
+"year": 2019,
 "en": "How to Train Your Dragon: The Hidden World",
 "aka": [
 "How to Train Your Dragon 3"
@@ -326,6 +382,7 @@
 },
 {
 "tr": "Çılgın Hırsız",
+"year": 2010,
 "en": "Despicable Me",
 "aka": [
 "Despicable Me 1",
@@ -335,21 +392,25 @@
 },
 {
 "tr": "Çılgın Hırsız 2",
+"year": 2013,
 "en": "Despicable Me 2",
 "series": "despicable"
 },
 {
 "tr": "Çılgın Hırsız 3",
+"year": 2017,
 "en": "Despicable Me 3",
 "series": "despicable"
 },
 {
 "tr": "Çılgın Hırsız 4",
+"year": 2024,
 "en": "Despicable Me 4",
 "series": "despicable"
 },
 {
 "tr": "Minyonlar",
+"year": 2015,
 "en": "Minions",
 "aka": [
 "Minions 1",
@@ -359,6 +420,7 @@
 },
 {
 "tr": "Minyonlar 2: Gru'nun Yükselişi",
+"year": 2022,
 "en": "Minions: The Rise of Gru",
 "aka": [
 "Minions 2"
@@ -367,6 +429,7 @@
 },
 {
 "tr": "Buz Devri",
+"year": 2002,
 "en": "Ice Age",
 "aka": [
 "Ice Age 1",
@@ -376,6 +439,7 @@
 },
 {
 "tr": "Buz Devri 2: Erime Başlıyor",
+"year": 2006,
 "en": "Ice Age: The Meltdown",
 "aka": [
 "Ice Age 2"
@@ -384,6 +448,7 @@
 },
 {
 "tr": "Buz Devri 3: Dinozorların Şafağı",
+"year": 2009,
 "en": "Ice Age: Dawn of the Dinosaurs",
 "aka": [
 "Ice Age 3"
@@ -392,6 +457,7 @@
 },
 {
 "tr": "Buz Devri 4: Kıtalar Ayrılıyor",
+"year": 2012,
 "en": "Ice Age: Continental Drift",
 "aka": [
 "Ice Age 4"
@@ -400,6 +466,7 @@
 },
 {
 "tr": "Buz Devri 5: Büyük Çarpışma",
+"year": 2016,
 "en": "Ice Age: Collision Course",
 "aka": [
 "Ice Age 5"
@@ -408,6 +475,7 @@
 },
 {
 "tr": "Harry Potter ve Felsefe Taşı",
+"year": 2001,
 "en": "Harry Potter and the Philosopher's Stone",
 "aka": [
 "Harry Potter and the Sorcerer's Stone",
@@ -418,6 +486,7 @@
 },
 {
 "tr": "Harry Potter ve Sırlar Odası",
+"year": 2002,
 "en": "Harry Potter and the Chamber of Secrets",
 "aka": [
 "Harry Potter 2",
@@ -428,6 +497,7 @@
 },
 {
 "tr": "Harry Potter ve Azkaban Tutsağı",
+"year": 2004,
 "en": "Harry Potter and the Prisoner of Azkaban",
 "aka": [
 "Harry Potter 3",
@@ -438,6 +508,7 @@
 },
 {
 "tr": "Harry Potter ve Ateş Kadehi",
+"year": 2005,
 "en": "Harry Potter and the Goblet of Fire",
 "aka": [
 "Harry Potter 4",
@@ -448,6 +519,7 @@
 },
 {
 "tr": "Harry Potter ve Zümrüdüanka Yoldaşlığı",
+"year": 2007,
 "en": "Harry Potter and the Order of the Phoenix",
 "aka": [
 "Harry Potter 5",
@@ -458,6 +530,7 @@
 },
 {
 "tr": "Harry Potter ve Melez Prens",
+"year": 2009,
 "en": "Harry Potter and the Half-Blood Prince",
 "aka": [
 "Harry Potter 6",
@@ -468,6 +541,7 @@
 },
 {
 "tr": "Harry Potter ve Ölüm Yadigarları: Bölüm 1",
+"year": 2010,
 "en": "Harry Potter and the Deathly Hallows – Part 1",
 "aka": [
 "Harry Potter 7"
@@ -476,6 +550,7 @@
 },
 {
 "tr": "Harry Potter ve Ölüm Yadigarları: Bölüm 2",
+"year": 2011,
 "en": "Harry Potter and the Deathly Hallows – Part 2",
 "aka": [
 "Harry Potter 8"
@@ -484,6 +559,7 @@
 },
 {
 "tr": "Yüzüklerin Efendisi: Yüzük Kardeşliği",
+"year": 2001,
 "en": "The Lord of the Rings: The Fellowship of the Ring",
 "aka": [
 "Yüzüklerin Efendisi 1",
@@ -495,6 +571,7 @@
 },
 {
 "tr": "Yüzüklerin Efendisi: İki Kule",
+"year": 2002,
 "en": "The Lord of the Rings: The Two Towers",
 "aka": [
 "Yüzüklerin Efendisi 2",
@@ -506,6 +583,7 @@
 },
 {
 "tr": "Yüzüklerin Efendisi: Kralın Dönüşü",
+"year": 2003,
 "en": "The Lord of the Rings: The Return of the King",
 "aka": [
 "Yüzüklerin Efendisi 3",
@@ -517,6 +595,7 @@
 },
 {
 "tr": "Hobbit: Beklenmedik Yolculuk",
+"year": 2012,
 "en": "The Hobbit: An Unexpected Journey",
 "aka": [
 "Hobbit 1",
@@ -526,6 +605,7 @@
 },
 {
 "tr": "Hobbit: Smaug'un Çorak Toprakları",
+"year": 2013,
 "en": "The Hobbit: The Desolation of Smaug",
 "aka": [
 "Hobbit 2",
@@ -535,6 +615,7 @@
 },
 {
 "tr": "Hobbit: Beş Ordunun Savaşı",
+"year": 2014,
 "en": "The Hobbit: The Battle of the Five Armies",
 "aka": [
 "Hobbit 3",
@@ -544,6 +625,7 @@
 },
 {
 "tr": "Matrix",
+"year": 1999,
 "en": "The Matrix",
 "aka": [
 "Matrix 1"
@@ -552,6 +634,7 @@
 },
 {
 "tr": "Matrix Reloaded",
+"year": 2003,
 "en": "The Matrix Reloaded",
 "aka": [
 "Matrix 2"
@@ -560,6 +643,7 @@
 },
 {
 "tr": "Matrix Revolutions",
+"year": 2003,
 "en": "The Matrix Revolutions",
 "aka": [
 "Matrix 3"
@@ -568,6 +652,7 @@
 },
 {
 "tr": "Matrix Resurrections",
+"year": 2021,
 "en": "The Matrix Resurrections",
 "aka": [
 "Matrix 4"
@@ -576,6 +661,7 @@
 },
 {
 "tr": "Terminatör",
+"year": 1984,
 "en": "The Terminator",
 "aka": [
 "Terminator",
@@ -586,6 +672,7 @@
 },
 {
 "tr": "Terminatör 2: Kıyamet Günü",
+"year": 1991,
 "en": "Terminator 2: Judgment Day",
 "aka": [
 "Terminator 2"
@@ -594,6 +681,7 @@
 },
 {
 "tr": "Geleceğe Dönüş",
+"year": 1985,
 "en": "Back to the Future",
 "aka": [
 "Geleceğe Dönüş 1",
@@ -603,6 +691,7 @@
 },
 {
 "tr": "Geleceğe Dönüş 2",
+"year": 1989,
 "en": "Back to the Future Part II",
 "aka": [
 "Back to the Future 2"
@@ -611,6 +700,7 @@
 },
 {
 "tr": "Geleceğe Dönüş 3",
+"year": 1990,
 "en": "Back to the Future Part III",
 "aka": [
 "Back to the Future 3"
@@ -619,6 +709,7 @@
 },
 {
 "tr": "Jurassic Park",
+"year": 1993,
 "aka": [
 "Jurassic Park 1"
 ],
@@ -626,10 +717,12 @@
 },
 {
 "tr": "Jurassic World",
+"year": 2015,
 "series": "jurassic"
 },
 {
 "tr": "Evde Tek Başına",
+"year": 1990,
 "en": "Home Alone",
 "aka": [
 "Home Alone 1",
@@ -639,6 +732,7 @@
 },
 {
 "tr": "Evde Tek Başına 2",
+"year": 1992,
 "en": "Home Alone 2: Lost in New York",
 "aka": [
 "Home Alone 2"
@@ -647,6 +741,7 @@
 },
 {
 "tr": "Karayip Korsanları: Siyah İnci'nin Laneti",
+"year": 2003,
 "en": "Pirates of the Caribbean: The Curse of the Black Pearl",
 "aka": [
 "Karayip Korsanları 1",
@@ -656,6 +751,7 @@
 },
 {
 "tr": "Karayip Korsanları: Ölü Adamın Sandığı",
+"year": 2006,
 "en": "Pirates of the Caribbean: Dead Man's Chest",
 "aka": [
 "Karayip Korsanları 2",
@@ -665,6 +761,7 @@
 },
 {
 "tr": "Karayip Korsanları: Dünyanın Sonu",
+"year": 2007,
 "en": "Pirates of the Caribbean: At World's End",
 "aka": [
 "Karayip Korsanları 3",
@@ -674,6 +771,7 @@
 },
 {
 "tr": "Karayip Korsanları: Gizemli Denizlerde",
+"year": 2011,
 "en": "Pirates of the Caribbean: On Stranger Tides",
 "aka": [
 "Karayip Korsanları 4",
@@ -683,6 +781,7 @@
 },
 {
 "tr": "Karayip Korsanları: Salazar'ın İntikamı",
+"year": 2017,
 "en": "Pirates of the Caribbean: Dead Men Tell No Tales",
 "aka": [
 "Karayip Korsanları 5",
@@ -692,6 +791,7 @@
 },
 {
 "tr": "Örümcek Adam",
+"year": 2002,
 "en": "Spider-Man",
 "aka": [
 "Spiderman",
@@ -702,6 +802,7 @@
 },
 {
 "tr": "Örümcek Adam 2",
+"year": 2004,
 "en": "Spider-Man 2",
 "aka": [
 "Spiderman 2"
@@ -710,6 +811,7 @@
 },
 {
 "tr": "Örümcek Adam 3",
+"year": 2007,
 "en": "Spider-Man 3",
 "aka": [
 "Spiderman 3"
@@ -718,6 +820,7 @@
 },
 {
 "tr": "Örümcek Adam: Eve Dönüş",
+"year": 2017,
 "en": "Spider-Man: Homecoming",
 "aka": [
 "Homecoming"
@@ -726,6 +829,7 @@
 },
 {
 "tr": "Örümcek Adam: Evden Uzakta",
+"year": 2019,
 "en": "Spider-Man: Far From Home",
 "aka": [
 "Far From Home"
@@ -734,6 +838,7 @@
 },
 {
 "tr": "Örümcek Adam: Eve Dönüş Yok",
+"year": 2021,
 "en": "Spider-Man: No Way Home",
 "aka": [
 "No Way Home"
@@ -742,11 +847,13 @@
 },
 {
 "tr": "Batman Başlıyor",
+"year": 2005,
 "en": "Batman Begins",
 "series": "batman"
 },
 {
 "tr": "Kara Şövalye",
+"year": 2008,
 "en": "The Dark Knight",
 "aka": [
 "Dark Knight"
@@ -755,6 +862,7 @@
 },
 {
 "tr": "Kara Şövalye Yükseliyor",
+"year": 2012,
 "en": "The Dark Knight Rises",
 "aka": [
 "Dark Knight Rises"
@@ -763,6 +871,7 @@
 },
 {
 "tr": "Yenilmezler",
+"year": 2012,
 "en": "The Avengers",
 "aka": [
 "Avengers",
@@ -773,6 +882,7 @@
 },
 {
 "tr": "Yenilmezler: Ultron Çağı",
+"year": 2015,
 "en": "Avengers: Age of Ultron",
 "aka": [
 "Avengers 2",
@@ -782,6 +892,7 @@
 },
 {
 "tr": "Avengers: Sonsuzluk Savaşı",
+"year": 2018,
 "en": "Avengers: Infinity War",
 "aka": [
 "Avengers 3",
@@ -792,6 +903,7 @@
 },
 {
 "tr": "Avengers: Endgame",
+"year": 2019,
 "aka": [
 "Avengers 4",
 "Endgame",
@@ -801,6 +913,7 @@
 },
 {
 "tr": "Demir Adam",
+"year": 2008,
 "en": "Iron Man",
 "aka": [
 "Iron Man 1",
@@ -810,20 +923,24 @@
 },
 {
 "tr": "Demir Adam 2",
+"year": 2010,
 "en": "Iron Man 2",
 "series": "iron-man"
 },
 {
 "tr": "Demir Adam 3",
+"year": 2013,
 "en": "Iron Man 3",
 "series": "iron-man"
 },
 {
 "tr": "Titanik",
+"year": 1997,
 "en": "Titanic"
 },
 {
 "tr": "Avatar",
+"year": 2009,
 "aka": [
 "Avatar 1"
 ],
@@ -831,6 +948,7 @@
 },
 {
 "tr": "Avatar: Suyun Yolu",
+"year": 2022,
 "en": "Avatar: The Way of Water",
 "aka": [
 "Avatar 2"
@@ -839,14 +957,17 @@
 },
 {
 "tr": "Yıldızlararası",
+"year": 2014,
 "en": "Interstellar"
 },
 {
 "tr": "Başlangıç",
+"year": 2010,
 "en": "Inception"
 },
 {
 "tr": "Esaretin Bedeli",
+"year": 1994,
 "en": "The Shawshank Redemption",
 "aka": [
 "Shawshank Redemption"
@@ -854,6 +975,7 @@
 },
 {
 "tr": "Baba",
+"year": 1972,
 "en": "The Godfather",
 "aka": [
 "Godfather",
@@ -864,6 +986,7 @@
 },
 {
 "tr": "Baba 2",
+"year": 1974,
 "en": "The Godfather Part II",
 "aka": [
 "The Godfather 2",
@@ -872,10 +995,12 @@
 "series": "godfather"
 },
 {
-"tr": "Forrest Gump"
+"tr": "Forrest Gump",
+"year": 1994
 },
 {
 "tr": "Yeşil Yol",
+"year": 1999,
 "en": "The Green Mile",
 "aka": [
 "Green Mile"
@@ -883,6 +1008,7 @@
 },
 {
 "tr": "Kuzuların Sessizliği",
+"year": 1991,
 "en": "The Silence of the Lambs",
 "aka": [
 "Silence of the Lambs"
@@ -890,14 +1016,17 @@
 },
 {
 "tr": "Dövüş Kulübü",
+"year": 1999,
 "en": "Fight Club"
 },
 {
 "tr": "Ucuz Roman",
+"year": 1994,
 "en": "Pulp Fiction"
 },
 {
 "tr": "Gladyatör",
+"year": 2000,
 "en": "Gladiator",
 "aka": [
 "Gladyatör 1",
@@ -907,6 +1036,7 @@
 },
 {
 "tr": "Gladyatör 2",
+"year": 2024,
 "en": "Gladiator II",
 "aka": [
 "Gladiator 2"
@@ -915,6 +1045,7 @@
 },
 {
 "tr": "Joker",
+"year": 2019,
 "aka": [
 "Joker 1"
 ],
@@ -922,6 +1053,7 @@
 },
 {
 "tr": "Joker: İkili Delilik",
+"year": 2024,
 "en": "Joker: Folie à Deux",
 "aka": [
 "Joker 2"
@@ -929,13 +1061,16 @@
 "series": "joker"
 },
 {
-"tr": "Barbie"
+"tr": "Barbie",
+"year": 2023
 },
 {
-"tr": "Oppenheimer"
+"tr": "Oppenheimer",
+"year": 2023
 },
 {
 "tr": "Marslı",
+"year": 2015,
 "en": "The Martian",
 "aka": [
 "Martian"
@@ -943,20 +1078,24 @@
 },
 {
 "tr": "Yerçekimi",
+"year": 2013,
 "en": "Gravity"
 },
 {
 "tr": "Aşıklar Şehri",
+"year": 2016,
 "en": "La La Land"
 },
 {
 "tr": "Mamma Mia!",
+"year": 2008,
 "aka": [
 "Mamma Mia"
 ]
 },
 {
 "tr": "E.T.",
+"year": 1982,
 "en": "E.T. the Extra-Terrestrial",
 "aka": [
 "ET"
@@ -964,12 +1103,14 @@
 },
 {
 "tr": "Jaws",
+"year": 1975,
 "aka": [
 "Denizin Dişleri"
 ]
 },
 {
 "tr": "Hayalet Avcıları",
+"year": 1984,
 "en": "Ghostbusters",
 "aka": [
 "Hayalet Avcıları 1",
@@ -979,6 +1120,7 @@
 },
 {
 "tr": "Hayalet Avcıları 2",
+"year": 1989,
 "en": "Ghostbusters II",
 "aka": [
 "Ghostbusters 2"
@@ -987,6 +1129,7 @@
 },
 {
 "tr": "Ninja Kaplumbağalar",
+"year": 2014,
 "en": "Teenage Mutant Ninja Turtles",
 "aka": [
 "Ninja Turtles"
@@ -994,6 +1137,7 @@
 },
 {
 "tr": "Rocky",
+"year": 1976,
 "aka": [
 "Rocky 1"
 ],
@@ -1001,21 +1145,25 @@
 },
 {
 "tr": "Rocky 2",
+"year": 1979,
 "en": "Rocky II",
 "series": "rocky"
 },
 {
 "tr": "Rocky 3",
+"year": 1982,
 "en": "Rocky III",
 "series": "rocky"
 },
 {
 "tr": "Rocky 4",
+"year": 1985,
 "en": "Rocky IV",
 "series": "rocky"
 },
 {
 "tr": "Rambo",
+"year": 1982,
 "en": "First Blood",
 "aka": [
 "Rambo 1"
@@ -1023,14 +1171,17 @@
 },
 {
 "tr": "G.O.R.A.",
+"year": 2004,
 "series": "cem-yilmaz-uzay"
 },
 {
 "tr": "A.R.O.G.",
+"year": 2008,
 "series": "cem-yilmaz-uzay"
 },
 {
 "tr": "Arif V 216",
+"year": 2018,
 "aka": [
 "Arif v216"
 ],
@@ -1038,23 +1189,29 @@
 },
 {
 "tr": "Hokkabaz",
+"year": 2006,
 "en": "The Magician"
 },
 {
 "tr": "Yahşi Batı",
-"en": "The Ottoman Republic"
+"year": 2010,
+"en": "The Ottoman Cowboys"
 },
 {
-"tr": "Pek Yakında"
+"tr": "Pek Yakında",
+"year": 2014
 },
 {
-"tr": "Ali Baba ve 7 Cüceler"
+"tr": "Ali Baba ve 7 Cüceler",
+"year": 2015
 },
 {
-"tr": "Karakomik Filmler"
+"tr": "Karakomik Filmler",
+"year": 2019
 },
 {
 "tr": "Vizontele",
+"year": 2001,
 "aka": [
 "Vizontele 1"
 ],
@@ -1062,6 +1219,7 @@
 },
 {
 "tr": "Vizontele Tuuba",
+"year": 2004,
 "aka": [
 "Vizontele 2"
 ],
@@ -1069,6 +1227,7 @@
 },
 {
 "tr": "Organize İşler",
+"year": 2005,
 "aka": [
 "Organize İşler 1"
 ],
@@ -1076,6 +1235,7 @@
 },
 {
 "tr": "Organize İşler: Sazan Sarmalı",
+"year": 2019,
 "aka": [
 "Organize İşler 2",
 "Sazan Sarmalı"
@@ -1084,25 +1244,31 @@
 },
 {
 "tr": "Eşkıya",
+"year": 1996,
 "en": "The Bandit"
 },
 {
 "tr": "Babam ve Oğlum",
+"year": 2005,
 "en": "My Father and My Son"
 },
 {
 "tr": "Ayla",
+"year": 2017,
 "en": "Ayla: The Daughter of War"
 },
 {
 "tr": "Kelebeğin Rüyası",
+"year": 2013,
 "en": "The Butterfly's Dream"
 },
 {
-"tr": "Müslüm"
+"tr": "Müslüm",
+"year": 2018
 },
 {
 "tr": "Mucize",
+"year": 2015,
 "en": "The Miracle",
 "aka": [
 "Mucize 1"
@@ -1111,6 +1277,7 @@
 },
 {
 "tr": "Mucize 2: Aşk",
+"year": 2019,
 "aka": [
 "Mucize 2"
 ],
@@ -1118,6 +1285,7 @@
 },
 {
 "tr": "Eyvah Eyvah",
+"year": 2010,
 "aka": [
 "Eyvah Eyvah 1"
 ],
@@ -1125,14 +1293,17 @@
 },
 {
 "tr": "Eyvah Eyvah 2",
+"year": 2011,
 "series": "eyvah"
 },
 {
 "tr": "Eyvah Eyvah 3",
+"year": 2014,
 "series": "eyvah"
 },
 {
 "tr": "Düğün Dernek",
+"year": 2013,
 "aka": [
 "Düğün Dernek 1"
 ],
@@ -1140,6 +1311,7 @@
 },
 {
 "tr": "Düğün Dernek 2: Sünnet",
+"year": 2015,
 "aka": [
 "Düğün Dernek 2"
 ],
@@ -1147,6 +1319,7 @@
 },
 {
 "tr": "Recep İvedik",
+"year": 2008,
 "aka": [
 "Recep İvedik 1"
 ],
@@ -1154,60 +1327,74 @@
 },
 {
 "tr": "Recep İvedik 2",
+"year": 2009,
 "series": "recep"
 },
 {
 "tr": "Recep İvedik 3",
+"year": 2010,
 "series": "recep"
 },
 {
 "tr": "Recep İvedik 4",
+"year": 2014,
 "series": "recep"
 },
 {
 "tr": "Recep İvedik 5",
+"year": 2017,
 "series": "recep"
 },
 {
 "tr": "Recep İvedik 6",
+"year": 2019,
 "series": "recep"
 },
 {
 "tr": "Recep İvedik 7",
+"year": 2022,
 "series": "recep"
 },
 {
 "tr": "Hababam Sınıfı",
+"year": 1975,
 "series": "hababam"
 },
 {
 "tr": "Hababam Sınıfı Sınıfta Kaldı",
+"year": 1975,
 "series": "hababam"
 },
 {
 "tr": "Hababam Sınıfı Uyanıyor",
+"year": 1976,
 "series": "hababam"
 },
 {
 "tr": "Hababam Sınıfı Tatilde",
+"year": 1977,
 "series": "hababam"
 },
 {
 "tr": "Hababam Sınıfı Merhaba",
+"year": 2003,
 "series": "hababam"
 },
 {
 "tr": "Kurtlar Vadisi: Irak",
+"year": 2006,
 "en": "Valley of the Wolves: Iraq",
 "series": "kurtlar"
 },
 {
 "tr": "Kurtlar Vadisi: Filistin",
+"year": 2011,
 "en": "Valley of the Wolves: Palestine",
 "series": "kurtlar"
 },
 {
 "tr": "Çalgı Çengi",
+"year": 2011,
 "aka": [
 "Çalgı Çengi 1"
 ],
@@ -1215,6 +1402,7 @@
 },
 {
 "tr": "Çalgı Çengi İkimiz",
+"year": 2017,
 "aka": [
 "Çalgı Çengi 2"
 ],
@@ -1222,6 +1410,7 @@
 },
 {
 "tr": "Kolpaçino",
+"year": 2010,
 "aka": [
 "Kolpaçino 1"
 ],
@@ -1229,61 +1418,84 @@
 },
 {
 "tr": "Kolpaçino: Bomba",
+"year": 2011,
 "aka": [
 "Kolpaçino 2"
 ],
 "series": "kolpacino"
 },
 {
-"tr": "Tosun Paşa"
+"tr": "Tosun Paşa",
+"year": 1976
 },
 {
-"tr": "Süt Kardeşler"
+"tr": "Süt Kardeşler",
+"year": 1976
 },
 {
-"tr": "Şabaniye"
+"tr": "Şabaniye",
+"year": 1984
 },
 {
-"tr": "Kibar Feyzo"
+"tr": "Kibar Feyzo",
+"year": 1978
 },
 {
-"tr": "Selvi Boylum Al Yazmalım"
+"tr": "Selvi Boylum Al Yazmalım",
+"year": 1977
 },
 {
-"tr": "Züğürt Ağa"
+"tr": "Züğürt Ağa",
+"year": 1985
 },
 {
-"tr": "Neşeli Günler"
+"tr": "Neşeli Günler",
+"year": 1978
 },
 {
-"tr": "Bizim Aile"
+"tr": "Bizim Aile",
+"year": 1975
 },
 {
 "tr": "Kurtlar Vadisi",
+"year": 2003,
+"tv": true,
 "en": "Valley of the Wolves",
 "series": "kurtlar"
 },
 {
-"tr": "Ezel"
+"tr": "Ezel",
+"year": 2009,
+"tv": true
 },
 {
-"tr": "Avrupa Yakası"
+"tr": "Avrupa Yakası",
+"year": 2004,
+"tv": true
 },
 {
 "tr": "Behzat Ç.",
+"year": 2010,
+"tv": true,
 "aka": [
 "Behzat Ç"
 ]
 },
 {
-"tr": "Leyla ile Mecnun"
+"tr": "Leyla ile Mecnun",
+"year": 2011,
+"tv": true
 },
 {
 "tr": "Muhteşem Yüzyıl",
+"year": 2011,
+"tv": true,
 "en": "Magnificent Century"
 },
 {
 "tr": "Diriliş: Ertuğrul",
+"year": 2014,
+"tv": true,
 "en": "Resurrection: Ertuğrul",
 "aka": [
 "Diriliş Ertuğrul",
@@ -1292,59 +1504,89 @@
 },
 {
 "tr": "Kuruluş: Osman",
+"year": 2019,
+"tv": true,
 "aka": [
 "Kuruluş Osman"
 ]
 },
 {
-"tr": "Çukur"
+"tr": "Çukur",
+"year": 2017,
+"tv": true
 },
 {
-"tr": "Gibi"
+"tr": "Gibi",
+"year": 2021,
+"tv": true
 },
 {
-"tr": "Yaprak Dökümü"
+"tr": "Yaprak Dökümü",
+"year": 2006,
+"tv": true
 },
 {
 "tr": "Aşk-ı Memnu",
+"year": 2008,
+"tv": true,
 "en": "Forbidden Love",
 "aka": [
 "Aşkı Memnu"
 ]
 },
 {
-"tr": "Kardeş Payı"
+"tr": "Kardeş Payı",
+"year": 2014,
+"tv": true
 },
 {
-"tr": "Bizimkiler"
+"tr": "Bizimkiler",
+"year": 1989,
+"tv": true
 },
 {
-"tr": "Çocuklar Duymasın"
+"tr": "Çocuklar Duymasın",
+"year": 2002,
+"tv": true
 },
 {
-"tr": "Yalan Dünya"
+"tr": "Yalan Dünya",
+"year": 2012,
+"tv": true
 },
 {
-"tr": "Arka Sokaklar"
+"tr": "Arka Sokaklar",
+"year": 2006,
+"tv": true
 },
 {
-"tr": "Ekmek Teknesi"
+"tr": "Ekmek Teknesi",
+"year": 2002,
+"tv": true
 },
 {
-"tr": "Bir Zamanlar Çukurova"
+"tr": "Bir Zamanlar Çukurova",
+"year": 2018,
+"tv": true
 },
 {
 "tr": "Taht Oyunları",
+"year": 2011,
+"tv": true,
 "en": "Game of Thrones",
 "aka": [
 "GOT"
 ]
 },
 {
-"tr": "Breaking Bad"
+"tr": "Breaking Bad",
+"year": 2008,
+"tv": true
 },
 {
 "tr": "La Casa de Papel",
+"year": 2017,
+"tv": true,
 "en": "Money Heist",
 "aka": [
 "Para Soygunu"
@@ -1352,34 +1594,53 @@
 },
 {
 "tr": "Kalamar Oyunu",
+"year": 2021,
+"tv": true,
 "en": "Squid Game"
 },
 {
-"tr": "Stranger Things"
+"tr": "Stranger Things",
+"year": 2016,
+"tv": true
 },
 {
-"tr": "Friends"
+"tr": "Friends",
+"year": 1994,
+"tv": true
 },
 {
-"tr": "Dark"
+"tr": "Dark",
+"year": 2017,
+"tv": true
 },
 {
-"tr": "Prison Break"
+"tr": "Prison Break",
+"year": 2005,
+"tv": true
 },
 {
-"tr": "The Office"
+"tr": "The Office",
+"year": 2005,
+"tv": true
 },
 {
-"tr": "Sherlock"
+"tr": "Sherlock",
+"year": 2010,
+"tv": true
 },
 {
-"tr": "Lost"
+"tr": "Lost",
+"year": 2004,
+"tv": true
 },
 {
-"tr": "Wednesday"
+"tr": "Wednesday",
+"year": 2022,
+"tv": true
 },
 {
 "tr": "Diriliş",
+"year": 2015,
 "en": "The Revenant",
 "aka": [
 "Revenant"
@@ -1387,6 +1648,7 @@
 },
 {
 "tr": "Charlie'nin Çikolata Fabrikası",
+"year": 2005,
 "en": "Charlie and the Chocolate Factory",
 "aka": [
 "Çikolata Fabrikası"

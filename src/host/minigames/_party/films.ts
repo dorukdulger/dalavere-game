@@ -4,6 +4,10 @@ export interface Film {
   en?: string;
   aka?: string[];
   series?: string;
+  /** Çıkış yılı ve dizi mi (tools/film-frames.ts doğru filmi bulsun diye) */
+  year?: number;
+  tv?: boolean;
+  tmdb?: number;
   /** Serinin geneli (ör. "Harry Potter"): tek bir film değil */
   isSeries?: boolean;
 }

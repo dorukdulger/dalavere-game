@@ -10,7 +10,7 @@ import {
 import { EMOJIS, MAX_PLAYERS } from '../shared/constants';
 import { parseMemesTxt, videoSources } from '../shared/memes';
 import { listAddresses } from './network';
-import { scanClips, serveMedia } from './media';
+import { scanClips, scanFrames, serveMedia } from './media';
 import { Room } from './room';
 import { PHOTO_ID, PhotoStore } from './photos';
 import { PHOTO_MAX_BYTES, PHOTO_MAX_PER_PLAYER } from '../shared/photos';
@@ -130,6 +130,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
       res.end(JSON.stringify({ real, test, sources }));
       return;
     }
+    if (url.pathname === '/api/frames') return json(res, 200, await scanFrames(root));
     if (url.pathname === '/api/photos' || url.pathname.startsWith('/api/photos/')) return handlePhotos(req, res, url);
     const photoFile = /^\/photos\/([a-z0-9]{12}\.(?:webp|jpg|png))$/.exec(url.pathname);
     if (photoFile) {

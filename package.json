@@ -11,6 +11,7 @@
     "phones": "tsx tools/fake-phones.ts",
     "memes": "tsx tools/memes.ts",
     "memes:download": "tsx tools/meme-pack.ts",
+    "frames": "tsx tools/film-frames.ts",
     "memes:pack": "tsx tools/meme-pack.ts pack"
   },
   "engines": {

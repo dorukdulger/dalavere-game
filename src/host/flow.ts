@@ -1042,7 +1042,7 @@ export class Flow {
   private playFinale(players: string[]) {
     this.step = 'clip';
     this.app.viewAll({ screen: 'watch' });
-    const roll = creditsRoll(CREDITS_SECONDS, { players, sources: this.app.memes.sources() });
+    const roll = creditsRoll(CREDITS_SECONDS, { players, sources: this.app.memes.sources(), frames: this.history.some((h) => h.gameId === 'film-frame') });
     this.credits = roll;
     let clipDone = !this.playClips([{ id: 'jenerik-kapanis' }], () => {
       clipDone = true;
