@@ -80,7 +80,6 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
   - 🌃 **Neon Gece:** koyu zemin üstünde pembe ızgara, yolun üstünden geçen neon kemerler, ışıklı kuleler.
   - **Seçim:** lobide Pahalı Araba seçilince (ve Özel Seçim'de Pahalı Araba'nın ayarında) "Pist" satırı: 🎲 Rastgele (her yarışta tohumdan) ya da belirli bir tema; ayar saklanır ve bütün Pahalı Araba yarışlarına uygulanır. Test panelinde de "🏎️ pist" seçimi var. Tema yarış başında TV'de duyurulur.
   - Tema TV'de seçilir, pakette (`th`) telefona gider; telefon aynı tohum + temayla birebir aynı parkuru kurar. Karlı Şehir'in pisti eski tohumlarla aynı kalır.
-  - Sırada (Faz C devamı): değişken yol genişliği, rampalar ve zıplama.
 - **Sıralama:** Toplam ilerleme = tur × tur uzunluğu + tur içindeki mesafe; sıralama, lastik bant, kartopu hedefi ve performans bununla hesaplanır. Telefonda "Tur x/3 · n. sıradasın" görünür.
 - **Eşyalar (Mario Kart Faz B, Aralık 20):** Kutuya çarpınca 1,2 sn eşya ruleti döner (bu sırada GÜÇ çalışmaz), sonra sıraya göre ihtimal tablosundan (`items.ts`) eşya çıkar: lidere savunma ve bozukluk, ortaya saldırı, sondakilere yetişme eşyaları. Simgeler kendi çizimimiz (`icons.ts`, Canvas 2D); TV sıralama satırında ve telefonun üst şeridinde görünür.
   - **Purna** kısa hızlanma · **3'lü Purna** üç kez · **Kartopu** dümdüz gider, duvardan 3 kez seker, ilk değdiğini savurur · **Güdümlü Kartopu** öndekini vurur · **Buz** arkaya bırakılır · **Tos** çarptığını yoldan çıkarır.
@@ -103,38 +102,11 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
 - **Görünürlük:** Oyuncu merdivenin tepesine çıkamaz, valiz yukarıdan görünerek gelir. Yaklaşınca karakterin üstünde ⚠️, telefonda "ZIPLA" çıkar.
 - **Performans:** Hayatta kalınan sürenin yüzdesi. Süre dolunca kalanlar yüksekliğe göre sıralanır.
 
-### 3.3 Helikopter (`helicopter`)
-- **Kural:** Bir kişi helikopterden ateş eder, diğerleri saklanır.
-- **Kontrol:** Koşanlar: yön çubuğu ve atlama. Helikopter: nişan çubuğu ve ateş.
-- **Seçim:** Helikoptere o gece en az binmiş kişi geçer, eşitlikte rastgele.
-- **Akış:** Siperler kırılır. Herkesin 2 canı vardır. Ateşten önce yerde 0,7 sn uyarı gölgesi görünür.
-- **Sıralama:** Hayatta kalanlar üstte (kalan cana göre, beraberlik olabilir), hemen altında helikopter, altında vurulanlar (geç vurulan önde). Herkesi vuran helikopter birinci olur.
-
-### 3.4 Ondan Koyma Cano (`ice-cream`)
-- **Kural:** Siparişteki topları külahına yakala, yanlış olandan kaç.
-- **Kontrol:** Sol/sağ kaydırma.
-- **Akış:** Ekranın üstünde ortak sipariş var, 10 saniyede bir değişir. Doğru +1, yanlış -1 (0'ın altına inmez). Külahlar birbirini engellemez. Her top oyuncu başına ayrı değerlendirilir.
-- **Performans:** Puanın, turun en yüksek puanına oranı.
-
-### 3.5 10 Numara Dans (`dance`)
-- **Kural:** Ritme göre doğru düğmeye bas, en çok tutturan kazanır.
-- **Kontrol:** 4 büyük renkli düğme.
-- **Akış:** Notalar büyük ekranda akar. 45 sn. Üst üste 6 kaçıran pistten düşer, 5 sn sonra döner.
-- **Tolerans:** ±150 ms. TV gecikmesi için ayarlarda kalibrasyon kaydırıcısı bulunur.
-- **Performans:** Tutturma yüzdesi.
-
 ### 3.6 Böcek İstilası (`bug-invasion`)
 - **Kural:** Böceklere değmeden en uzun dayanan kazanır.
 - **Kontrol:** Yön çubuğu ve itme düğmesi (3 sn bekleme).
 - **Akış:** Alan küçülür, böcekler çoğalır. 3 can. İtme beklemesizdir, diğer oyuncuyu kaydırır, can almaz. Böceğe çarpan kendi etrafında döner (kısa sersemleme) ve başında "-1 ❤️" çıkar.
 - **Performans:** Hayatta kalınan sürenin yüzdesi.
-
-### 3.7 Repliği Tamamla (`finish-the-line`)
-- **Kural:** Klip durunca doğru devamını seç, hızlı olan fazla puan alır.
-- **Kontrol:** 4 şık.
-- **Akış:** 3 soru. Cevaptan sonra klibin devamı oynar (toplam en fazla 15 sn).
-- **Veri:** `content/lines.json`. Kayıt başına klip, durma anı ve doğru replik yeterlidir. Yanlış şıklar diğer kayıtların doğru repliklerinden otomatik seçilir. En az 8 kayıt yoksa oyun listede pasif görünür.
-- **Not:** Bu tur uzun video içerdiği için sonunda ayrıca sonuç klibi oynamaz.
 
 ### 3.8 Kısa ve sosyal oyunlar (Aralık 16-17)
 
@@ -207,7 +179,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 - Tur başına **en fazla 1 sonuç klibi**.
 - Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 45 sn, bir oyunda en fazla 2 (Aralık 20: çoğalınca büyüsü kaçıyordu; önce 10 sn ve sınırsızdı). Köşe kutusu ekran yüksekliğinin %50'si (genişlik en fazla %50). Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
 - Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "🤦 Ayşe kendi izine çarptı", "😈 Cem izine çarptırdı: Burak", "⚡ Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
-- Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Kartlar'da `kart-kazandi` 3 kez; Zoomies'te tur başına 1 kez).
+- Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Dedikodu'da `kart-kazandi` 3 kez; Zoomies'te tur başına 1 kez).
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir; hepsi görüldüyse klibi olan ilk durum.
 - Hepsi görüldükten sonra: aynı klip, o durumun havuzu bitmeden tekrar oynamaz.
@@ -246,7 +218,6 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `kestirme` | Pahalı Araba'da gizli kestirme bulununca (anlık) |
 | `purna` | Geridekine Purna çıkınca (anlık) |
 | `birini-dusurme` | Bir oyuncu başka birini elettirince (anlık) |
-| `yanlis-top` | Ondan Koyma Cano'da üst üste 3 yanlış (anlık) |
 | `bocek-isirdi` | Böcek İstilası'nda son can gidince (anlık) |
 | `kacin` | Böcek İstilası'nda sürü gelince, Ters Merdiven'de elektrik kesilince (anlık) |
 | `kendi-izine` | Zoomies'te biri kendi izine çarpınca (anlık) |
@@ -254,8 +225,8 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `daralma` | Zoomies'te arena daralmaya başlayınca (anlık) |
 | `fuze` | Pahalı Araba'da güdümlü kartopu birini vurunca (anlık) |
 | `roket-yedi` | Pahalı Araba'da biri yarışta 2. kez güdümlü kartopu yiyince (yarış başına 1, anlık) |
-| `zabita` | Pahalı Araba'da Zabıta kullanılınca (anlık, klip bekleniyor) |
-| `nazar` | Pahalı Araba'da Nazar Boncuğu takılınca (anlık, klip bekleniyor) |
+| `zabita` | Pahalı Araba'da Zabıta kullanılınca (anlık) |
+| `nazar` | Pahalı Araba'da Nazar Boncuğu takılınca (anlık) |
 | `metrobus` | Pahalı Araba'da Metrobüs'e binilince (anlık, klip bekleniyor) |
 | `yoldan-cikardi` | Pahalı Araba'da tos ile rakip yoldan çıkarılınca (anlık) |
 | `mor-turbo` | Pahalı Araba'da mor seviye drift mini-turbosu (yarış başına 1, anlık) |
@@ -265,7 +236,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `son-saniye` | Yazılı bilgi oyunlarında son 1,5 sn'de doğru cevap (anlık) |
 | `mukemmel` | Renk Hafızası'nda 9+/10 renk (anlık) |
 | `berbat` | Renk Hafızası'nda denemiş ama 2,5/10 ya da altı (anlık) |
-| `kart-kazandi` | İnsanlığa Karşı Kartlar'da kazanan kart (oyunun ilk üç kartında, anlık) |
+| `kart-kazandi` | Dedikodu'da turun en çok oy alan cevabı, tek başına kazandıysa (oyunun ilk üç turunda, anlık) |
 | `seri-dogru` | Hızlı Hesap / Emoji Film / Bilgi Yarışması'nda biri 3 soru üst üste tam doğru bilince (oyun başına 1, anlık) |
 | `yakin-takip` | Pahalı Araba'da rüzgârlık hızlandırması ilk verilince (yarışta 1) · Zoomies'te iz dibi hızlanması başlayınca (tur başına 1) (anlık) |
 | `foto-sunumu` | Gecenin sonundaki 2026 foto sunumunun müziği (Instant Crush, 2,5 dk) |
@@ -413,11 +384,11 @@ Her aşama çalışır halde biter. Kabul testi geçmeden sonrakine geçilmez.
 | 1 | 16-17 Aralık | Sunucu, QR, lobi, yeniden bağlanma, sahte telefon aracı | 3 gerçek telefon katılır. Biri kilitlenip açılınca aynı oyuncu olarak döner |
 | 2 | 18-19 Aralık | Akış, puanlama, Pahalı Araba | 3 gerçek, 9 sahte telefonla 3 tur hatasız biter |
 | 3 | 20-21 Aralık | Meme sistemi, `npm run memes`, Ters Merdiven | Her durum test panelinden tetiklenir. Klipsiz durum oyunu bozmaz |
-| 4 | 22-24 Aralık | Helikopter, Böcek İstilası | 10 turluk tam oyun biter |
-| 5 | 25-27 Aralık | Ondan Koyma Cano, 10 Numara Dans, Repliği Tamamla, telefondan yükleme, sesler | iPhone ve Android'den yüklenen video oyunda oynar |
+| 4 | 22-24 Aralık | Böcek İstilası (Helikopter kapsam dışı) | 10 turluk tam oyun biter |
+| 5 | 25-27 Aralık | Kısa ve sosyal oyunlar, Zoomies, telefondan yükleme, sesler | iPhone ve Android'den yüklenen video oyunda oynar |
 | 6 | 28-30 Aralık | Yalnızca test ve hata düzeltme, internetsiz prova | Gerçek TV, gerçek Wi-Fi, en az 3 kişiyle tam oyun |
 
-**Süre yetmezse kesme sırası:** önce 10 Numara Dans, sonra Repliği Tamamla, sonra telefondan yükleme. 4 sağlam mini oyun, 7 yarım mini oyundan iyidir.
+**Kesilenler (Aralık 21, kullanıcı kararı):** Helikopter, Ondan Koyma Cano, 10 Numara Dans ve Repliği Tamamla yapılmayacak (bkz. 9). Süre yetmezse sıradaki kesinti telefondan meme yüklemedir.
 
 ## 8. Test
 
@@ -428,3 +399,5 @@ Her aşama çalışır halde biter. Kabul testi geçmeden sonrakine geçilmez.
 ## 9. Kapsam dışı
 
 İnternet üzerinden oynama, hesap, bot, mağaza, çoklu oda, mobil uygulama, kart veya parkur sistemi.
+
+**Yapılmayacak mini oyunlar (Aralık 21, kullanıcı kararı):** Helikopter (`helicopter`), Ondan Koyma Cano (`ice-cream`), 10 Numara Dans (`dance`), Repliği Tamamla (`finish-the-line`). Tasarımları git geçmişinde duruyor.

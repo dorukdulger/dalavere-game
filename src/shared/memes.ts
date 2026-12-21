@@ -29,7 +29,7 @@ export const RESULT_SITUATIONS = [
  * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi · zabita / nazar / metrobus: Pahalı Araba eşyaları
  */
 export const INSTANT_SITUATIONS = [
-  'kestirme', 'purna', 'birini-dusurme', 'yanlis-top', 'bocek-isirdi', 'kacin',
+  'kestirme', 'purna', 'birini-dusurme', 'bocek-isirdi', 'kacin',
   'kendi-izine', 'son-iki', 'daralma', 'fuze', 'roket-yedi', 'yoldan-cikardi', 'mor-turbo', 'roket-start', 'ters-yon', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
   'seri-dogru', 'yakin-takip', 'zabita', 'nazar', 'metrobus',
 ] as const;
@@ -44,9 +44,9 @@ export const ACTIVE_GAME_IDS = [
   'expensive-car', 'reverse-escalator', 'bug-invasion', 'zoomies', 'color-memory', 'quick-math',
   'emoji-film', 'trivia', 'rare-answer', 'year-wrapped', 'gossip',
 ] as const;
-/** Dokümanda adı geçen ama henüz yazılmamış oyunlar (tanıtım klibi beklenebilir) */
-export const PLANNED_GAME_IDS = ['helicopter', 'ice-cream', 'dance', 'finish-the-line'] as const;
-export const KNOWN_GAME_IDS = [...ACTIVE_GAME_IDS, ...PLANNED_GAME_IDS] as const;
+/** Kapsam dışı bırakılan oyunlar (GAME_DESIGN 9): memes.txt satırları hata sayılmasın diye tanınır, klipleri çalmaz */
+export const DROPPED_GAME_IDS = ['helicopter', 'ice-cream', 'dance', 'finish-the-line'] as const;
+export const KNOWN_GAME_IDS = [...ACTIVE_GAME_IDS, ...DROPPED_GAME_IDS] as const;
 
 export const MUSIC_PREFIX = 'muzik-';
 /** Gecenin sonundaki 2026 foto sunumunun müziği */
