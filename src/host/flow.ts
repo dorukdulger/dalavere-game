@@ -45,7 +45,6 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
   purna: 'purna',
   'birini-dusurme': 'birini-dusurme',
   'bocek-isirdi': 'bocek-isirdi',
-  'yanlis-top': 'yanlis-top',
   kacin: 'kacin',
   'kendi-izine': 'kendi-izine',
   'son-iki': 'son-iki',
