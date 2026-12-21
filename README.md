@@ -60,7 +60,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | Zoomies görünümü (renkler, zemin temaları, iz yüksekliği) | `THEMES` ve sabitler → [zoomies-world.ts](src/shared/zoomies-world.ts); telefon kamerası `CAM` → [arena3d.ts](src/phone/arena3d.ts); TV kamera açısı `T.camElev`, `T.camAzim` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
 | Böcek İstilası (alan, böcek sıklığı, itme, ilaç, sürü) | `BUG_TUNING` → [bug-invasion/index.ts](src/host/minigames/bug-invasion/index.ts) |
 | Meme durum eşikleri (4.1) | [situations.ts](src/host/situations.ts) |
-| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (45 sn), köşe boyutu, uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `MAX_CORNER_CLIPS_PER_GAME` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
+| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (45 sn), köşe boyutu (`CORNER_SIZE`), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `MAX_CORNER_CLIPS_PER_GAME` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
 
 `npm run dev` açıkken dosyayı kaydet, büyük ekran yenilenir; test panelinden hemen dene.
 

@@ -21,6 +21,11 @@ const INSTANT_GAP = 45;
  * Kullanıcı kararı (Aralık 18): 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu → 30.
  */
 const INSTANT_REPEAT_GAP = 30;
+/**
+ * Köşe kutusunun en büyük boyu: ekran yüksekliğinin ve genişliğinin bu kadarı.
+ * Kullanıcı kararı (Aralık 21): 0,40 "bir tık küçük", 0,50 "biraz fazla büyük" geldi → arası.
+ */
+const CORNER_SIZE = 0.43;
 /** Bu orandan daha dikey görseller (uzun yazı ekran görüntüleri) yukarıdan aşağı kayar */
 const SCROLL_ASPECT = 1.7;
 
@@ -40,7 +45,8 @@ export class MemeManager {
   /** Anlık durum → en son çaldığı an (sn) */
   private lastBySituation = new Map<string, number>();
   private lastInstant = -Infinity;
-  private instantBusy = false;
+  /** Köşede çalan klibi kapatır; köşe boşsa null */
+  private corner: (() => void) | null = null;
   private current: { finish: () => void; video: HTMLVideoElement | null } | null = null;
   private preloaded = new Map<string, HTMLVideoElement>();
   private normalVolume = 0.5;
@@ -408,13 +414,12 @@ export class MemeManager {
   instant(situation: string, caption?: string): boolean {
     const now = performance.now() / 1000;
     // Köşeye yalnızca video: görseller okunacak kadar büyük değil (tur sonunda tam ekran gösterilir)
-    if (this.instantBusy || this.current || now - this.lastInstant < INSTANT_GAP || !this.hasKind(situation, 'video')) return false;
+    if (this.corner || this.current || now - this.lastInstant < INSTANT_GAP || !this.hasKind(situation, 'video')) return false;
     // Bütün klipleri görülmüş durum sık tekrar etmesin
     if (!this.hasUnseen(situation, 'video') && now - (this.lastBySituation.get(situation) ?? -Infinity) < INSTANT_REPEAT_GAP) return false;
     const clip = this.take(situation, 'video');
     if (!clip) return false;
     this.lastBySituation.set(situation, now);
-    this.instantBusy = true;
     if (this.music) this.music.volume = 0.15; // köşe klibi duyulsun
     this.lastInstant = now;
     const wrap = document.createElement('div');
@@ -428,14 +433,13 @@ export class MemeManager {
       wrap.append(c);
     }
     document.body.append(wrap);
-    // Kutuyu videonun oranına göre boyutla: yükseklik ekranın %50'si, genişlik ona göre (en fazla %50)
-    // (kullanıcı, Aralık 20: %40 "bir tık küçük" geliyordu)
+    // Kutuyu videonun oranına göre boyutla (CORNER_SIZE sınırına sığdır)
     const fit = (w: number, h: number) => {
       if (!w || !h) return;
       const aspect = w / h;
-      let bh = window.innerHeight * 0.5;
+      let bh = window.innerHeight * CORNER_SIZE;
       let bw = bh * aspect;
-      const maxW = window.innerWidth * 0.5;
+      const maxW = window.innerWidth * CORNER_SIZE;
       if (bw > maxW) {
         bw = maxW;
         bh = bw / aspect;
@@ -456,9 +460,10 @@ export class MemeManager {
       video?.pause();
       wrap.classList.add('out');
       setTimeout(() => wrap.remove(), 300);
-      this.instantBusy = false;
+      this.corner = null;
       if (this.music) this.music.volume = MUSIC_VOLUME;
     };
+    this.corner = finish;
     window.setTimeout(finish, (clip.kind === 'image' ? 2 : MAX_INSTANT_SECONDS) * 1000);
     if (video) {
       video.onended = finish;
@@ -466,6 +471,11 @@ export class MemeManager {
       this.startVideo(video);
     }
     return true;
+  }
+
+  /** Köşede çalan klibi hemen kapat (tur bitti) */
+  stopInstant() {
+    this.corner?.();
   }
 
   skip() {

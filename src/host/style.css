@@ -230,8 +230,8 @@ body:has(.debug) .settings { right: calc(280px + 1.6rem); }
 .meme-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.5rem 2rem 1.6rem; text-align: center; font-size: 3rem; font-weight: 900;
   background: linear-gradient(transparent, #000c); text-shadow: 0 3px 0 #000; }
 .meme-skip { position: absolute; top: 1rem; right: 1.2rem; font-size: .9rem; color: #fff8; }
-/* Köşe klibi: kutu, videonun kendi en-boy oranına göre JS ile boyutlanır (memes.ts → fitCorner). Kesilmez. */
-.meme-corner { position: fixed; right: 1.4rem; bottom: 1.4rem; width: 30vw; height: 50vh; z-index: 22; border-radius: 1rem; overflow: hidden;
+/* Köşe klibi: kutu, videonun kendi en-boy oranına göre JS ile boyutlanır (memes.ts → CORNER_SIZE). Kesilmez. */
+.meme-corner { position: fixed; right: 1.4rem; bottom: 1.4rem; width: 30vw; height: 43vh; z-index: 22; border-radius: 1rem; overflow: hidden;
   border: 4px solid var(--gold); box-shadow: 0 0 40px #ffd84a88; background: #000; animation: slidein .3s cubic-bezier(.2,1.4,.4,1); }
 .meme-corner video, .meme-corner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .meme-corner.out { transform: translateX(120%); transition: transform .3s; }

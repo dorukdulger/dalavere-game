@@ -689,6 +689,12 @@ export class Flow {
     else if (this.playInstant(p.sit, p.caption)) this.pendingInstant = null;
   }
 
+  /** Tur bitti: köşedeki klip ve sırada bekleyen, sonuç ekranına ve sonraki tura taşmaz */
+  private stopInstants() {
+    this.pendingInstant = null;
+    this.app.memes.stopInstant();
+  }
+
   private onGameEvent(event: string, pid?: string, note?: string) {
     this.app.emit(event, pid);
     const sit = INSTANT_FOR_EVENT[event];
@@ -729,6 +735,7 @@ export class Flow {
 
   private finishGame() {
     const game = this.game!;
+    this.stopInstants();
     this.app.memes.stopMusic();
     const result = game.getResult();
     const ranking = normalizeRanking(result.ranking, this.participants);
@@ -1116,6 +1123,7 @@ export class Flow {
     }
     this.hud.innerHTML = '';
     this.app.sfx.engine(false);
+    this.stopInstants();
     this.app.memes.stopMusic();
   }
 
