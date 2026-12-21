@@ -119,7 +119,7 @@ Sabit, DOM tabanlı büyük ekran: kamera yok, herkes hep ekranda. Her biri 60-1
 | `rare-answer` | Nadir Cevap | **7 soru**. "Bir meyve": yalnız sen seçtiysen +3, iki kişi +1, kalabalık 0. Cevap **listeden seçilir** (her soruda 50-250 cevaplık liste, eş anlamlılarla: "CR7" = "Ronaldo" = "Cristiano Ronaldo"), böylece aynı şeyi farklı yazanlar aynı sayılır. Listede olmayan cevap da gönderilebilir; TV'de kesik çerçeveyle "listede yok" diye işaretlenir, ev sahibi geçersizse tıklayıp iptal eder | Yazı + öneri listesi |
 | `color-memory` | Renk Hafızası | Hedef renk 3 sn **telefonda** (tüm ekran) ve TV'de gösterilir; telefonda ton/doygunluk/**açıklık** (0 siyah, ortası saf renk, 1 beyaz) ile yeniden yap (**7 renk**). Hedefler açık ve canlı (açıklık %50-80, doygunluk %60-100); kaydırıcılar da canlı bir renkle başlar. Sonuçta telefonda hedef ve senin rengin yan yana | 3 kaydırıcı + gönder |
 | `quick-math` | Hızlı Hesap | 8 işlem, giderek zorlaşır (çarpma, 3 basamak, yüzde, kare, işlem önceliği). Sonuç yazılır | Sayı yazma |
-| `emoji-film` | Emoji Film | Emojilerden tek bir filmi/diziyi ya da **serinin genelini** bul ("Recep İvedik", "Harry Potter"; serinin her filmi doğru). **Türkçe ya da İngilizce ad** kabul, baştaki "The" yazılmasa da olur. Öneriler `content/films.json` (diğer adlarla, kelime sırası önemsiz), **8 soru** | Yazı + öneri listesi |
+| `film-frame` | Film Karesi | (Aralık 21, kullanıcı isteği; eski adı Emoji Film) TV'de bir filmden ya da diziden **4 kare zordan kolaya** sırayla açılır (28 sn'nin ilk 21'i), eskiler yanda küçük kalır. Tek cevap hakkı; erken bilen fazla alır. Cevap **tek bir film**: serinin başka filmi puanın %30'u. Bir oyunda seri başına en fazla bir film. **Türkçe ya da İngilizce ad** kabul, baştaki "The" yazılmasa da olur. Öneriler `content/films.json`, **8 soru**. Kareler `npm run frames` ile TMDB'nin resmi API'sinden gelir (repoya konmaz; jenerikte kaynak yazar). Kareler inmemişse eski emoji soruları oynanır (`content/emoji-films.json`) | Yazı + öneri listesi |
 | `trivia` | Bilgi Yarışması | Zor genel kültür (**8 soru**); film cevaplarında İngilizce ad da doğru; cevap yazılır, türüne göre (kişi/ülke/şehir/element…) öneri listesi çıkar (`content/trivia.json`, `content/answer-bank.json`) | Yazı + öneri listesi |
 
 **Yazılı cevap değerlendirme:** büyük/küçük harf, Türkçe harf, noktalama yok sayılır; Roma rakamı = sayı ("Rocky IV" = "Rocky 4"); kısaltma noktaları birleşir ("G.O.R.A." = "gora"); uzun cevapta tek harf yazım hatası kabul ama sayı farklıysa asla; numaralı devam filminde alt başlık yazılmasa da olur. Doğru cevap 500-1000 puan (hızlı olan fazla).
@@ -232,12 +232,12 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `mor-turbo` | Pahalı Araba'da mor seviye drift mini-turbosu (yarış başına 1, anlık) |
 | `roket-start` | Pahalı Araba'da roket start (yarış başına 1, anlık) |
 | `ters-yon` | Pahalı Araba'da biri 1,5 sn ters yönde gidince (yarış başına 1, anlık) |
-| `cevapsiz` | Hızlı Hesap / Emoji Film / Bilgi Yarışması / Nadir Cevap'ta süre doldu, bağlı bir oyuncu hiç cevap vermedi (anlık) |
+| `cevapsiz` | Hızlı Hesap / Film Karesi / Bilgi Yarışması / Nadir Cevap'ta süre doldu, bağlı bir oyuncu hiç cevap vermedi (anlık) |
 | `son-saniye` | Yazılı bilgi oyunlarında son 1,5 sn'de doğru cevap (anlık) |
 | `mukemmel` | Renk Hafızası'nda 9+/10 renk (anlık) |
 | `berbat` | Renk Hafızası'nda denemiş ama 2,5/10 ya da altı (anlık) |
 | `kart-kazandi` | Dedikodu'da turun en çok oy alan cevabı, tek başına kazandıysa (oyunun ilk üç turunda, anlık) |
-| `seri-dogru` | Hızlı Hesap / Emoji Film / Bilgi Yarışması'nda biri 3 soru üst üste tam doğru bilince (oyun başına 1, anlık) |
+| `seri-dogru` | Hızlı Hesap / Film Karesi / Bilgi Yarışması'nda biri 3 soru üst üste tam doğru bilince (oyun başına 1, anlık) |
 | `yakin-takip` | Pahalı Araba'da rüzgârlık hızlandırması ilk verilince (yarışta 1) · Zoomies'te iz dibi hızlanması başlayınca (tur başına 1) (anlık) |
 | `foto-sunumu` | Gecenin sonundaki 2026 foto sunumunun müziği (Instant Crush, 2,5 dk) |
 | `muzik-<oyun>` | O oyun sürerken arkada döngüde çalan müzik (tam ekran klipte durur, köşe klibinde kısılır) |

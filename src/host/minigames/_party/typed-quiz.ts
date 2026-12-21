@@ -1,4 +1,4 @@
-/** Yazarak (ya da listeden seçerek) cevaplanan soru motoru: Hızlı Hesap, Emoji Film, Bilgi Yarışması. */
+/** Yazarak (ya da listeden seçerek) cevaplanan soru motoru: Hızlı Hesap, Film Karesi, Bilgi Yarışması. */
 import type { ControlLayout, PlayerInput } from '../../../shared/protocol';
 import { PartyGame, esc, type PartyStep } from './base';
 import { isCorrect, type Gradable } from './grade';
@@ -9,6 +9,8 @@ export interface TypedQuestion extends Gradable {
   /** Sorunun üstünde küçük not (kategori vb.) */
   sub?: string;
   suggestions?: string[];
+  /** Film kareleri, zordan kolaya: süre ilerledikçe sırayla açılır (prompt yerine) */
+  frames?: string[];
   /** Aynı serinin diğer filmleri: bunlardan biri yazılırsa kısmi puan */
   related?: string[];
   /** Sonuçta gösterilecek cevap (ör. "Arabalar 2 · Cars 2") */
@@ -19,6 +21,8 @@ export interface TypedQuestion extends Gradable {
 const PARTIAL = 0.3;
 
 const MAX_POINTS = 1000;
+/** Cevap uzunluğu: en uzun film adı 54 harf; sunucu 60'ta keser (protocol.ts) */
+const MAX_ANSWER = 60;
 /** Bu kadar saniye kala gelen doğru cevap "son saniye" sayılır */
 const LAST_SECOND = 1.5;
 /** Bu kadar soru üst üste doğru bilen için köşe klibi (oyun başına 1) */
@@ -49,9 +53,11 @@ export abstract class TypedQuizGame extends PartyGame {
   /** Oyuncu başına üst üste doğru cevap sayısı (3 olunca köşe klibi) */
   private streak = new Map<string, number>();
   private streakMemed = false;
+  /** Bu soruda açılmış kare sayısı */
+  private framesOpen = 0;
 
   layout: ControlLayout = {
-    text: { placeholder: 'Cevabını yaz…', maxLength: 40 },
+    text: { placeholder: 'Cevabını yaz…', maxLength: MAX_ANSWER },
     buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
   };
 
@@ -67,10 +73,25 @@ export abstract class TypedQuizGame extends PartyGame {
     this.questions = this.makeQuestions();
     const steps: PartyStep[] = [];
     this.questions.forEach((q, i) => {
-      steps.push({ duration: this.questionTime, timer: true, enter: () => this.ask(i), done: () => this.answers.size >= this.players.length });
+      steps.push({ duration: this.questionTime, timer: true, enter: () => this.ask(i), tick: (_dt, t) => this.tickFrames(q, t), done: () => this.answers.size >= this.players.length });
       steps.push({ duration: this.revealTime, enter: () => this.reveal(q) });
     });
     return steps;
+  }
+
+  /** Kareler sorunun ilk %75'ine eşit yayılır; sonuncudan sonra düşünme süresi kalır */
+  private tickFrames(q: TypedQuestion, t: number) {
+    if (!q.frames) return;
+    const n = Math.min(q.frames.length, 1 + Math.floor(t / ((this.questionTime * 0.75) / q.frames.length)));
+    if (n === this.framesOpen) return;
+    this.framesOpen = n;
+    this.main.querySelector<HTMLImageElement>('.frame-big')!.src = q.frames[n - 1]!;
+    this.main.querySelectorAll<HTMLElement>('.frame-strip > *').forEach((el, i) => {
+      el.className = i < n - 1 ? 'old' : i === n - 1 ? 'now' : '';
+      if (i < n) el.style.backgroundImage = `url("${q.frames![i]}")`;
+      el.textContent = i < n ? '' : '?';
+    });
+    if (n > 1) this.ctx.sfx.tick();
   }
 
   private ask(i: number) {
@@ -80,11 +101,15 @@ export abstract class TypedQuizGame extends PartyGame {
     this.askedAt = performance.now();
     const q = this.questions[i]!;
     this.setLabel(`Soru ${i + 1} / ${this.questions.length}`);
-    this.setMain(`${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}<div class="qprompt ${q.style}">${esc(q.prompt)}</div><div class="psub">${q.numeric ? '🔢 Sayıyı yaz' : '✍️ Yaz ya da listeden seç'} · hızlı olan fazla puan alır</div>`);
+    this.framesOpen = 0;
+    const prompt = q.frames
+      ? `<div class="frame-stage"><img class="frame-big" alt=""><div class="frame-strip">${'<i>?</i>'.repeat(q.frames.length)}</div></div>`
+      : `<div class="qprompt ${q.style}">${esc(q.prompt)}</div>`;
+    this.setMain(`${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${prompt}<div class="psub">${q.numeric ? '🔢 Sayıyı yaz' : '✍️ Yaz ya da listeden seç'} · hızlı olan fazla puan alır</div>`);
     this.renderChips((pid) => (this.answers.has(pid) ? '✓' : undefined));
     const layout: ControlLayout = {
       key: `${this.id}-q${i}`,
-      text: { placeholder: q.numeric ? 'Sayı…' : 'Cevabını yaz…', maxLength: 40, numeric: q.numeric, suggestions: q.suggestions },
+      text: { placeholder: q.numeric ? 'Sayı…' : 'Cevabını yaz…', maxLength: MAX_ANSWER, numeric: q.numeric, suggestions: q.suggestions },
       buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
     };
     this.controlsAll(layout, q.numeric ? 'Sayıyı yaz, GÖNDER' : 'Yaz, listeden doğru olanı seç, GÖNDER');
@@ -117,8 +142,8 @@ export abstract class TypedQuizGame extends PartyGame {
       .map((p) => ({ pid: p.id, a: this.answers.get(p.id), pts: gained.get(p.id) ?? 0 }))
       .sort((x, y) => y.pts - x.pts || (x.a ? 0 : 1) - (y.a ? 0 : 1));
     this.setMain(`
-      ${q.style === 'huge' ? `<div class="qprompt huge" style="font-size:4.5rem">${esc(q.prompt)}</div>` : `<div class="qsub">${esc(q.prompt.length > 70 ? q.prompt.slice(0, 70) + '…' : q.prompt)}</div>`}
-      <div class="qanswer">${esc(q.shown ?? q.answer)}</div>
+      ${q.frames ? `<img class="frame-end" alt="" src="${q.frames[q.frames.length - 1]}">` : q.style === 'huge' ? `<div class="qprompt huge" style="font-size:4.5rem">${esc(q.prompt)}</div>` : `<div class="qsub">${esc(q.prompt.length > 70 ? q.prompt.slice(0, 70) + '…' : q.prompt)}</div>`}
+      <div class="qanswer${(q.shown ?? q.answer).length > 34 ? ' long' : ''}">${esc(q.shown ?? q.answer)}</div>
       <div class="qlist">${rows
         .map((r) => `<div class="${r.a?.ok ? 'ok' : r.a?.partial ? 'part' : r.a ? 'bad' : 'none'}"><span class="sw" style="background:${this.color(r.pid)}"></span><span class="nm">${esc(this.name(r.pid))}</span><span class="tx">${r.a ? esc(r.a.text) : '—'}</span><b>${r.pts ? `${r.a?.partial ? '≈' : ''}+${r.pts}` : r.a ? '✗' : ''}</b></div>`)
         .join('')}</div>`);

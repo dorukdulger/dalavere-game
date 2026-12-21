@@ -2,6 +2,8 @@ node_modules/
 dist/
 data/
 content/memes/
+content/frames/
+.env
 *.log
 content/.cache/
 content/memes-test/

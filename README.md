@@ -20,6 +20,7 @@ Tek büyük ekran, herkesin telefonu kumanda. Kurallar ve plan: [GAME_DESIGN.md]
 | `npm test` | Birim ve bağlantı testleri |
 | `npm run phones -- 8` | 8 sahte telefon bağlar (yalnızca test) |
 | `npm run memes:download` | Hazır klip paketini indirir (~145 MB) |
+| `npm run frames` | Film Karesi oyununun karelerini indirir (ücretsiz TMDB anahtarı ister, bkz. Film kareleri) |
 | `npm run memes` | `content/memes.txt` listesindeki klipleri indirir ve keser |
 
 Sunucu açılınca terminalde adresler yazar:
@@ -37,7 +38,7 @@ Büyük ekranda "Başlat"tan sonra **"Ne oynuyoruz?"** kartları çıkar: tek bi
 Şu an açık oyunlar:
 
 - **🎁 Sosyal:** Dedikodu (oyuncuların adlarıyla kurulan cümlelerde boşluk doldurma), Kimin 2026'sı? (Wrapped kartları), Nadir Cevap (listeden seç)
-- **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Emoji Film, Bilgi Yarışması
+- **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Film Karesi, Bilgi Yarışması
 - **🏃 Aksiyon:** Pahalı Araba, Ters Merdiven, Böcek İstilası, Zoomies (ışık motorları; herkes kendi telefon ekranından oynar)
 
 Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin telefonunda kişisel özet) oynar, sonra kürsü.
@@ -67,8 +68,8 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 
 | Dosya | Ne |
 |---|---|
-| `content/films.json` | Film/dizi veritabanı: `{ "tr", "en"?, "aka"?, "series"? }` — Türkçe ve İngilizce ad ve `aka` içindekiler doğru sayılır; aynı `series` kısmi puan alır |
-| `content/emoji-films.json` | Emoji soruları: `{ "emoji", "answer", "hint"? }` — `answer` films.json'daki Türkçe ad olmalı; `hint` TV'de 💡 satırı |
+| `content/films.json` | Film/dizi veritabanı: `{ "tr", "year", "en"?, "aka"?, "series"?, "tv"?, "tmdb"? }` — Türkçe ve İngilizce ad ve `aka` içindekiler doğru sayılır; aynı `series` kısmi puan alır |
+| `content/emoji-films.json` | Kareler inmemişse Film Karesi'nin yedek emoji soruları: `{ "emoji", "answer", "hint"? }` — `answer` films.json'daki Türkçe ad olmalı; `hint` TV'de 💡 satırı |
 | `content/trivia.json` | Bilgi soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
 | `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |
 | `content/rare-prompts.json` | Nadir Cevap soruları; `answers`: geçerli cevap listesi, eş anlamlılar `\|` ile (`"Cristiano Ronaldo\|Ronaldo\|CR7"`) |
@@ -99,6 +100,18 @@ Paketi yenilemek (repo sahibi): `npm run memes` → `npm run memes:pack` → ç�
 Klibi olmayan durum hata vermez: sıradaki uygun duruma geçilir, hiçbiri yoksa meme aşaması atlanır.
 
 Gece boyunca önce **görülmemiş** klipler seçilir. 10+ turluk gecede sonuna kadar görülmemiş kalanlar jenerikten önce "🎬 Kesilen Sahneler" olarak kısa kısa gösterilir (Boşluk: sıradaki, Escape: hepsini geç).
+
+## Film kareleri
+
+Film Karesi oyunu, filmlerden karelerle oynanır. Kareler repoda yoktur; herkes kendi ücretsiz TMDB anahtarıyla indirir:
+
+1. [themoviedb.org](https://www.themoviedb.org/signup)'da hesap aç, [Ayarlar → API](https://www.themoviedb.org/settings/api)'den anahtar al.
+2. Proje klasöründe `.env` dosyası oluştur: `TMDB_API_KEY=anahtarın` (git'e girmez).
+3. `npm run frames` → `content/frames/<film>/1.webp…4.webp`. Yarıda kesilirse yeniden çalıştır, kaldığı yerden sürer.
+
+Sonda karesi bulunamayan filmler listelenir; oyunda sorulmazlar. Yanlış film indiyse `films.json`'da o filme `"tmdb": <numara>` yaz, klasörünü sil ve yeniden çalıştır. Kendi karelerini de klasöre atabilirsin (en az 2; sıra dosya adına göre, zordan kolaya). **Kareler inmemişse oyun emoji sorularıyla oynanır.**
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## iPhone'da tam ekran
 
@@ -142,7 +155,7 @@ src/server/   http, ws, oda (oyuncu kaydı)
 src/host/     büyük ekran: sahne, lobi, akış yöneticisi, puanlama, final
   minigames/<kimlik>/   her mini oyun kendi klasöründe
 src/phone/    telefon: lobi, genel kontroller
-tools/        fake-phones.ts, memes.ts, meme-pack.ts
+tools/        fake-phones.ts, memes.ts, meme-pack.ts, film-frames.ts
 test/         vitest
 ```
 

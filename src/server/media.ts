@@ -19,7 +19,7 @@ export type ClipLibrary = Record<string, ClipInfo[]>;
 const VIDEO = new Set(['.mp4', '.webm']);
 const IMAGE = new Set(['.jpg', '.jpeg', '.png']);
 const SAFE_DIR = /^[a-z0-9][a-z0-9-]*$/;
-const TYPES: Record<string, string> = { '.mp4': 'video/mp4', '.webm': 'video/webm', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
+const TYPES: Record<string, string> = { '.mp4': 'video/mp4', '.webm': 'video/webm', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
 /** content/<folder>/<durum>/<dosya> taraması. Elle atılan dosyalar da tanınır. */
 /** titles: "durum/ad" → başlık (memes.txt'den). Küçük resimler content/.thumbs altında. */
@@ -57,9 +57,22 @@ export async function scanClips(root: string, folder: 'memes' | 'memes-test', ti
   return out;
 }
 
+/** content/frames/<film>/ → kare adresleri, dosya adı sırasıyla (npm run frames; elle atılan kareler de tanınır) */
+export async function scanFrames(root: string): Promise<Record<string, string[]>> {
+  const base = join(root, 'content', 'frames');
+  const out: Record<string, string[]> = {};
+  const dirs = await readdir(base).catch(() => [] as string[]);
+  await Promise.all(dirs.filter((d) => SAFE_DIR.test(d)).map(async (dir) => {
+    const files = await readdir(join(base, dir)).catch(() => [] as string[]);
+    const frames = files.filter((f) => IMAGE.has(extname(f).toLowerCase()) || extname(f).toLowerCase() === '.webp').sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    if (frames.length) out[dir] = frames.map((f) => `/media/frames/${dir}/${encodeURIComponent(f)}`);
+  }));
+  return out;
+}
+
 /** /media/memes/... dosyalarını Range desteğiyle sunar (Safari video için Range ister). */
 export async function serveMedia(root: string, pathname: string, req: IncomingMessage, res: ServerResponse): Promise<boolean> {
-  const m = /^\/media\/(memes|memes-test|thumbs)\/(.+)$/.exec(pathname);
+  const m = /^\/media\/(memes|memes-test|thumbs|frames)\/(.+)$/.exec(pathname);
   if (!m) return false;
   const base = join(root, 'content', m[1] === 'thumbs' ? '.thumbs' : m[1]!);
   const file = normalize(join(base, decodeURIComponent(m[2]!)));
