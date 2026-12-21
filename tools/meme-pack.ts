@@ -11,8 +11,10 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { get as httpGet, type IncomingMessage } from 'node:http';
+import { get as httpsGet } from 'node:https';
 import { dirname, join } from 'node:path';
-import { Readable, Transform } from 'node:stream';
+import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { PHOTO_SHOW_MUSIC, lineSignature, parseMemesTxt } from '../src/shared/memes';
 
@@ -92,11 +94,45 @@ async function pack() {
   console.log('   2) content/memes-pack.json dosyasını commit\'le (indirenler dosyayı bununla doğrular)');
 }
 
+/**
+ * Yönlendirmeleri izleyen GET. fetch yerine node:https: bazı ağlarda IPv6 sorgusu 12 sn takılıyor, fetch ise 10 sn'de vazgeçiyor.
+ * GitHub yalnız IPv4 olduğu için önce IPv4 sorulur; o olmazsa sistemin kendi yolu denenir.
+ */
+function open(url: string, family: 0 | 4, hops = 5): Promise<IncomingMessage> {
+  return new Promise((ok, no) => {
+    const req = (url.startsWith('http:') ? httpGet : httpsGet)(url, { family }, (res) => {
+      const { statusCode = 0, headers } = res;
+      if (statusCode < 300 || statusCode >= 400 || !headers.location) return ok(res);
+      res.resume();
+      if (!hops) return no(new Error('çok fazla yönlendirme'));
+      open(new URL(headers.location, url).href, family, hops - 1).then(ok, no);
+    });
+    // Hem bağlanırken hem indirirken: 30 sn hiç veri gelmezse vazgeç
+    req.setTimeout(30_000, () => req.destroy(new Error('30 saniyedir yanıt yok')));
+    req.on('error', no);
+  });
+}
+
+async function connect(url: string): Promise<IncomingMessage> {
+  const order = [4, 0, 4] as const;
+  for (const [i, family] of order.entries()) {
+    try {
+      return await open(url, family);
+    } catch (e) {
+      if (i === order.length - 1) fail(`GitHub'a bağlanılamadı (${e instanceof Error ? e.message : String(e)}). ${BY_HAND(url)}`);
+      console.log('   Bağlanılamadı, tekrar deneniyor…');
+    }
+  }
+  throw new Error('buraya gelinmez');
+}
+
+const BY_HAND = (url: string) => `Biraz sonra tekrar dene ya da dosyayı tarayıcıdan indir:\n   ${url}\n   npm run memes:download -- --file memes.tar`;
+
 async function fetchPack(info: PackInfo, to: string) {
   console.log(`⬇️  ${info.clips} klip indiriliyor (${mb(info.bytes)})…`);
-  const res = await fetch(info.url).catch((e: unknown) => fail(`İndirilemedi: ${String(e)}`));
-  if (res.status === 404) fail('Hazır paket henüz yayınlanmamış. Klipleri listeden indirebilirsin: npm run memes');
-  if (!res.ok || !res.body) fail(`İndirilemedi (HTTP ${res.status}): ${info.url}`);
+  const res = await connect(info.url);
+  if (res.statusCode === 404) fail('Hazır paket henüz yayınlanmamış. Klipleri listeden indirebilirsin: npm run memes');
+  if (res.statusCode !== 200) fail(`İndirilemedi (HTTP ${res.statusCode}): ${info.url}`);
   let got = 0;
   let shown = 0;
   const progress = new Transform({
@@ -107,7 +143,10 @@ async function fetchPack(info: PackInfo, to: string) {
       done(null, chunk);
     },
   });
-  await pipeline(Readable.fromWeb(res.body as Parameters<typeof Readable.fromWeb>[0]), progress, createWriteStream(to));
+  await pipeline(res, progress, createWriteStream(to)).catch((e: unknown) => {
+    rmSync(to, { force: true });
+    fail(`İndirme yarıda kaldı (${e instanceof Error ? e.message : String(e)}). ${BY_HAND(info.url)}`);
+  });
 }
 
 async function download() {
