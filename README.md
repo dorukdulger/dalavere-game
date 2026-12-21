@@ -83,7 +83,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 
 ### Hazır paket
 
-`npm run memes:download` klipleri GitHub Releases'ten indirip kurar. Kendi eklediğin kliplerin üstüne yazmaz. Bağlantın yavaşsa `memes.tar`'ı tarayıcıdan indirip `npm run memes:download -- --file memes.tar` ile kur. Müzikler (ticari şarkılar) pakette yoktur; müziksiz de her şey çalışır.
+`npm run memes:download` klipleri GitHub Releases'ten indirip kurar. Kendi eklediğin kliplerin üstüne yazmaz. Bağlantın yavaşsa `memes.tar`'ı tarayıcıdan indirip `npm run memes:download -- --file memes.tar` ile kur. Foto sunumunun müziği (ticari şarkı) pakette yoktur, `npm run memes` onu listeden indirir; müziksiz de her şey çalışır.
 
 Klipler internetten derlenmiştir, hakları sahiplerine aittir ve MIT lisansına **dahil değildir**. Bir klibin kaldırılmasını istiyorsan issue aç.
 
