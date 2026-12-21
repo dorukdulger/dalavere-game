@@ -20,7 +20,7 @@ Tek büyük ekran, herkesin telefonu kumanda. Kurallar ve plan: [GAME_DESIGN.md]
 | `npm test` | Birim ve bağlantı testleri |
 | `npm run phones -- 8` | 8 sahte telefon bağlar (yalnızca test) |
 | `npm run memes:download` | Hazır klip paketini indirir (~145 MB) |
-| `npm run frames` | Film Karesi oyununun karelerini indirir (ücretsiz TMDB anahtarı ister, bkz. Film kareleri) |
+| `npm run frames` | Film Karesi oyununun karelerini indirir (yt-dlp ve ffmpeg ister, bkz. Film kareleri) |
 | `npm run memes` | `content/memes.txt` listesindeki klipleri indirir ve keser |
 
 Sunucu açılınca terminalde adresler yazar:
@@ -68,7 +68,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 
 | Dosya | Ne |
 |---|---|
-| `content/films.json` | Film/dizi veritabanı: `{ "tr", "year", "en"?, "aka"?, "series"?, "tv"?, "tmdb"? }` — Türkçe ve İngilizce ad ve `aka` içindekiler doğru sayılır; aynı `series` kısmi puan alır |
+| `content/films.json` | Film/dizi veritabanı: `{ "tr", "year", "en"?, "aka"?, "series"?, "tv"? }` — Türkçe ve İngilizce ad ve `aka` içindekiler doğru sayılır; aynı `series` kısmi puan alır |
 | `content/emoji-films.json` | Kareler inmemişse Film Karesi'nin yedek emoji soruları: `{ "emoji", "answer", "hint"? }` — `answer` films.json'daki Türkçe ad olmalı; `hint` TV'de 💡 satırı |
 | `content/trivia.json` | Bilgi soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
 | `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |
@@ -103,15 +103,13 @@ Gece boyunca önce **görülmemiş** klipler seçilir. 10+ turluk gecede sonuna 
 
 ## Film kareleri
 
-Film Karesi oyunu, filmlerden karelerle oynanır. Kareler repoda yoktur; herkes kendi ücretsiz TMDB anahtarıyla indirir:
+Film Karesi oyunu, filmlerin gerçek sahneleriyle oynanır. Kareler repoda yoktur, herkes kendi bilgisayarında çıkarır:
 
-1. [themoviedb.org](https://www.themoviedb.org/signup)'da hesap aç, [Ayarlar → API](https://www.themoviedb.org/settings/api)'den anahtar al.
-2. `.env.example` dosyasını `.env` adıyla kopyala, `TMDB_API_KEY=` satırına anahtarını yaz (`.env` git'e girmez).
-3. `npm run frames` → `content/frames/<film>/1.webp…4.webp`. Yarıda kesilirse yeniden çalıştır, kaldığı yerden sürer.
+`npm run frames` → `content/frames/<film>/1.webp…4.webp`. yt-dlp ve ffmpeg gerekir (memelerle aynı araçlar), anahtar ya da hesap gerekmez. Yarıda kesilirse yeniden çalıştır, kaldığı yerden sürer.
 
-Sonda karesi bulunamayan filmler listelenir; oyunda sorulmazlar. Yanlış film indiyse `films.json`'da o filme `"tmdb": <numara>` yaz, klasörünü sil ve yeniden çalıştır. Kendi karelerini de klasöre atabilirsin (en az 2; sıra dosya adına göre, zordan kolaya). **Kareler inmemişse oyun emoji sorularıyla oynanır.**
+Hangi filmin hangi videosundan hangi saniyeler alınacağı `content/film-frames.json`'da yazar. Kaynak filmin YouTube'daki fragmanıdır; eski Türk filmlerinde ve bazı dizilerde yayınlanmış filmin/bölümün kendisi. Saniyeler **zordan kolaya** sıralıdır: ilk kare yalnızca bir manzara ya da ayrıntı, son kare filmi ele veren kare. Bir kareyi beğenmezsen saniyesini değiştirip `npm run frames` çalıştır, yalnız o film yenilenir.
 
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+Kendi karelerin için `content/frames/<film>/` klasörüne `.jpg` ya da `.png` at (en az 2; sıra dosya adına göre). İçinde bunlardan olan klasöre `npm run frames` dokunmaz. **Kareler yoksa oyun emoji sorularıyla oynanır.** Karelerin hakları yapımcılarına aittir, MIT lisansına dahil değildir.
 
 ## iPhone'da tam ekran
 

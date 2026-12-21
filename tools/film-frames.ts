@@ -1,118 +1,110 @@
 /**
- * npm run frames              → content/films.json'daki filmlerin karelerini TMDB'den indirir: content/frames/<film>/1..4.webp
- * npm run frames -- --force   → inmiş olanları da yeniden indirir
+ * npm run frames              → content/film-frames.json'daki kareleri videolardan çıkarır: content/frames/<film>/1..4.webp
+ * npm run frames -- --force   → inmiş olanları da yeniden çıkarır
+ * npm run frames -- shrek gora → yalnız bu filmler
  *
- * Ücretsiz TMDB anahtarı gerekir: themoviedb.org → hesap aç → Ayarlar → API. Proje klasöründeki .env dosyasına yaz:
- *   TMDB_API_KEY=...        ("API Key" ya da uzun "Read Access Token", ikisi de olur)
+ * Kareler filmlerin YouTube'daki fragmanlarından (eski Türk filmlerinde filmin kendisinden) alınır: gerçek sahne, afiş değil.
+ * Her film için hangi videonun hangi saniyeleri olduğu elle seçildi, ZORDAN KOLAYA sıralı. Video bütün olarak inmez, yalnız o anlar okunur.
+ * yt-dlp ve ffmpeg gerekir (npm run memes ile aynı araçlar). Kareler repoya konmaz (.gitignore).
  *
- * Kareler repoya konmaz (.gitignore), herkes kendi anahtarıyla indirir. Emin olunamayan film atlanır ve sonda listelenir;
- * films.json'da o filme "tmdb": <numara> yazınca doğrudan o alınır. Kendi karelerini klasöre elle de atabilirsin.
+ * Kendi karelerin: content/frames/<film>/ klasörüne .jpg / .png at; içinde bunlardan olan klasöre dokunulmaz.
  */
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { MIN_FRAMES, filmSlug, pickBackdrops, pickMatch, type FilmRef, type TmdbImage, type TmdbResult } from '../src/shared/film-frames';
+import { contentBox, frameSignature, type FramePicks } from '../src/shared/film-frames';
 
-const API = 'https://api.themoviedb.org/3';
-const IMG = 'https://image.tmdb.org/t/p/w1280';
 const OUT = join(process.cwd(), 'content', 'frames');
+/** Hangi klasör hangi seçimden çıktı: seçim değişince yalnız o film yenilenir */
+const MANIFEST = join(OUT, '.manifest.json');
 /** Aynı anda işlenen film */
-const PARALLEL = 6;
-const force = process.argv.includes('--force');
+const PARALLEL = 5;
+const TRIES = 3;
+const WIDTH = 1280;
+/** Önce akış (m3u8): düz dosya adresleri bazı kanallarda 403 veriyor */
+const FORMAT = 'bv[height<=1080][protocol^=m3u8][vcodec^=avc1]/bv[height<=1080][protocol^=m3u8]/bv[height<=1080]/b';
 
-if (existsSync('.env')) process.loadEnvFile('.env');
-const key = process.env.TMDB_API_KEY?.trim() ?? '';
+const args = process.argv.slice(2);
+const force = args.includes('--force');
+const only = args.filter((a) => !a.startsWith('--'));
 
-class BadKey extends Error {}
-
-async function api<T>(path: string, params: Record<string, string> = {}): Promise<T> {
-  const url = new URL(API + path);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const bearer = key.length > 40;
-  if (!bearer) url.searchParams.set('api_key', key);
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(url, bearer ? { headers: { authorization: `Bearer ${key}` } } : {});
-    if (res.ok) return (await res.json()) as T;
-    if (res.status === 401) throw new BadKey();
-    if ((res.status !== 429 && res.status < 500) || attempt >= 4) throw new Error(`TMDB ${path}: HTTP ${res.status}`);
-    await new Promise((r) => setTimeout(r, 1000 * attempt));
-  }
+function run(cmd: string, argv: string[]): Promise<Buffer> {
+  return new Promise((ok, no) => {
+    const p = spawn(cmd, argv, { shell: false });
+    const out: Buffer[] = [];
+    let err = '';
+    const timer = setTimeout(() => p.kill(), 90_000);
+    p.stdout.on('data', (d: Buffer) => out.push(d));
+    p.stderr.on('data', (d) => (err = (err + d).slice(-400)));
+    p.on('error', no);
+    p.on('close', (code) => {
+      clearTimeout(timer);
+      if (code === 0 && out.length) ok(Buffer.concat(out));
+      else no(new Error(err.trim().split('\n').pop() || `${cmd} yanıt vermedi`));
+    });
+  });
 }
 
-async function find(film: FilmRef): Promise<number | null> {
-  if (film.tmdb) return film.tmdb;
-  const kind = film.tv ? 'tv' : 'movie';
-  for (const query of new Set([film.en ?? film.tr, film.tr])) {
-    // Önce yılıyla (aynı adlı çok film var), olmazsa yılsız ara
-    const year: Record<string, string> = film.year ? { [film.tv ? 'first_air_date_year' : 'primary_release_year']: String(film.year) } : {};
-    for (const extra of [year, {}]) {
-      const r = await api<{ results: TmdbResult[] }>(`/search/${kind}`, { query, language: 'tr-TR', ...extra });
-      const hit = pickMatch(r.results, film);
-      if (hit) return hit.id;
-    }
-  }
-  return null;
-}
-
-/** Sonuç: kare sayısı; bulunamadıysa sebep */
-async function grab(film: FilmRef): Promise<number | string> {
-  const id = await find(film);
-  if (!id) return 'TMDB\'de emin olunan eşleşme yok';
-  const { backdrops } = await api<{ backdrops: TmdbImage[] }>(`/${film.tv ? 'tv' : 'movie'}/${id}/images`, { include_image_language: 'null' });
-  const picks = pickBackdrops(backdrops);
-  if (picks.length < MIN_FRAMES) return `yalnızca ${picks.length} uygun kare var`;
-  const dir = join(OUT, filmSlug(film.tr));
-  const part = `${dir}.part`;
+async function extract(slug: string, pick: FramePicks[string]) {
+  const page = `https://www.youtube.com/watch?v=${pick.v}`;
+  const url = (await run('yt-dlp', ['--no-warnings', '--no-playlist', '-f', FORMAT, '-g', page])).toString().trim().split('\n')[0]!.trim();
+  const shots = await Promise.all(pick.t.map((t) => run('ffmpeg', ['-loglevel', 'error', '-ss', String(t), '-i', url, '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', '-'])));
+  // Siyah şeritler: dört karenin hepsinde siyah olan kenar kesilir (tek karedeki karanlık sahne şerit sanılmasın)
+  const grays = await Promise.all(shots.map((s) => sharp(s).greyscale().raw().toBuffer({ resolveWithObject: true })));
+  const { width, height } = grays[0]!.info;
+  const box = contentBox(grays.map((g) => g.data), width, height);
+  const part = join(OUT, `${slug}.part`);
   rmSync(part, { recursive: true, force: true });
   mkdirSync(part, { recursive: true });
-  await Promise.all(picks.map(async (p, i) => {
-    const res = await fetch(IMG + p.file_path);
-    if (!res.ok) throw new Error(`kare inmedi: HTTP ${res.status}`);
-    const webp = await sharp(Buffer.from(await res.arrayBuffer())).webp({ quality: 78 }).toBuffer();
-    writeFileSync(join(part, `${i + 1}.webp`), webp);
-  }));
-  // Yarım kalan film oyuna girmesin: hepsi inince tek seferde yerine geçer
+  await Promise.all(shots.map((s, i) => sharp(s).extract(box).resize({ width: WIDTH }).webp({ quality: 80 }).toFile(join(part, `${i + 1}.webp`))));
+  // Yarım kalan film oyuna girmesin: hepsi hazır olunca tek seferde yerine geçer
+  const dir = join(OUT, slug);
   rmSync(dir, { recursive: true, force: true });
   renameSync(part, dir);
-  return picks.length;
 }
 
 async function main() {
-  if (!key) {
-    console.log('❌ TMDB anahtarı yok. Ücretsiz: https://www.themoviedb.org/settings/api');
-    console.log('   Sonra .env.example dosyasını .env adıyla kopyalayıp içine yaz:  TMDB_API_KEY=anahtarın');
-    console.log('   (Anahtarsız da oynanır: kareler yerine emoji soruları gelir.)');
+  const missing = ['yt-dlp', 'ffmpeg'].filter((c) => spawnSync(c, [c === 'ffmpeg' ? '-version' : '--version'], { stdio: 'ignore' }).status !== 0);
+  if (missing.length) {
+    console.log(`❌ Eksik araç: ${missing.join(', ')}. Kur: winget install Gyan.FFmpeg yt-dlp.yt-dlp (sonra terminali yeniden aç)`);
+    console.log('   (Karesiz de oynanır: kareler yerine emoji soruları gelir.)');
     process.exit(1);
   }
-  const all = JSON.parse(readFileSync(join(process.cwd(), 'content', 'films.json'), 'utf8')) as (FilmRef & { isSeries?: boolean })[];
-  const films = all.filter((f) => !f.isSeries);
-  const has = (f: FilmRef) => existsSync(join(OUT, filmSlug(f.tr))) && readdirSync(join(OUT, filmSlug(f.tr))).length > 0;
-  const todo = films.filter((f) => force || !has(f));
-  console.log(`🎬 ${films.length} film · ${films.length - todo.length} hazır · ${todo.length} indirilecek`);
+  const picks = JSON.parse(readFileSync(join(process.cwd(), 'content', 'film-frames.json'), 'utf8')) as FramePicks;
   mkdirSync(OUT, { recursive: true });
+  const done = existsSync(MANIFEST) ? (JSON.parse(readFileSync(MANIFEST, 'utf8')) as Record<string, string>) : {};
+  const files = (slug: string) => (existsSync(join(OUT, slug)) ? readdirSync(join(OUT, slug)) : []);
+  const own = (slug: string) => files(slug).some((f) => !/^\d\.webp$/.test(f));
+  const unknown = only.filter((s) => !picks[s]);
+  if (unknown.length) console.log(`⚠️  film-frames.json'da yok: ${unknown.join(', ')}`);
+  const all = Object.keys(picks).filter((s) => !only.length || only.includes(s));
+  const todo = all.filter((s) => !own(s) && (force || files(s).length < picks[s]!.t.length || done[s] !== frameSignature(picks[s]!)));
+  console.log(`🎬 ${all.length} film · ${all.length - todo.length} hazır · ${todo.length} çıkarılacak`);
   const missed: string[] = [];
   let ok = 0;
   let next = 0;
   await Promise.all(Array.from({ length: PARALLEL }, async () => {
     while (next < todo.length) {
-      const film = todo[next++]!;
-      try {
-        const r = await grab(film);
-        if (typeof r === 'number') ok++;
-        else missed.push(`${film.tr} (${film.year ?? '?'}): ${r}`);
-      } catch (e) {
-        if (e instanceof BadKey) throw e;
-        missed.push(`${film.tr}: ${e instanceof Error ? e.message : String(e)}`);
+      const slug = todo[next++]!;
+      for (let i = 1; i <= TRIES; i++) {
+        try {
+          await extract(slug, picks[slug]!);
+          done[slug] = frameSignature(picks[slug]!);
+          writeFileSync(MANIFEST, JSON.stringify(done, null, 1));
+          ok++;
+          break;
+        } catch (e) {
+          rmSync(join(OUT, `${slug}.part`), { recursive: true, force: true });
+          if (i === TRIES) missed.push(`${slug}: ${e instanceof Error ? e.message : String(e)}`);
+          else await new Promise((r) => setTimeout(r, 1500 * i));
+        }
       }
       if ((ok + missed.length) % 25 === 0) console.log(`   ${ok + missed.length}/${todo.length}`);
     }
   }));
-  console.log(`\n✅ ${ok} filmin kareleri indi → content/frames`);
-  if (missed.length) console.log(`⏭️  Karesi olmayan ${missed.length} film (oyunda sorulmaz):\n${missed.map((m) => `   • ${m}`).join('\n')}`);
-  console.log('\nThis product uses the TMDB API but is not endorsed or certified by TMDB.');
+  console.log(`\n✅ ${ok} filmin kareleri hazır → content/frames`);
+  if (missed.length) console.log(`⏭️  Çıkarılamayan ${missed.length} film (yeniden çalıştırınca tekrar denenir):\n${missed.map((m) => `   • ${m}`).join('\n')}`);
 }
 
-main().catch((e: unknown) => {
-  console.log(e instanceof BadKey ? '❌ TMDB anahtarı geçersiz: .env içindeki TMDB_API_KEY değerini kontrol et.' : `❌ ${e instanceof Error ? e.message : String(e)}`);
-  process.exit(1);
-});
+void main();
