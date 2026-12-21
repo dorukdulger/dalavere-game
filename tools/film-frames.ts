@@ -80,7 +80,7 @@ async function grab(film: FilmRef): Promise<number | string> {
 async function main() {
   if (!key) {
     console.log('❌ TMDB anahtarı yok. Ücretsiz: https://www.themoviedb.org/settings/api');
-    console.log('   Sonra bu klasörde .env dosyasına yaz:  TMDB_API_KEY=anahtarın');
+    console.log('   Sonra .env.example dosyasını .env adıyla kopyalayıp içine yaz:  TMDB_API_KEY=anahtarın');
     console.log('   (Anahtarsız da oynanır: kareler yerine emoji soruları gelir.)');
     process.exit(1);
   }
