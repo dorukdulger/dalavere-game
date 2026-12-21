@@ -106,7 +106,7 @@ Gece boyunca önce **görülmemiş** klipler seçilir. 10+ turluk gecede sonuna 
 Film Karesi oyunu, filmlerden karelerle oynanır. Kareler repoda yoktur; herkes kendi ücretsiz TMDB anahtarıyla indirir:
 
 1. [themoviedb.org](https://www.themoviedb.org/signup)'da hesap aç, [Ayarlar → API](https://www.themoviedb.org/settings/api)'den anahtar al.
-2. Proje klasöründe `.env` dosyası oluştur: `TMDB_API_KEY=anahtarın` (git'e girmez).
+2. `.env.example` dosyasını `.env` adıyla kopyala, `TMDB_API_KEY=` satırına anahtarını yaz (`.env` git'e girmez).
 3. `npm run frames` → `content/frames/<film>/1.webp…4.webp`. Yarıda kesilirse yeniden çalıştır, kaldığı yerden sürer.
 
 Sonda karesi bulunamayan filmler listelenir; oyunda sorulmazlar. Yanlış film indiyse `films.json`'da o filme `"tmdb": <numara>` yaz, klasörünü sil ve yeniden çalıştır. Kendi karelerini de klasöre atabilirsin (en az 2; sıra dosya adına göre, zordan kolaya). **Kareler inmemişse oyun emoji sorularıyla oynanır.**

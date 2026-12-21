@@ -4,6 +4,8 @@ data/
 content/memes/
 content/frames/
 .env
+.env.*
+!.env.example
 *.log
 content/.cache/
 content/memes-test/
