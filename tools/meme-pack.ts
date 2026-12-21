@@ -6,7 +6,7 @@
  * npm run memes:pack                    → (repo sahibi) paketi üretir: content/.cache/memes.tar + content/memes-pack.json
  *
  * - Var olan dosyaların üstüne yazılmaz: elle eklenen ya da kendi listenden inen klipler kalır.
- * - Pakete yalnızca memes.txt'de satırı olan güncel klipler girer; elle atılanlar ve müzikler (ticari şarkılar) girmez.
+ * - Pakete yalnızca memes.txt'de satırı olan güncel klipler girer; elle atılanlar ve foto sunumunun müziği (uzun ticari şarkı) girmez.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -14,7 +14,7 @@ import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSyn
 import { dirname, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { isMusicSituation, lineSignature, parseMemesTxt } from '../src/shared/memes';
+import { PHOTO_SHOW_MUSIC, lineSignature, parseMemesTxt } from '../src/shared/memes';
 
 const CONTENT = join(process.cwd(), 'content');
 const CACHE = join(CONTENT, '.cache');
@@ -55,7 +55,7 @@ async function pack() {
   const packed: Record<string, string> = {};
   const stale: string[] = [];
   for (const e of entries) {
-    if (!e.link || isMusicSituation(e.situation)) continue;
+    if (!e.link || e.situation === PHOTO_SHOW_MUSIC) continue;
     const key = `${e.situation}/${e.name}`;
     const clip = [`memes/${key}.mp4`, `memes/${key}.jpg`].find((f) => existsSync(join(CONTENT, f)));
     if (!clip || manifest[key] !== lineSignature(e)) {
@@ -157,7 +157,7 @@ async function download() {
   writeFileSync(join(CONTENT, MANIFEST), JSON.stringify(mine, null, 2));
   rmSync(stage, { recursive: true, force: true });
   console.log(`✅ ${added} klip kuruldu → content/memes${kept ? ` · ${kept} klip zaten vardı, dokunulmadı` : ''}`);
-  console.log('   Müzikler pakette yok (ticari şarkılar): istersen "npm run memes" onları listeden indirir. Müziksiz de her şey çalışır.');
+  console.log('   Foto sunumunun müziği pakette yok (ticari şarkı): istersen "npm run memes" onu listeden indirir. Müziksiz de her şey çalışır.');
 }
 
 void (args[0] === 'pack' ? pack() : download());
