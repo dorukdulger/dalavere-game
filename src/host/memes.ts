@@ -1,4 +1,5 @@
 import { IMAGE_SECONDS, MAX_CLIP_SECONDS, MAX_IMAGE_SECONDS, MAX_INSTANT_SECONDS, isMusicSituation, isPlayedSituation } from '../shared/memes';
+import { musicEnabled } from './settings';
 import type { Sfx } from './sfx';
 
 /** seconds: görselin ekranda kalma süresi (memes.txt aralığından) */
@@ -47,6 +48,8 @@ export class MemeManager {
   /** Videoların alındığı hesaplar (jenerik) */
   private videoSources: string[] = [];
   private music: HTMLVideoElement | null = null;
+  /** Çalan müzik oyun müziği mi? (foto sunumunun müziği ayardan etkilenmez) */
+  private gameMusic = false;
 
   constructor(private sfx: Sfx, private useTestClips: boolean) {}
 
@@ -253,8 +256,15 @@ export class MemeManager {
     v.style.display = 'none';
     document.body.append(v);
     this.music = v;
+    this.gameMusic = true;
     this.startVideo(v);
+    if (!musicEnabled()) v.muted = true; // kapalıyken de sessizce döner: ayar oyun ortasında açılabilsin
     return true;
+  }
+
+  /** ⚙️ Ayarlar: oyun müziğini aç/kapat (çalıyorsa hemen) */
+  setMusicEnabled(on: boolean) {
+    if (this.music && this.gameMusic) this.music.muted = !on;
   }
 
   /** Bir kez baştan çalan müzik (foto sunumu). Yoksa false. */
@@ -270,6 +280,7 @@ export class MemeManager {
     v.style.display = 'none';
     document.body.append(v);
     this.music = v;
+    this.gameMusic = false;
     this.startVideo(v);
     return true;
   }
