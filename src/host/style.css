@@ -157,7 +157,9 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .paused { position: fixed; inset: 0; display: grid; place-items: center; background: #000a; font-size: 5rem; font-weight: 900; z-index: 30; }
 
 /* Hub: oyun kartları */
-.lobby .hub { pointer-events: auto; align-self: center; display: flex; flex-direction: column; align-items: stretch; gap: .5rem; max-height: calc(100vh - 3.2rem); overflow-y: auto; scrollbar-width: none; }
+/* Kaydırılabilir alan taşanı keser: iç boşluk, üstüne gelince büyüyen kart ve parlaması sığsın diye.
+   Eksi kenar boşluğu bunu sütun aralığından ve ekran kenarından alır; kartların boyu değişmez. */
+.lobby .hub { pointer-events: auto; align-self: center; display: flex; flex-direction: column; align-items: stretch; gap: .5rem; padding: 1.3rem 1.4rem; margin: -1.3rem -1.4rem; max-height: calc(100vh - .6rem); overflow-y: auto; scrollbar-width: none; }
 .lobby .hub h2 { margin: 0 0 .1rem; font-size: 1.9rem; text-align: center; text-shadow: 0 4px 0 #0008, 0 0 30px #ff3fa488; }
 .cgroup { font-size: .85rem; font-weight: 800; color: var(--muted); margin-top: .2rem; text-transform: uppercase; letter-spacing: .08em; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
@@ -165,6 +167,7 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .gcard { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .6rem; align-items: center; text-align: left; padding: .5rem .7rem; border-radius: .9rem;
   background: var(--panel); backdrop-filter: blur(10px); border: 2px solid #ffffff18; transition: transform .15s, border-color .15s, box-shadow .15s; }
 .gcard:hover, .gcard:focus-visible { transform: translateY(-3px) scale(1.03); border-color: var(--pink); box-shadow: 0 0 30px #ff3fa466; outline: none; }
+.gcard.wide:hover, .gcard.wide:focus-visible { transform: translateY(-3px) scale(1.015); }
 .gcard .ic { grid-row: span 2; font-size: 1.9rem; line-height: 1; }
 .gcard b { font-size: 1rem; line-height: 1.1; }
 .gcard small { color: var(--muted); font-size: .66rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
