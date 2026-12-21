@@ -5,6 +5,7 @@ import { Flow, type NightMode } from './flow';
 import { Lobby } from './lobby';
 import { MemeManager } from './memes';
 import { HostNet } from './net';
+import { SettingsPanel } from './settings';
 import { Sfx } from './sfx';
 import { Stage } from './stage';
 
@@ -25,6 +26,7 @@ export class HostApp {
     // Deneme videoları yalnızca test modunda kullanılır.
     this.memes = new MemeManager(this.sfx, debug);
     this.lobby = new Lobby(this);
+    new SettingsPanel({ setMusic: (on) => this.memes.setMusicEnabled(on), toast: (m) => this.toast(m) });
     if (debug) this.debugPanel = new DebugPanel(this);
   }
 
@@ -81,6 +83,7 @@ export class HostApp {
   startGame(rounds: number, gameIds: string[], mode: NightMode = 'single') {
     if (this.flow || !gameIds.length) return;
     this.lobby.hide();
+    document.body.classList.add('playing');
     this.flow = new Flow(this, rounds, gameIds, mode);
   }
 
@@ -88,6 +91,7 @@ export class HostApp {
   toLobby(keepChoice = true) {
     this.flow?.destroy();
     this.flow = null;
+    document.body.classList.remove('playing');
     this.net.send({ type: 'phase', phase: 'lobby' });
     if (!keepChoice) this.lobby.choice = null;
     this.lobby.show();

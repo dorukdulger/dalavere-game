@@ -44,7 +44,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 
 **Lobide üç mod:** Karışık Gece (tüm oyunlar karışık, 10/20/30 tur), Tek Oyun (bir oyun 1/3/5/10 tur üst üste), Özel Seçim (host sırayı kendi kurar: bir oyunu sıraya ekler, her eklemenin kaç tur üst üste oynanacağını — 1/3/5/10 — ayrıca seçer; aynı oyun sıraya birden fazla kez, farklı tur sayılarıyla eklenebilir; toplam tur = tüm eklemelerin turlarının toplamı, karıştırılmadan tam o sırayla oynanır).
 
-**Ev sahibi kontrolleri (ekrandaki bilgisayar):** Başlat, Duraklat (`P`), klibi geç (`Boşluk`), turu iptal et ve puansız geç (`Esc`, onay ister).
+**Ev sahibi kontrolleri (ekrandaki bilgisayar):** Başlat, Duraklat (`P`), klibi geç (`Boşluk`), oyun müziğini aç/kapat (`M`), turu iptal et ve puansız geç (`Esc`, onay ister).
 
 ### Puanlama
 
@@ -257,6 +257,8 @@ Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Ö
 **Puan durumu (Kahoot tarzı):** Tur sonucunda kazanılan puanın yanında toplam puan görünür; puan tablosunda toplam puana göre uzayan çubuklar ve sıra değişimi (▲/▼) vardır.
 
 ### 4.3 Ayarlar
+
+**TV ayarları (Aralık 21, kullanıcı isteği):** büyük ekranda sağ altta ⚙️. **Oyun müziği** açılıp kapatılır (oyun ortasında da; kısayol `M`), seçim bu bilgisayarda saklanır. Yalnız oyun sırasında dönen müziği (`muzik-<oyun>`) keser; klipler, efektler ve foto sunumunun müziği etkilenmez. Oyun sürerken ⚙️ yalnız fare oynayınca görünür. Telefonda ayar yoktur.
 
 Lobide her durum tek tek açılıp kapatılabilir. Mini oyuna özel durumlar yalnızca o oyun açıksa listelenir. Seçimler bir sonraki oyun için hatırlanır.
 

@@ -156,6 +156,22 @@ select { font: inherit; font-size: .85rem; background: #0b1240; color: var(--tex
 .debug .log { max-height: 120px; overflow: auto; color: #9f9; font-size: 11px; margin-top: .4rem; white-space: pre-wrap; }
 .paused { position: fixed; inset: 0; display: grid; place-items: center; background: #000a; font-size: 5rem; font-weight: 900; z-index: 30; }
 
+/* Ayarlar (⚙️, sağ alt). Test paneli açıkken onun soluna kayar. */
+.settings { position: fixed; right: 1.6rem; bottom: 1.2rem; z-index: 35; display: flex; flex-direction: column; align-items: flex-end; gap: .6rem; transition: opacity .3s; }
+body:has(.debug) .settings { right: calc(280px + 1.6rem); }
+.playing .settings:not(.awake) { opacity: 0; pointer-events: none; }
+.settings-gear { width: 2.8rem; height: 2.8rem; border-radius: 50%; font-size: 1.5rem; line-height: 1; background: var(--panel); border: 1px solid #ffffff30; }
+.settings-gear:hover { border-color: var(--pink); }
+.settings-panel { width: 21rem; padding: 1rem; border-radius: 1.2rem; background: #121a46f5; border: 1px solid #ffffff28; box-shadow: 0 10px 40px #000a; }
+.settings-panel h3 { margin: 0 0 .7rem; font-size: 1.2rem; }
+.settings-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; padding: .7rem .8rem; border-radius: .9rem; background: #ffffff12; font-size: 1.1rem; font-weight: 800; }
+.settings-row:hover { background: #ffffff1f; }
+.settings-row small { display: block; margin-top: .15rem; font-size: .75rem; font-weight: 600; color: var(--muted); }
+.settings-sw { flex: none; position: relative; width: 3rem; height: 1.7rem; border-radius: 1rem; background: #ffffff30; transition: background .2s; }
+.settings-sw::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: #fff; transition: transform .2s; }
+[aria-checked="true"] .settings-sw { background: var(--ok); }
+[aria-checked="true"] .settings-sw::after { transform: translateX(1.3rem); }
+
 /* Hub: oyun kartları */
 /* Kaydırılabilir alan taşanı keser: iç boşluk, üstüne gelince büyüyen kart ve parlaması sığsın diye.
    Eksi kenar boşluğu bunu sütun aralığından ve ekran kenarından alır; kartların boyu değişmez. */

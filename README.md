@@ -118,6 +118,7 @@ Telefon ekranı kilitlenirse sorun değil: açınca kendiliğinden bağlanır ve
 |---|---|
 | `P` | Duraklat / devam |
 | `Boşluk` | Sonuç/puan ekranını (ileride klibi) geç |
+| `M` | Oyun müziğini aç / kapat (lobide ve oyunda sağ alttaki ⚙️ ile de) |
 | `Esc` | Turu iptal et, puansız geç (onay ister) |
 
 ## Klasörler
