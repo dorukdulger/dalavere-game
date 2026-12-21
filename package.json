@@ -9,7 +9,9 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "phones": "tsx tools/fake-phones.ts",
-    "memes": "tsx tools/memes.ts"
+    "memes": "tsx tools/memes.ts",
+    "memes:download": "tsx tools/meme-pack.ts",
+    "memes:pack": "tsx tools/meme-pack.ts pack"
   },
   "engines": {
     "node": ">=20"

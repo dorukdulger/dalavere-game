@@ -280,6 +280,7 @@ durum | ad | link | başlangıç-bitiş
 - Bir klibin hatası diğerlerini durdurmaz. Sonda başarılı / atlanan / hatalı özeti basılır.
 - X giriş isterse: `npm run memes -- --browser chrome` (`yt-dlp --cookies-from-browser`).
 - Komutlar kabuk metni birleştirerek değil, argüman dizisiyle çalıştırılır.
+- **Hazır paket (Aralık 21, kullanıcı isteği):** listeyle uğraşmak istemeyen `npm run memes:download` ile klipleri tek dosyada indirir (GitHub Releases, `content/memes-pack.json`'daki sha256 ile doğrulanır). Var olan dosyanın üstüne yazmaz. Müzikler pakete girmez. Üretmek: `npm run memes:pack`.
 - Klasöre elle atılan `.mp4`, `.webm`, `.jpg`, `.png` dosyaları da tanınır. Görseller (okunması gereken fotolar) **10 sn** gösterilir, alt yazı fotonun üstüne binmez. Görselin satırına aralık yazılırsa o kadar kalır (ör. `0:00-1:30` = 90 sn, en fazla 120).
 - Videosuz tweet: içindeki fotoğraf(lar) otomatik indirilir (fxtwitter, olmazsa vxtwitter). Birden çok foto (ör. uzun yazının ekran görüntüleri) alt alta tek uzun görsel yapılır; TV'de ekranın ~%60'ı genişliğinde ortada durur ve yukarıdan aşağı yavaşça kayar (başta 4 sn, sonda 3 sn bekler).
 - Anlık bir durumun görseli köşede gösterilmez (okunamaz): olay o turda olduysa, tur sonunda o turun klibi olarak **tam ekran** çıkar.
