@@ -23,6 +23,7 @@ npm run dev
 ```
 
 - Big screen: open `http://localhost:3000/?debug=1`. The debug panel lets you add fake players and start any mini game directly.
+- Meme clips (optional): `npm run memes:download` installs our ready-made pack, no extra tools needed. To build your own set instead, edit `content/memes.txt` and run `npm run memes`. The game also works with no clips at all.
 - Phones: scan the QR code in the lobby, or run `npm run phones -- 8` to connect 8 fake phones.
 
 ## Before you open a pull request
@@ -36,7 +37,7 @@ Both should pass. If your change is visible (graphics, screens, controls), try i
 
 ## Please don't commit
 
-- Video, audio or image clips. Meme clips are downloaded locally with `npm run memes` and are git-ignored on purpose.
+- Video, audio or image clips. Meme clips are git-ignored on purpose; they are shared as a separate download (`npm run memes:download`). To suggest a new clip, add its line to `content/memes.txt`.
 - Anything from `data/` (photos and saved state from a party night).
 - Personal information about real people.
 

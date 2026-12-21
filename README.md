@@ -6,7 +6,9 @@ Tek büyük ekran, herkesin telefonu kumanda. Kurallar ve plan: [GAME_DESIGN.md]
 
 1. [Node.js 20+](https://nodejs.org) kur.
 2. Bu klasörde: `npm install`
-3. Memeler için `ffmpeg` ve `yt-dlp`: `winget install Gyan.FFmpeg yt-dlp.yt-dlp` (sonra terminali yeniden aç)
+3. Memeler için iki yol var:
+   - **Hazır paket (kolay):** `npm run memes:download` → bizim klipleri tek seferde indirir, başka araç gerekmez.
+   - **Kendi listen:** `ffmpeg` ve `yt-dlp` kur: `winget install Gyan.FFmpeg yt-dlp.yt-dlp` (sonra terminali yeniden aç)
 
 ## Çalıştırma
 
@@ -17,6 +19,7 @@ Tek büyük ekran, herkesin telefonu kumanda. Kurallar ve plan: [GAME_DESIGN.md]
 | `npm start` | Üretim modu (oyun gecesi bunu kullan, önce `npm run build`) |
 | `npm test` | Birim ve bağlantı testleri |
 | `npm run phones -- 8` | 8 sahte telefon bağlar (yalnızca test) |
+| `npm run memes:download` | Hazır klip paketini indirir (~145 MB) |
 | `npm run memes` | `content/memes.txt` listesindeki klipleri indirir ve keser |
 
 Sunucu açılınca terminalde adresler yazar:
@@ -77,6 +80,16 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 
 ## Memeler
 
+### Hazır paket
+
+`npm run memes:download` klipleri GitHub Releases'ten indirip kurar. Kendi eklediğin kliplerin üstüne yazmaz. Bağlantın yavaşsa `memes.tar`'ı tarayıcıdan indirip `npm run memes:download -- --file memes.tar` ile kur. Müzikler (ticari şarkılar) pakette yoktur; müziksiz de her şey çalışır.
+
+Klipler internetten derlenmiştir, hakları sahiplerine aittir ve MIT lisansına **dahil değildir**. Bir klibin kaldırılmasını istiyorsan issue aç.
+
+Paketi yenilemek (repo sahibi): `npm run memes` → `npm run memes:pack` → çıkan komutla sürüme yükle → `content/memes-pack.json`'ı commit'le.
+
+### Kendi listen
+
 1. `content/memes.txt` içinde `LINK_YOK` yazan yerlere X/YouTube linki koy (biçim dosyanın başında).
 2. `npm run memes` → indirir, keser, sesi eşitler: `content/memes/<durum>/<ad>.mp4`. Değişmeyen satır yeniden indirilmez.
 3. X giriş isterse: `npm run memes -- --browser chrome`
@@ -129,7 +142,7 @@ src/server/   http, ws, oda (oyuncu kaydı)
 src/host/     büyük ekran: sahne, lobi, akış yöneticisi, puanlama, final
   minigames/<kimlik>/   her mini oyun kendi klasöründe
 src/phone/    telefon: lobi, genel kontroller
-tools/        fake-phones.ts
+tools/        fake-phones.ts, memes.ts, meme-pack.ts
 test/         vitest
 ```
 
@@ -140,6 +153,6 @@ Yeni mini oyun: `src/host/minigames/<kimlik>/` altında `MiniGame` arayüzünü 
 - Zoomies, [gamebuddies.io](https://gamebuddies.io/games/zoomies) oyunundan esinlenmiştir.
 - Renk Hafızası fikri [dialed.gg](https://dialed.gg) oyunlarından esinlenmiştir.
 
-[MIT lisansı](LICENSE) ile açıktır.
+Kod [MIT lisansı](LICENSE) ile açıktır (klipler hariç, bkz. Memeler).
 
 Katkı vermek için: [CONTRIBUTING.md](CONTRIBUTING.md) (fork → branch → pull request).
