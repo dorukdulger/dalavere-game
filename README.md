@@ -95,7 +95,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 
 Klipler internetten derlenmiştir, hakları sahiplerine aittir ve MIT lisansına **dahil değildir**. Bir klibin kaldırılmasını istiyorsan issue aç.
 
-Paketi yenilemek (repo sahibi): `npm run memes` → `npm run memes:pack` → çıkan komutla sürüme yükle → `content/memes-pack.json`'ı commit'le.
+Paketi yenilemek (repo sahibi): `npm run memes` → `npm run memes:pack` → `content/.cache/memes.tar`'ı tarihli yeni bir adla (ör. `memes-2026-12-22.tar`) `memes` sürümüne yükle → `content/memes-pack.json`'da `url`'yi o ada çevirip commit'le. Eski dosyanın üstüne yazma: parmak izini eski `memes-pack.json` ile doğrulayan dallarda indirme bozulur.
 
 ### Kendi listen
 
