@@ -209,20 +209,21 @@ function render(force = false) {
   renderedKey = key;
   clear();
   app.classList.toggle('controls-screen', !!view && view.screen === 'controls' && !(phase === 'lobby' && !view));
+  app.dataset.game = view?.screen === 'controls' && view.game && phase !== 'lobby' ? view.game : ''; // zemin, TV'deki oyunun rengi
   if (net.status === 'full') return renderMessage('🚪', 'Oda dolu', rejectedMessage, 'Tekrar dene');
   if (net.status === 'replaced') {
     return renderMessage('📱', 'Başka sekmede açıldı', 'Bu oyuncu başka bir sekmede ya da tarayıcıda açık.', 'Burada devam et');
   }
   if (phase === 'lobby' && !view) return renderLobby();
-  if (!view) return renderMessage('⏳', 'Bekle', 'Ekran hazırlanıyor…');
+  if (!view) return renderMessage('', 'Bekle', 'Ekran hazırlanıyor…');
   app.append(bar());
   switch (view.screen) {
     case 'wait':
-      appendCenter('⏳', view.title, view.message);
+      appendCenter('', view.title, view.message);
       break;
     case 'watch': {
       app.classList.add('watch');
-      appendCenter('📺', 'Ekrana bak!', 'Telefonu bırak, olay büyük ekranda.', 'pulse');
+      appendCenter('', 'Ekrana bak!', 'Telefonu bırak, olay büyük ekranda.');
       break;
     }
     case 'controls': {
@@ -248,7 +249,7 @@ function render(force = false) {
       break;
     }
     case 'spectate': {
-      const c = appendCenter('👀', view.title, view.message ?? 'Ekrana tepki gönder:');
+      const c = appendCenter('', view.title, view.message ?? 'Ekrana tepki gönder:');
       const row = el('div', 'emoji-row');
       for (const e of EMOJIS) {
         const b = el('button', undefined, e);
@@ -260,18 +261,18 @@ function render(force = false) {
     }
     case 'result': {
       const c = appendMe(view.title, view.place === 1);
-      if (view.place !== null) c.append(placeTicket(view.place, `+${view.points}`, `Toplam ${view.total} puan`));
+      if (view.place !== null) c.append(placeRow(view.place, `+${view.points}`, `Toplam ${view.total} puan`));
       else c.append(el('p', undefined, `Toplam ${view.total} puan`));
       break;
     }
     case 'final': {
       if (view.lines?.length) {
-        // Kişisel Wrapped: renkli kartlar sırayla gelir
+        // Kişisel Wrapped: satırlar sırayla gelir
         app.classList.remove('watch');
         const box = el('div', 'pwrapped');
         box.append(el('div', 'pw-k', 'Yılbaşı Partisi · 2026'), el('h1', undefined, view.title));
         view.lines.forEach((line, k) => {
-          const card = el('div', `pw-card c${k % 5}`, line);
+          const card = el('div', 'pw-card', line);
           card.style.animationDelay = `${0.3 + k * 0.35}s`;
           box.append(card);
         });
@@ -279,7 +280,7 @@ function render(force = false) {
         break;
       }
       const c = appendMe(view.title, view.place <= 3);
-      c.append(placeTicket(view.place, String(view.total), 'puan'));
+      c.append(placeRow(view.place, String(view.total), 'puan'));
       break;
     }
   }
@@ -287,10 +288,11 @@ function render(force = false) {
   syncPhotoFab();
 }
 
-function appendCenter(emoji: string, title: string, text?: string, emojiCls = ''): HTMLElement {
+function appendCenter(emoji: string, title: string, text?: string): HTMLElement {
   app.classList.remove('watch');
   const c = el('div', 'big-center');
-  c.append(el('div', `emoji ${emojiCls}`, emoji), el('h1', undefined, title));
+  if (emoji) c.append(el('div', 'emoji', emoji));
+  c.append(el('h1', undefined, title));
   if (text) c.append(el('p', undefined, text));
   app.append(c);
   return c;
@@ -307,12 +309,12 @@ function appendMe(title: string, happy: boolean): HTMLElement {
   return c;
 }
 
-/** Bilet: solda sıra, sağda puan */
-function placeTicket(place: number, big: string, small: string): HTMLElement {
-  const t = el('div', 'ticket');
-  const l = el('div', 'stub');
+/** Yan yana iki sayı: sıra ve puan */
+function placeRow(place: number, big: string, small: string): HTMLElement {
+  const t = el('div', 'place');
+  const l = el('div');
   l.append(el('b', undefined, `${place}.`), el('span', undefined, 'sıra'));
-  const r = el('div', 'pts');
+  const r = el('div');
   r.append(el('b', undefined, big), el('span', undefined, small));
   t.append(l, r);
   return t;

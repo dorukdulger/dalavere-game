@@ -16,15 +16,15 @@ export const META = {
 interface Entry { q: string; a: string; kind: string; accept?: string[]; tol?: number }
 const COUNT = 8;
 const KIND_LABEL: Record<string, string> = {
-  person: '👤 Kişi', country: '🌍 Ülke', city: '🏙️ Şehir', place: '📍 Yer', element: '⚗️ Element', planet: '🪐 Gök cismi',
-  number: '🔢 Sayı', year: '📅 Yıl', film: '🎬 Film', other: '💡',
+  person: 'Kişi', country: 'Ülke', city: 'Şehir', place: 'Yer', element: 'Element', planet: 'Gök cismi',
+  number: 'Sayı', year: 'Yıl', film: 'Film', other: '',
 };
 
 export class Trivia extends TypedQuizGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Ekranda soru', '✍️ Yaz, listeden seç', 'Hızlı doğru = çok puan'];
+  controlsLegend = ['Ekranda soru', 'Yaz, listeden seç', 'Hızlı doğru = çok puan'];
   protected questionTime = 22;
   protected revealTime = 4;
   private entries: Entry[] = [];
@@ -52,7 +52,7 @@ export class Trivia extends TypedQuizGame {
       return {
         prompt: e.q,
         style: 'text' as const,
-        sub: KIND_LABEL[e.kind] ?? '💡',
+        sub: KIND_LABEL[e.kind] ?? '',
         answer: e.a,
         // Film sorularında filmin İngilizce ve diğer adları da doğru
         accept: [...(e.accept ?? []), ...(e.kind === 'film' ? filmAliasesFor(this.films, e.a) : [])],

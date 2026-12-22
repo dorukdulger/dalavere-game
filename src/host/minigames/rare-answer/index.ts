@@ -23,7 +23,7 @@ export class RareAnswer extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['🔎 Yazmaya başla, listeden seç', '💎 Yalnız sen seçtiysen +3', '👯 İki kişi +1 · kalabalık 0'];
+  controlsLegend = ['Yazmaya başla, listeden seç', 'Yalnız sen seçtiysen +3', 'İki kişi +1 · kalabalık 0'];
   layout: ControlLayout = this.writeLayout(-1, []);
   private prompts: Prompt[] = [];
   private all: Prompt[] = [];
@@ -40,7 +40,7 @@ export class RareAnswer extends PartyGame {
     return {
       key: `rare-${round}`,
       text: { placeholder: suggestions.length ? 'Yaz ve listeden seç…' : 'Cevabını yaz…', maxLength: 40, suggestions },
-      buttons: [{ id: 'submit', label: '📨 GÖNDER', side: 'right', color: '#ffc93c' }],
+      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
     };
   }
 
@@ -70,7 +70,7 @@ export class RareAnswer extends PartyGame {
           this.bots.clear();
           this.index = buildAnswerIndex(p.answers ?? []);
           this.setLabel(`Soru ${i + 1} / ${ROUNDS} · herkesin yazmayacağı bir şey yaz!`);
-          this.setMain(`<div class="rprompt"><span>${esc(p.emoji ?? '💎')}</span>${esc(p.prompt)}</div><div class="psub">Yalnız sen yazarsan +3 · iki kişi +1 · kalabalık 0</div>`);
+          this.setMain(`<div class="rprompt"><span>${esc(p.emoji ?? '')}</span>${esc(p.prompt)}</div><div class="psub">Yalnız sen yazarsan +3 · iki kişi +1 · kalabalık 0</div>`);
           this.renderChips(() => undefined);
           this.controlsAll(this.writeLayout(i, answerNames(p.answers ?? [])), p.prompt);
           this.ctx.sfx.beep();
@@ -87,7 +87,7 @@ export class RareAnswer extends PartyGame {
     const text = (input.text ?? '').trim();
     if (!text) return;
     this.answers.set(pid, text);
-    this.lock(pid, `Gönderildi ✅\n"${text}"`);
+    this.lock(pid, `Gönderildi\n"${text}"`);
     this.renderChips((p) => (this.answers.has(p) ? '✓' : undefined));
     this.ctx.sfx.tick();
   }
@@ -105,7 +105,7 @@ export class RareAnswer extends PartyGame {
     this.renderReveal(p);
     for (const pl of this.players) {
       const g = this.groups.find((x) => x.players.includes(pl.id));
-      this.lock(pl.id, g ? `"${g.display}"\n${g.players.length === 1 ? '💎 Bir tek sen! +3' : g.players.length === 2 ? '👯 Bir kişi daha yazdı +1' : `🫠 ${g.players.length} kişi yazdı, 0`}` : 'Cevap yok 😶');
+      this.lock(pl.id, g ? `"${g.display}"\n${g.players.length === 1 ? 'Bir tek sen! +3' : g.players.length === 2 ? 'Bir kişi daha yazdı +1' : `${g.players.length} kişi yazdı, 0`}` : 'Cevap yok');
     }
     this.ctx.sfx.pickup();
     // Köşe klibi: süre doldu, hiçbir şey yazmamış (bağlı) oyuncu
@@ -118,9 +118,9 @@ export class RareAnswer extends PartyGame {
       const pts = this.invalid.has(g.key) ? 0 : pointsFor(g.players.length);
       const cls = (this.invalid.has(g.key) ? 'bad' : g.players.length === 1 ? 'gem' : g.players.length === 2 ? 'pair' : 'crowd') + (g.listed ? '' : ' unlisted');
       const who = g.players.map((pid) => `<i>${this.av(pid)} ${esc(this.name(pid))}</i>`).join('');
-      return `<button class="rcard ${cls}" data-key="${esc(g.key)}"><b>${esc(g.display)}</b><em>${this.invalid.has(g.key) ? '❌ geçersiz' : `+${pts}`}</em>${g.listed ? '' : '<small>✍️ listede yok · kontrol et</small>'}<span>${who}</span></button>`;
+      return `<button class="rcard ${cls}" data-key="${esc(g.key)}"><b>${esc(g.display)}</b><em>${this.invalid.has(g.key) ? 'geçersiz' : `+${pts}`}</em>${g.listed ? '' : '<small>listede yok · kontrol et</small>'}<span>${who}</span></button>`;
     };
-    this.setMain(`<div class="rprompt small"><span>${esc(p.emoji ?? '💎')}</span>${esc(p.prompt)}</div><div class="rcards">${this.groups.map(card).join('') || '<div class="psub">Kimse yazmadı 😶</div>'}</div>`);
+    this.setMain(`<div class="rprompt small"><span>${esc(p.emoji ?? '')}</span>${esc(p.prompt)}</div><div class="rcards">${this.groups.map(card).join('') || '<div class="psub">Kimse yazmadı</div>'}</div>`);
     this.main.querySelectorAll<HTMLButtonElement>('.rcard').forEach((el) => {
       el.onclick = () => {
         const k = el.dataset.key!;

@@ -8,16 +8,16 @@ describe('köşe klibi yazıları: klip neden çıktı', () => {
   });
 
   it('kişinin adı ve sebep birlikte yazılır', () => {
-    expect(instantCaption('kendi-izine', 'Ayşe')).toBe('🤦 Ayşe kendi izine çarptı');
+    expect(instantCaption('kendi-izine', 'Ayşe')).toBe('Ayşe kendi izine çarptı');
     expect(instantCaption('kestirme', 'Cem')).toContain('kestirme');
   });
 
   it('oyunun verdiği sebep hazır yazının yerine geçer', () => {
-    expect(instantCaption('kacin', undefined, '⚡ Elektrikler kesildi, kaçın!')).toBe('⚡ Elektrikler kesildi, kaçın!');
+    expect(instantCaption('kacin', undefined, 'Elektrikler kesildi, kaçın!')).toBe('Elektrikler kesildi, kaçın!');
   });
 
   it('kişisiz olayda boşluk kalmaz, bilinmeyen durumda ad', () => {
-    expect(instantCaption('daralma')).toBe('🧱 Arena daralıyor!');
+    expect(instantCaption('daralma')).toBe('Arena daralıyor!');
     expect(instantCaption('bilinmeyen', 'Burak')).toBe('Burak');
   });
 });

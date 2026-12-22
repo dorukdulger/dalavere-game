@@ -38,7 +38,7 @@ describe('Gecenin Özeti', () => {
   it('herkese kişisel özet: sıra, birincilik, en iyi ve en zayıf oyun', () => {
     expect(s.personal.a![0]).toContain('1. oldun');
     expect(s.personal.a!.join(' ')).toContain('3 tur birinciliği');
-    expect(s.personal.c!.join(' ')).toContain('En iyi oyunun: 🎮 car');
+    expect(s.personal.c!.join(' ')).toContain('En iyi oyunun: car');
     expect(s.personal.b!.join(' ')).toContain('Birincilik yok');
   });
 

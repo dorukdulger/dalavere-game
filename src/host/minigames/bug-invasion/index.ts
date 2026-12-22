@@ -114,10 +114,10 @@ export class BugInvasion implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['🕹️ Yön çubuğu: kaç', '💥 İT: yanındakini böceklere it', '3 can · böcek çarparsa dönersin'];
+  controlsLegend = ['Yön çubuğu: kaç', 'İT: yanındakini böceklere it', '3 can · böcek çarparsa dönersin'];
   layout = {
     stick: true,
-    buttons: [{ id: 'push', label: '💥 İT', side: 'right' as const, color: '#ff8c1a' }],
+    buttons: [{ id: 'push', label: 'İT', side: 'right' as const, color: '#ff8c1a' }],
   };
 
   private ctx!: GameContext;
@@ -480,11 +480,11 @@ export class BugInvasion implements MiniGame {
     this.ctx.emit('bocek-isirdi', p.info.id);
     if (p.pushedBy && this.time - p.pushedBy.at <= T.pushBlame) {
       const by = this.players.get(p.pushedBy.id);
-      this.ctx.emit('birini-dusurme', p.pushedBy.id, `😈 ${by?.info.name ?? '?'} itti, ${p.info.name} böceklere yem oldu`);
-      this.callout(`😈 ${by?.info.name ?? '?'} → ${p.info.name}`);
-    } else this.callout(`🪲 ${p.info.name} yenildi!`);
+      this.ctx.emit('birini-dusurme', p.pushedBy.id, `${by?.info.name ?? '?'} itti, ${p.info.name} böceklere yem oldu`);
+      this.callout(`${by?.info.name ?? '?'} → ${p.info.name}`);
+    } else this.callout(`${p.info.name} yenildi!`);
     const place = [...this.players.values()].filter((o) => !o.out).length + 1;
-    this.ctx.markDone(p.info.id, `Böcekler kazandı 🪲 ${place}. oldun`);
+    this.ctx.markDone(p.info.id, `Böcekler kazandı! ${place}. oldun`);
   }
 
   private place(dt: number) {
@@ -565,7 +565,7 @@ export class BugInvasion implements MiniGame {
           }
         }
         this.bursts.emit(new THREE.Vector3(taker.x, 1, taker.z), '#ffffff', 50, 12);
-        this.callout(killed ? `🧯 ${taker.info.name}: ${killed} böcek!` : `🧯 ${taker.info.name} boşa sıktı`);
+        this.callout(killed ? `${taker.info.name}: ${killed} böcek!` : `${taker.info.name} boşa sıktı`);
         this.ctx.sfx.whoosh();
       }
       if (taker || sp.t <= 0) {
@@ -603,8 +603,8 @@ export class BugInvasion implements MiniGame {
       this.scene.add(mesh);
       this.bugs.push({ mesh, x, z, vx: dx * speed, vz: dz * speed, speed, homing: false });
     }
-    this.callout('🕷️ SÜRÜ GELİYOR!');
-    this.ctx.emit('kacin', undefined, '🕷️ Böcek sürüsü geliyor, kaçın!');
+    this.callout('SÜRÜ GELİYOR!');
+    this.ctx.emit('kacin', undefined, 'Böcek sürüsü geliyor, kaçın!');
     this.ctx.sfx.fanfare();
   }
 

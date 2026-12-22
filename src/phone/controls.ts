@@ -300,7 +300,10 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
         cap.textContent = b.label;
         el.append(cap);
       }
-      if (b.color) el.style.setProperty('--c', b.color);
+      if (b.color) {
+        el.style.setProperty('--c', b.color);
+        if (textOn(b.color) !== '#fff') el.classList.add('acik');
+      }
       if (b.variant === 'card') el.classList.add('answer-card');
       else if (b.label.length > 14) el.classList.add('long');
       if (inlineSubmit && b.id === 'submit') {

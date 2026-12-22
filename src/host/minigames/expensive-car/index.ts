@@ -122,7 +122,7 @@ export class ExpensiveCar implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['📱 Arabanı telefonundan arkadan izle', '◀ SOL · SAĞ ▶ direksiyon', '⚡ GÜÇ: Eşya kullan', 'Gaz otomatik'];
+  controlsLegend = ['Arabanı telefonundan arkadan izle', 'SOL · SAĞ direksiyon', 'GÜÇ: eşya kullan', 'Gaz otomatik'];
   layout = PLAY_LAYOUT;
 
   private ctx!: GameContext;
@@ -242,7 +242,7 @@ export class ExpensiveCar implements MiniGame {
     this.stopPreview = null;
     this.updateCamera(1, true);
     const theme = THEMES[this.themeId];
-    this.callout(`${theme.icon} ${theme.name}`);
+    this.callout(theme.name);
   }
 
   onInput(playerId: string, input: PlayerInput): void {
@@ -624,7 +624,7 @@ export class ExpensiveCar implements MiniGame {
       if (!this.shortcutFound) {
         this.shortcutFound = true;
         this.ctx.emit('shortcut_found', c.info.id);
-        this.callout(`🤫 GİZLİ KESTİRME! ${c.info.name} buldu`);
+        this.callout(`GİZLİ KESTİRME! ${c.info.name} buldu`);
       }
     }
 
@@ -636,11 +636,11 @@ export class ExpensiveCar implements MiniGame {
       const place = [...this.cars.values()].filter((o) => o.finished).length;
       if (this.firstFinish === null) {
         this.firstFinish = this.time;
-        this.callout(`🏁 ${c.info.name} KAZANDI!`);
+        this.callout(`${c.info.name} KAZANDI!`);
       }
       this.ctx.sfx.finish();
       this.fireworks(c, place === 1);
-      this.ctx.markDone(c.info.id, `Bitirdin! ${place}. oldun 🏁`);
+      this.ctx.markDone(c.info.id, `Bitirdin! ${place}. oldun`);
     }
     this.placeModel(c, dt);
   }
@@ -816,7 +816,7 @@ export class ExpensiveCar implements MiniGame {
           this.shake.shake(0.5);
           if (!this.ramUsed) {
             this.ramUsed = true;
-            this.ctx.emit('yoldan-cikardi', victim.info.id, `💥 ${(ramA ? A : B).info.name} tosladı, ${victim.info.name} yoldan çıktı`);
+            this.ctx.emit('yoldan-cikardi', victim.info.id, `${(ramA ? A : B).info.name} tosladı, ${victim.info.name} yoldan çıktı`);
           }
         } else if (rel < 0) {
           const imp = Math.min(12, -rel * 0.6 + T.bumpPush * 0.1);
@@ -884,7 +884,7 @@ export class ExpensiveCar implements MiniGame {
         this.bursts.emit(new THREE.Vector3(b.x, 1.4, b.z), '#ffd84a', 22, 8);
         if ((c.item === 'purna' || c.item === 'purna3') && frac >= 0.5 && ranked.length >= 3) {
           this.ctx.emit('purna', c.info.id);
-          this.callout(`🍩 PURNA: ${c.info.name}!`, false);
+          this.callout(`PURNA: ${c.info.name}!`, false);
         }
         break;
       }
@@ -970,7 +970,7 @@ export class ExpensiveCar implements MiniGame {
         c.slowT = 0;
         c.shrinkT = 0;
         this.ctx.sfx.power();
-        this.callout(`🧿 ${c.info.name} nazar boncuğunu taktı!`, false);
+        this.callout(`${c.info.name} nazar boncuğunu taktı!`, false);
         this.memeOnce('nazar', c.info.id);
         break;
       case 'metrobus':
@@ -980,7 +980,7 @@ export class ExpensiveCar implements MiniGame {
         c.shrinkT = 0;
         c.drift = 0;
         this.ctx.sfx.boost();
-        this.callout(`🚌 ${c.info.name} metrobüse bindi!`, false);
+        this.callout(`${c.info.name} metrobüse bindi!`, false);
         this.memeOnce('metrobus', c.info.id);
         break;
       case 'elektrik': {
@@ -993,8 +993,8 @@ export class ExpensiveCar implements MiniGame {
         }
         this.ctx.sfx.zap();
         this.shake.shake(0.4);
-        this.callout(`⚡ ${c.info.name} elektrikleri kesti!`);
-        if (n) this.ctx.emit('kacin', c.info.id, `⚡ ${c.info.name} elektrikleri kesti!`);
+        this.callout(`${c.info.name} elektrikleri kesti!`);
+        if (n) this.ctx.emit('kacin', c.info.id, `${c.info.name} elektrikleri kesti!`);
         break;
       }
       case 'zabita': {
@@ -1004,7 +1004,7 @@ export class ExpensiveCar implements MiniGame {
         this.scene.add(mesh);
         this.zabitas.push({ mesh, from: c, target: lead, x: c.x, y: 6, z: c.z });
         this.ctx.sfx.siren();
-        this.callout(`🚨 ZABITA geliyor! ${lead ? `Hedef: ${lead.info.name}` : ''}`);
+        this.callout(`ZABITA geliyor! ${lead ? `Hedef: ${lead.info.name}` : ''}`);
         this.memeOnce('zabita', c.info.id);
         break;
       }
@@ -1023,14 +1023,14 @@ export class ExpensiveCar implements MiniGame {
     // Güdümlü kartopu = füze (yarışta 1 kez)
     if (b.kind === 'homing' && !this.fuzeUsed) {
       this.fuzeUsed = true;
-      this.ctx.emit('fuze', b.from.info.id, `🎯 ${b.from.info.name} güdümlü kartopuyla vurdu: ${v.info.name}`);
+      this.ctx.emit('fuze', b.from.info.id, `${b.from.info.name} güdümlü kartopuyla vurdu: ${v.info.name}`);
     }
     if (b.kind === 'homing') {
       const n = (this.rocketHits.get(v.info.id) ?? 0) + 1;
       this.rocketHits.set(v.info.id, n);
       if (n === 2 && !this.memesUsed.has('roket-yedi')) {
         this.memesUsed.add('roket-yedi');
-        this.ctx.emit('roket-yedi', v.info.id, `🚀 ${v.info.name} ikinci roketi de yedi`);
+        this.ctx.emit('roket-yedi', v.info.id, `${v.info.name} ikinci roketi de yedi`);
       }
     }
     return true;
@@ -1123,7 +1123,7 @@ export class ExpensiveCar implements MiniGame {
           this.shake.shake(0.8);
           this.bursts.emit(new THREE.Vector3(t.x, 1.5, t.z), '#2f8bff', 40, 12);
           this.bursts.emit(new THREE.Vector3(t.x, 1.5, t.z), '#ff2a40', 40, 12);
-          this.callout(`🚨 Zabıta yakaladı: ${t.info.name}!`);
+          this.callout(`Zabıta yakaladı: ${t.info.name}!`);
           done = true;
         } else {
           zb.x += (dx / d) * step;
@@ -1246,7 +1246,7 @@ export class ExpensiveCar implements MiniGame {
     // Lider son tura girdi
     if (!this.finalLapCalled && lead.lap + 1 >= T.laps) {
       this.finalLapCalled = true;
-      this.callout('🏁 SON TUR!');
+      this.callout('SON TUR!');
       // Mario Kart gibi: son turda müzik hızlanır
       this.ctx.musicRate?.(1.12);
       this.ctx.sfx.whoosh();
@@ -1257,7 +1257,7 @@ export class ExpensiveCar implements MiniGame {
       this.leaderId = lead.info.id;
       if (!first && this.time > 4 && this.leaderCooldown <= 0) {
         this.leaderCooldown = 4;
-        this.callout(`👑 ${lead.info.name} öne geçti!`, false);
+        this.callout(`${lead.info.name} öne geçti!`, false);
       }
     }
   }

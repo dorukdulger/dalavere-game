@@ -70,7 +70,7 @@ function cell(p: ShowPhoto, k: number, seconds: number, single: boolean): string
   return `<div class="ps-cell">
     <img class="ps-blur" src="${p.url}" alt="">
     <img class="ps-img ${fill ? 'fill' : ''} ${dir}" style="animation-duration:${(seconds + FADE_MS / 1000).toFixed(2)}s" src="${p.url}" alt="">
-    <div class="ps-tag">📸 ${esc(p.name)}</div>
+    <div class="ps-tag">${esc(p.name)}</div>
   </div>`;
 }
 
@@ -126,7 +126,7 @@ export function playPhotoShow(root: HTMLElement, photos: ShowPhoto[], music: Sho
     const n = order.length;
     const cols = Math.max(1, Math.round(Math.sqrt((n * 16) / 9)));
     const tiles = order.map((p, k) => `<div class="ps-tile" style="animation-delay:${((k % 37) * 0.04).toFixed(2)}s"><img src="${p.url}" alt=""></div>`).join('');
-    show(`<div class="ps-mosaic" style="grid-template-columns:repeat(${cols},1fr)">${tiles}</div><div class="ps-end"><h1>2026 böyle geçti <span class="emo">💛</span></h1><p>${people} kişi · ${n} foto</p></div>`, 'mosaic');
+    show(`<div class="ps-mosaic" style="grid-template-columns:repeat(${cols},1fr)">${tiles}</div><div class="ps-end"><h1>2026 böyle geçti</h1><p>${people} kişi · ${n} foto</p></div>`, 'mosaic');
   };
 
   const finish = (fadeMs: number) => {

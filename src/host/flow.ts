@@ -38,7 +38,7 @@ interface Block {
 export type NightMode = 'single' | 'mixed' | 'custom';
 
 const DUR = { announce: 4, result: 5, scoreboard: 6, failed: 4 };
-/** Herkes hazır olduktan sonra "Herkes hazır! 🚀" yazısının kalma süresi */
+/** Herkes hazır olduktan sonra "Herkes hazır" yazısının kalma süresi */
 const INTRO_GO = 1;
 
 /** Mini oyun olayı → anlık meme durumu */
@@ -199,7 +199,7 @@ export class Flow {
   onPhotosDone(pid: string) {
     if (this.step !== 'photos' || this.photosDone.has(pid)) return;
     this.photosDone.add(pid);
-    this.app.view(pid, { screen: 'wait', title: 'Teşekkürler! 📸', message: 'Diğerleri bekleniyor… Gecenin özetine kadar foto eklemeye devam edebilirsin.' });
+    this.app.view(pid, { screen: 'wait', title: 'Teşekkürler!', message: 'Diğerleri bekleniyor… Gecenin özetine kadar foto eklemeye devam edebilirsin.' });
     this.renderPhotoStep();
   }
 
@@ -368,14 +368,13 @@ export class Flow {
     this.timer = DUR.scoreboard;
     const ranking = rankByPoints(block.points);
     const places = placesFromRanking(ranking);
-    const max = Math.max(1, ...Object.values(block.points));
     let i = 0;
     const rows = ranking.flatMap((g) => g.map((id) => {
       const pts = block.points[id] ?? 0;
-      return this.rowHtml(id, places[id]!, '', String(pts), i++, places[id] === 1, Math.max(2, Math.round((pts / max) * 100)));
+      return this.rowHtml(id, places[id]!, '', String(pts), i++, places[id] === 1);
     }));
     this.setScreen(`
-      <div class="board"><h2>${block.icon} ${escapeHtml(block.title)} sıralaması<small>${block.rounds} turun toplamı</small></h2>
+      <div class="board" data-game="${block.gameId}"><h2>${escapeHtml(block.title)} sıralaması<small>${block.rounds} turun toplamı</small></h2>
       <div class="rows" style="${rowsStyle(rows.length)}">${rows.join('')}</div></div>`);
     for (const id of this.known) {
       const place = places[id] ?? null;
@@ -392,7 +391,7 @@ export class Flow {
       if (this.paused) {
         this.pausedEl = document.createElement('div');
         this.pausedEl.className = 'paused';
-        this.pausedEl.textContent = '⏸ Duraklatıldı (P)';
+        this.pausedEl.textContent = 'Duraklatıldı (P)';
         document.body.append(this.pausedEl);
       } else {
         this.pausedEl?.remove();
@@ -492,7 +491,7 @@ export class Flow {
         const p = this.everyone.get(id);
         const n = this.app.photoCounts.get(id) ?? 0;
         const ok = this.photosDone.has(id) || !!p?.fake || !p?.connected;
-        return `<span class="chip${ok ? ' ok' : ''}">${avatarSvg(p)} ${escapeHtml(p?.name ?? '?')}${n ? ` · <b>${n} 📸</b>` : ''}</span>`;
+        return `<span class="chip${ok ? ' ok' : ''}">${avatarSvg(p)}${n ? `<b>${n}</b>` : ''}</span>`;
       })
       .join('');
     const total = [...this.app.photoCounts.values()].reduce((a, b) => a + b, 0);
@@ -500,7 +499,7 @@ export class Flow {
     this.setScreen(`
       <div class="photo-step">
         <div class="k">2026 özeti</div>
-        <h1><span class="emo">📸</span> Yılın fotoğraflarını yükleyin</h1>
+        <h1>Yılın fotoğraflarını yükleyin</h1>
         <p>Telefonunuzdan en fazla ${PHOTO_MAX_PER_PLAYER} foto seçin. Gecenin sonunda hep birlikte izleyeceğiz.</p>
         <div class="chips">${chips}</div>
         <div class="clock">${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</div>
@@ -521,12 +520,12 @@ export class Flow {
     // Gecenin açılışı: ilk turdan önce bir kez (klip yoksa atlanır)
     if (!this.openingPlayed) {
       this.openingPlayed = true;
-      if (this.playClips([{ id: 'tanitim-genel', caption: '🎄 Yılbaşı Partisi başlıyor!', max: MAX_INTRO_SECONDS }], () => this.startPhotoStep())) return;
+      if (this.playClips([{ id: 'tanitim-genel', caption: 'Yılbaşı Partisi başlıyor!', max: MAX_INTRO_SECONDS }], () => this.startPhotoStep())) return;
       return this.startPhotoStep();
     }
     if (this.connectedIds().length < MIN_PLAYERS) {
       this.step = 'waiting';
-      this.setScreen(`<div class="banner dim"><h1>⏳</h1><p>En az ${MIN_PLAYERS} kişi gerekli.<br>Kopan telefonlar geri gelince devam ediyoruz.</p></div>`);
+      this.setScreen(`<div class="banner dim"><h1>Bekliyoruz</h1><p>En az ${MIN_PLAYERS} kişi gerekli.<br>Kopan telefonlar geri gelince devam ediyoruz.</p></div>`);
       this.app.viewAll({ screen: 'wait', title: `En az ${MIN_PLAYERS} kişi gerekli`, message: 'Birileri geri bağlanınca devam ediyoruz.' });
       return;
     }
@@ -534,9 +533,9 @@ export class Flow {
       this.announcedLast3 = true;
       this.app.emit('son-3-tur');
       this.app.sfx.fanfare();
-      this.setScreen('<div class="banner dim"><h1>Son 3 tur!</h1><p>Puanlar artık 2 kat 🔥</p></div>');
+      this.setScreen('<div class="banner dim"><h1>Son 3 tur!</h1><p>Puanlar artık 2 kat</p></div>');
       this.app.viewAll({ screen: 'watch' });
-      const played = this.playClips([{ id: 'son-3-tur', caption: '🔥 SON 3 TUR · Puanlar 2 kat!' }], () => this.prepareGame());
+      const played = this.playClips([{ id: 'son-3-tur', caption: 'SON 3 TUR · Puanlar 2 kat!' }], () => this.prepareGame());
       if (!played) {
         this.step = 'announce';
         this.timer = DUR.announce;
@@ -548,8 +547,8 @@ export class Flow {
       this.announcedLast = true;
       this.app.emit('son-tur');
       this.app.sfx.fanfare();
-      this.setScreen('<div class="banner dim"><h1>Son tur!</h1><p>Her şey bu turda belli olacak 🏁</p></div>');
-      if (this.playClips([{ id: 'son-tur', caption: '🏁 SON TUR' }], () => this.prepareGame())) return;
+      this.setScreen('<div class="banner dim"><h1>Son tur!</h1><p>Her şey bu turda belli olacak</p></div>');
+      if (this.playClips([{ id: 'son-tur', caption: 'SON TUR' }], () => this.prepareGame())) return;
     }
     this.prepareGame();
   }
@@ -668,15 +667,10 @@ export class Flow {
     const legend = game.controlsLegend.map((c) => `<div>${escapeHtml(c)}</div>`).join('');
     this.setScreen(`
       <div class="intro" data-game="${game.id}">
-        <div class="bilet">
-          <div class="kocan"><span class="ic">${gameById(game.id)?.icon ?? '🎮'}</span><span class="num">Tur ${this.round + 1} / ${this.totalRounds}</span></div>
-          <div class="govde">
-            <h1>${escapeHtml(game.title)}</h1>
-            <div class="rule">${escapeHtml(game.rule)}</div>
-            <div class="ctrl">${legend}</div>
-            ${mult > 1 ? '<div class="double">🔥 Bu turda puanlar 2 kat</div>' : ''}
-          </div>
-        </div>
+        <div class="num">Tur ${this.round + 1} / ${this.totalRounds}${mult > 1 ? ' · <b>2 kat puan</b>' : ''}</div>
+        <h1>${escapeHtml(game.title)}</h1>
+        <div class="rule">${escapeHtml(game.rule)}</div>
+        <div class="ctrl">${legend}</div>
         <div class="ready-box"></div>
       </div>`);
     for (const pid of this.known) {
@@ -716,12 +710,12 @@ export class Flow {
       .map((pid) => {
         const p = this.everyone.get(pid);
         const ok = this.isReady(pid);
-        return `<span class="chip${ok ? ' ok' : ''}">${avatarSvg(p)}<span>${escapeHtml(p?.name ?? '?')}</span></span>`;
+        return `<span class="chip${ok ? ' ok' : ''}">${avatarSvg(p)}</span>`;
       })
       .join('');
     const status = this.introGo
-      ? '<div class="go">Herkes hazır!</div>'
-      : `<div class="wait"><b>${n}/${this.participants.length} hazır</b> · Telefondan <b>Hazırım</b> deyin</div>`;
+      ? '<div class="go">Herkes hazır</div>'
+      : `<div class="wait">${n}/${this.participants.length} hazır · Telefondan Hazırım deyin</div>`;
     box.innerHTML = `<div class="chips">${chips}</div>${status}`;
   }
 
@@ -766,7 +760,7 @@ export class Flow {
   private controlsView(game: MiniGame, hint: string | undefined, practice: boolean, pid?: string): PhoneView {
     // Tanıtımda oyunun genel düzeni (deneme), oyun sırasında oyuncuya özel düzen varsa o
     const layout = (!practice && pid && this.layouts.get(pid)) || game.layout;
-    const view: PhoneView = { screen: 'controls', title: game.title, layout, hint, practice };
+    const view: PhoneView = { screen: 'controls', title: game.title, game: game.id, layout, hint, practice };
     if (practice && pid) view.ready = this.readyInfo(pid);
     return view;
   }
@@ -851,15 +845,15 @@ export class Flow {
     this.app.sfx.fanfare();
     const rows = ranking.flatMap((group) => group.map((id) => ({ id, place: places[id]!, gain: pts[id] ?? 0 })));
     this.setScreen(`
-      <div class="board"><h2>Tur Sonucu<small>${block.icon} ${escapeHtml(block.title)}${block.rounds > 1 || !this.blockEnds ? ` · ${block.rounds}. tur` : ''}${mult > 1 ? ' · 🔥 2 kat puan' : ''}</small></h2>
+      <div class="board" data-game="${block.gameId}"><h2>Tur Sonucu<small>${escapeHtml(block.title)}${block.rounds > 1 || !this.blockEnds ? ` · ${block.rounds}. tur` : ''}${mult > 1 ? ' · 2 kat puan' : ''}</small></h2>
       <div class="rows" style="${rowsStyle(rows.length)}">
-        ${rows.map((r, i) => this.rowHtml(r.id, r.place, `+${r.gain}`, String(this.scores.totals[r.id] ?? 0), i, r.place === 1, Math.max(2, Math.round((r.gain / Math.max(1, ...rows.map((o) => o.gain))) * 100)))).join('')}
+        ${rows.map((r, i) => this.rowHtml(r.id, r.place, `+${r.gain}`, String(this.scores.totals[r.id] ?? 0), i, r.place === 1)).join('')}
       </div></div>`);
     for (const id of this.known) {
       const total = this.scores.totals[id] ?? 0;
       if (this.participants.includes(id)) {
         const place = places[id]!;
-        const title = place === 1 ? 'Turu kazandın!' : place === this.participants.length ? 'Bu sefer olmadı 😅' : 'İyi iş!';
+        const title = place === 1 ? 'Turu kazandın!' : place === this.participants.length ? 'Bu sefer olmadı' : 'İyi iş!';
         this.app.view(id, { screen: 'result', title, place, points: pts[id] ?? 0, total });
       } else {
         this.app.view(id, { screen: 'result', title: 'Bu turda yoktun', place: null, points: 0, total });
@@ -905,7 +899,7 @@ export class Flow {
     const rows = next.map((r) => {
       const move = (prevPlace.get(r.id) ?? r.place) - r.place;
       const arrow = this.round > 0 && move > 0 ? `<b class="up">▲${move}</b>` : this.round > 0 && move < 0 ? `<b class="down">▼${-move}</b>` : '';
-      return this.rowHtml(r.id, r.place, this.lastPoints[r.id] ? `+${this.lastPoints[r.id]}` : '', String(this.prevTotals[r.id] ?? 0), prevIndex.get(r.id) ?? 0, r.place === 1, this.barPct(this.prevTotals[r.id] ?? 0), arrow);
+      return this.rowHtml(r.id, r.place, this.lastPoints[r.id] ? `+${this.lastPoints[r.id]}` : '', String(this.prevTotals[r.id] ?? 0), prevIndex.get(r.id) ?? 0, r.place === 1, arrow);
     });
     const left = this.totalRounds - this.round - 1;
     this.setScreen(`
@@ -916,8 +910,6 @@ export class Flow {
       els.forEach((el, i) => {
         el.style.transform = `translateY(calc(var(--rh) * ${i}))`;
         const id = next[i]!.id;
-        const bar = el.querySelector<HTMLElement>('.bar');
-        if (bar) bar.style.width = `${this.barPct(this.scores.totals[id] ?? 0)}%`;
         el.querySelector('.arrow')?.classList.add('show');
         countUp(el.querySelector('.tot') as HTMLElement, this.prevTotals[id] ?? 0, this.scores.totals[id] ?? 0);
       });
@@ -929,17 +921,9 @@ export class Flow {
     }
   }
 
-  /** Kahoot gibi: puan çubuğu, en yüksek toplam = %100 */
-  private barPct(total: number) {
-    const max = Math.max(1, ...Object.values(this.scores.totals));
-    return Math.max(2, Math.round((total / max) * 100));
-  }
-
-  private rowHtml(id: string, place: number, gain: string, total: string, index: number, first: boolean, bar = 0, arrow = '') {
+  private rowHtml(id: string, place: number, gain: string, total: string, index: number, first: boolean, arrow = '') {
     const p = this.everyone.get(id);
-    const color = PLAYER_COLORS[p?.colorIndex ?? 0]?.hex ?? '#fff';
     return `<div class="r${first ? ' first' : ''}" style="transform:translateY(calc(var(--rh) * ${index}))">
-      <i class="bar" style="width:${bar}%;background:${color}"></i>
       <span class="pl">${place}</span>${avatarSvg(p)}
       <span class="nm">${escapeHtml(p?.name ?? '?')}${p && !p.connected ? ' 📴' : ''}</span>
       <span class="arrow">${arrow}</span>
@@ -1003,12 +987,12 @@ export class Flow {
     // olan şampiyondan farklıysa çalıyordu). Klipleri final-cok-ikinci havuzundan.
     const second = table.length > 2 ? table[1] : undefined;
     const clips: ClipReq[] = [];
-    if (last && table.length > 1) clips.push({ id: 'final-sonuncu', caption: `Sonuncu: ${this.name(last.id)} 🫡` });
+    if (last && table.length > 1) clips.push({ id: 'final-sonuncu', caption: `Sonuncu: ${this.name(last.id)}` });
     // Sondan ikinci, ikinciyle aynı kişiyse (3 kişilik gece) bir kez: ikinci olarak
     const secondLast = table.length > 3 ? table[table.length - 2] : undefined;
-    if (secondLast) clips.push({ id: 'final-sondan-ikinci', caption: `Sondan ikinci: ${this.name(secondLast.id)} 😬` });
-    if (second) clips.push({ id: 'final-cok-ikinci', caption: `İkinci: ${this.name(second.id)} 🥈` });
-    if (champ) clips.push({ id: 'final-birinci', caption: `ŞAMPİYON: ${this.name(champ.id)} 👑` });
+    if (secondLast) clips.push({ id: 'final-sondan-ikinci', caption: `Sondan ikinci: ${this.name(secondLast.id)}` });
+    if (second) clips.push({ id: 'final-cok-ikinci', caption: `İkinci: ${this.name(second.id)}` });
+    if (champ) clips.push({ id: 'final-birinci', caption: `ŞAMPİYON: ${this.name(champ.id)}` });
     return clips.filter((c) => this.app.memes.has(c.id));
   }
 
@@ -1021,7 +1005,7 @@ export class Flow {
     // Son slayt "Gecenin ilk 5'i": sıralama klipleri ondan önce girer
     const top = summary.slides.pop();
     const clips = this.finalClips();
-    if (clips.length) summary.slides.push({ kicker: 'Ve geldik sona…', big: '🏆 İşte sıralamalar', sub: 'Sondan başlıyoruz', theme: 1 });
+    if (clips.length) summary.slides.push({ kicker: 'Ve geldik sona…', big: 'İşte sıralamalar', sub: 'Sondan başlıyoruz', theme: 1 });
     this.personal = summary.personal;
     this.sendPersonal();
     this.app.sfx.fanfare();
@@ -1060,8 +1044,8 @@ export class Flow {
   private playCredits() {
     const players = [...this.known].map((id) => this.name(id));
     const list: ClipReq[] = [
-      { id: 'jenerik-yapimcilar', caption: '🛠️ Oyunu yaparken: Claude ve ben' },
-      { id: 'jenerik-oyuncular', caption: `🎮 Oyunu oynayanlar: ${players.join(' · ')}` },
+      { id: 'jenerik-yapimcilar', caption: 'Oyunu yaparken: Claude ve ben' },
+      { id: 'jenerik-oyuncular', caption: `Oyunu oynayanlar: ${players.join(' · ')}` },
     ].filter((c) => this.app.memes.has(c.id));
     const next = (i: number) => {
       if (this.destroyed) return;
@@ -1084,7 +1068,7 @@ export class Flow {
     this.outtakes = true;
     this.step = 'clip';
     this.app.viewAll({ screen: 'watch' });
-    this.setScreen('<div class="banner dim"><h1>🎬 Kesilen Sahneler</h1><p>Bu gece göremediklerimiz, kısa kısa</p></div>');
+    this.setScreen('<div class="banner dim"><h1>Kesilen Sahneler</h1><p>Bu gece göremediklerimiz, kısa kısa</p></div>');
     const token = ++this.clipToken;
     const next = (i: number) => {
       if (token !== this.clipToken || this.destroyed) return;
@@ -1094,7 +1078,7 @@ export class Flow {
         return this.playFinale(players);
       }
       const c = list[i]!;
-      void this.app.memes.playClip(c, { caption: `🎬 ${c.title}`, maxSeconds: OUTTAKES.maxSeconds, imageSeconds: OUTTAKES.imageSeconds }).then(() => next(i + 1));
+      void this.app.memes.playClip(c, { caption: `${c.title}`, maxSeconds: OUTTAKES.maxSeconds, imageSeconds: OUTTAKES.imageSeconds }).then(() => next(i + 1));
     };
     window.setTimeout(() => next(0), 2500);
   }
@@ -1138,10 +1122,10 @@ export class Flow {
     this.finalScene = new FinalScene(this.app, table.map((r) => ({ info: this.everyone.get(r.id)!, place: r.place, total: r.total })));
     this.setScreen(`
       <div class="final">
-        <div class="sampiyon">👑 Gecenin şampiyonu</div>
+        <div class="sampiyon">Gecenin şampiyonu</div>
         <h1>${escapeHtml(champs.join(' & '))}</h1>
         <div class="mini">${table.map((r) => `<div><b>${r.place}.</b>${avatarSvg(this.everyone.get(r.id))}<span>${escapeHtml(this.name(r.id))}</span><b>${r.total}</b></div>`).join('')}</div>
-        <div class="final-btns"><button class="again">🔁 Tekrar oyna</button><button class="menu">🏠 Ana menü</button></div>
+        <div class="final-btns"><button class="again">Tekrar oyna</button><button class="menu">Ana menü</button></div>
       </div>`);
     this.screen.querySelector<HTMLButtonElement>('.again')!.onclick = () => this.app.toLobby(true);
     this.screen.querySelector<HTMLButtonElement>('.menu')!.onclick = () => this.app.toLobby(false);
@@ -1156,7 +1140,7 @@ export class Flow {
   private fail(err: unknown) {
     console.error('Mini oyun hatası:', err);
     this.app.log(`HATA: ${err instanceof Error ? err.message : String(err)}`);
-    this.skipRound('Mini oyun bozuldu 😬 Tur puansız geçiliyor');
+    this.skipRound('Mini oyun bozuldu, tur puansız geçiliyor');
   }
 
   private skipRound(message: string) {
@@ -1197,19 +1181,19 @@ export class Flow {
 
 function captionFor(id: string, name: string, name2 = ''): string {
   switch (id) {
-    case 'ust-uste-sonuncu': return `${name} 3 turdur sonuncu 😭`;
-    case 'lider-devrildi': return `👑 Yeni lider: ${name}!`;
-    case 'siralamada-dusus': return `📉 ${name} sıralamada çakıldı`;
-    case 'uyanis': return `☀️ Günaydın ${name}! Sonunculuktan birinciliğe`;
-    case 'orta-sirada': return `😐 ${name} kaç turdur ortalarda mahsur`;
-    case 'ezici-galibiyet': return `💪 ${name} ezip geçti`;
-    case 'son-anda': return `😱 Kıl payı! ${name}`;
-    case 'basabas-zirve': return `🤨 Zirvede başa baş: ${name} ve ${name2}`;
-    case 'acik-ara-sonuncu': return `🐢 ${name} açık ara sonuncu`;
-    case 'puan-ucurumu': return `🏔️ ${name} uçtu gidiyor`;
-    case 'dort-puan': return `🔮 ${name} tam 4 puan aldı`;
-    case 'son-ikili': return `🫂 Sonda el ele: ${name} ve ${name2}`;
-    default: return `🏆 ${name} kazandı`;
+    case 'ust-uste-sonuncu': return `${name} 3 turdur sonuncu`;
+    case 'lider-devrildi': return `Yeni lider: ${name}!`;
+    case 'siralamada-dusus': return `${name} sıralamada çakıldı`;
+    case 'uyanis': return `Günaydın ${name}! Sonunculuktan birinciliğe`;
+    case 'orta-sirada': return `${name} kaç turdur ortalarda mahsur`;
+    case 'ezici-galibiyet': return `${name} ezip geçti`;
+    case 'son-anda': return `Kıl payı! ${name}`;
+    case 'basabas-zirve': return `Zirvede başa baş: ${name} ve ${name2}`;
+    case 'acik-ara-sonuncu': return `${name} açık ara sonuncu`;
+    case 'puan-ucurumu': return `${name} uçtu gidiyor`;
+    case 'dort-puan': return `${name} tam 4 puan aldı`;
+    case 'son-ikili': return `Sonda el ele: ${name} ve ${name2}`;
+    default: return `${name} kazandı`;
   }
 }
 

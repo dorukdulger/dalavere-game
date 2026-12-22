@@ -103,13 +103,13 @@ export class ReverseEscalator implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['👟 SOL · SAĞ 👟 sırayla', '⬆️ ZIPLA ortada', 'Aynı ayak = tökezle'];
+  controlsLegend = ['SOL · SAĞ sırayla', 'ZIPLA ortada', 'Aynı ayak = tökezle'];
   /** Kullanıcı isteği (Aralık 17): zıplama ayrı düğme — SOL · ZIPLA · SAĞ */
   layout = {
     buttons: [
-      { id: 'l', label: '👟 SOL', side: 'left' as const, color: '#2f6bff' },
-      { id: 'jump', label: '⬆️ ZIPLA', side: 'center' as const, color: '#ffb020' },
-      { id: 'r', label: 'SAĞ 👟', side: 'right' as const, color: '#d81e3a' },
+      { id: 'l', label: 'SOL', side: 'left' as const, color: '#2f6bff' },
+      { id: 'jump', label: 'ZIPLA', side: 'center' as const, color: '#ffb020' },
+      { id: 'r', label: 'SAĞ', side: 'right' as const, color: '#d81e3a' },
     ],
   };
 
@@ -362,8 +362,8 @@ export class ReverseEscalator implements MiniGame {
     r.p = 0;
     this.ctx.sfx.hit();
     const place = [...this.runners.values()].filter((o) => !o.out).length + 1;
-    this.callout(`💀 ${r.info.name} düştü!`);
-    this.ctx.markDone(r.info.id, `Düştün! ${place}. oldun 💀`);
+    this.callout(`${r.info.name} düştü!`);
+    this.ctx.markDone(r.info.id, `Düştün! ${place}. oldun`);
   }
 
   private updateSuitcases(dt: number, speed: number) {
@@ -455,7 +455,7 @@ export class ReverseEscalator implements MiniGame {
     const kind = this.rng.pick<EventKind>(['blackout', 'sale', 'rain']);
     this.event = { kind, t: T.eventTime };
     this.callout(EVENT_TEXT[kind].long);
-    if (kind === 'blackout') this.ctx.emit('kacin', undefined, '⚡ Elektrikler kesildi, kaçın!');
+    if (kind === 'blackout') this.ctx.emit('kacin', undefined, 'Elektrikler kesildi, kaçın!');
     this.ctx.sfx.fanfare();
     if (kind === 'rain') {
       for (const r of this.runners.values()) {
@@ -678,7 +678,7 @@ export class ReverseEscalator implements MiniGame {
     this.hud.timer.textContent = String(Math.ceil(left));
     this.hud.timer.classList.toggle('warn', left <= 10);
     const alive = [...this.runners.values()].filter((r) => !r.out).length;
-    this.hud.speed.innerHTML = `<div>⚡ Hız ×${(speed / T.speedStart).toFixed(1)}</div><div>🧍 Ayakta: ${alive}/${this.runners.size}</div>`;
+    this.hud.speed.innerHTML = `<div>Hız ×${(speed / T.speedStart).toFixed(1)}</div><div>Ayakta: ${alive}/${this.runners.size}</div>`;
   }
 }
 

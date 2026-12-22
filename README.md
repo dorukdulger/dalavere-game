@@ -38,7 +38,7 @@ Büyük ekranda "Başlat"tan sonra **"Ne oynuyoruz?"** kartları çıkar: tek bi
 Şu an açık oyunlar:
 
 - **🎁 Sosyal:** Dedikodu (oyuncuların adlarıyla kurulan cümlelerde boşluk doldurma), Kimin 2026'sı? (Wrapped kartları), Nadir Cevap (listeden seç)
-- **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Film Karesi, Bilgi Yarışması
+- **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Film Karesi, Bilgi Yarışması, Gece Yarısı (saat gizlenir, tam sıfırda bas)
 - **🏃 Aksiyon:** Pahalı Araba, Ters Merdiven, Böcek İstilası, Zoomies (ışık motorları; herkes kendi telefon ekranından oynar)
 
 Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin telefonunda kişisel özet) oynar, sonra kürsü.

@@ -9,6 +9,7 @@ import { RareAnswer, META as RARE } from './rare-answer';
 import { YearWrapped, META as WRAPPED } from './year-wrapped';
 import { Gossip, META as GOSSIP } from './gossip';
 import { Zoomies, META as ZOOMIES } from './zoomies';
+import { Midnight, META as MIDNIGHT } from './midnight';
 import type { MiniGame } from './types';
 
 export interface MiniGameMeta {
@@ -35,6 +36,7 @@ export const MINI_GAMES: MiniGameEntry[] = [
   { ...MATH, kind: 'quick', make: () => new QuickMath() },
   { ...FRAME, kind: 'quick', make: () => new FilmFrame() },
   { ...TRIVIA, kind: 'quick', make: () => new Trivia() },
+  { ...MIDNIGHT, kind: 'quick', make: () => new Midnight() },
   { ...RARE, kind: 'social', make: () => new RareAnswer() },
   { ...WRAPPED, kind: 'social', make: () => new YearWrapped() },
   { ...GOSSIP, kind: 'social', make: () => new Gossip() },

@@ -177,12 +177,12 @@ export abstract class PartyGame implements MiniGame {
     this.main.innerHTML = html;
   }
 
-  /** status(pid): ✓, puan vb. küçük metin; undefined = boş */
+  /** Oyuncular yalnız resmiyle. status(pid): '✓' = yalnız parlasın, başka metin (puan vb.) altına yazılır; undefined = sönük */
   protected renderChips(status: (pid: string) => string | undefined) {
     this.chips.innerHTML = this.players
       .map((p) => {
         const st = status(p.id);
-        return `<div class="pchip${st ? ' on' : ''}">${avatarSvg(p)}${esc(p.name)}${st ? `<b>${esc(st)}</b>` : ''}</div>`;
+        return `<div class="pchip${st && st !== '—' ? ' on' : ''}">${avatarSvg(p)}${st && st !== '✓' ? `<b>${esc(st)}</b>` : ''}</div>`;
       })
       .join('');
   }

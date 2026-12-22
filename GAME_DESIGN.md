@@ -31,7 +31,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
 | Lobi | serbest | QR, katılanlar, ayarlar | İsim, renk, meme yükleme, "Hazırım" |
-| Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (⏳/✅ çipleri) | Kontrolün kendisi (denenebilir) + "✅ Hazırım" düğmesi |
+| Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (hazır olmayanın avatarı sönük) | Kontrolün kendisi (denenebilir) + "✅ Hazırım" düğmesi |
 | Mini oyun | 60-90 sn | Oyun | Kontrol |
 | Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
 | Meme | en fazla 30 sn (oyun bitince) | Tam ekran klip | Kilitli: "Ekrana bak" |
@@ -50,7 +50,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 
 - Bir turda **kesin olarak geçtiğin her kişi için 1 puan** alırsın. Beraberlikte iki taraf da birbirinden puan almaz.
 - Örnek, 5 kişi, beraberlik yok: 4, 3, 2, 1, 0.
-- **Son 3 turda puanlar iki katıdır.** Ekranda açıkça duyurulur.
+- **Son 3 turda puanlar iki katıdır.** Ekranda açıkça duyurulur. Toplamı 3 tur ya da daha az olan oyunda uygulanmaz (her tur 2 kat olurdu, bir şey değiştirmezdi).
 - Final eşitliği: önce tur birinciliği sayısı, sonra tur ikinciliği sayısı. Hâlâ eşitse birincilik paylaşılır.
 
 ## 3. Mini oyunlar
@@ -124,6 +124,8 @@ Sabit, DOM tabanlı büyük ekran: kamera yok, herkes hep ekranda. Her biri 60-1
 
 **Yazılı cevap değerlendirme:** büyük/küçük harf, Türkçe harf, noktalama yok sayılır; Roma rakamı = sayı ("Rocky IV" = "Rocky 4"); kısaltma noktaları birleşir ("G.O.R.A." = "gora"); uzun cevapta tek harf yazım hatası kabul ama sayı farklıysa asla; numaralı devam filminde alt başlık yazılmasa da olur. Doğru cevap 500-1000 puan (hızlı olan fazla).
 
+**Gece Yarısı (`midnight`, Aralık 22):** TV'deki saat 2027'ye geri sayar, son saniyeler gizlenir; tam sıfırda telefondaki tek düğmeye (ŞİMDİ!) bas. 5 tur: 3 sn gizli, 5 sn gizli, hızlı akan saat, yavaş akan saat, son tur 2 kat. Tam sıfır 10 puan, 2 sn ve üstü sapma 0; erken ve geç eşit sayılır.
+
 ### 3.9 Aksiyon oyunlarına eklenenler (Aralık 17)
 
 - Telefonda canlı durum: arabada sıran ve eşyan, merdivende yükseklik ve sıran, böcekte canın ve ayakta kalan sayısı.
@@ -178,7 +180,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 
 - Tur başına **en fazla 1 sonuç klibi**.
 - Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 45 sn, bir oyunda en fazla 2 (Aralık 20: çoğalınca büyüsü kaçıyordu; önce 10 sn ve sınırsızdı). Köşe kutusu ekran yüksekliğinin %43'ü (genişlik en fazla %43; Aralık 21: %50 büyük geldi). Tur bitince köşedeki klip kapanır, sırada bekleyen de düşer: sonuç ekranına ve sonraki tura taşmaz. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
-- Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "🤦 Ayşe kendi izine çarptı", "😈 Cem izine çarptırdı: Burak", "⚡ Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
+- Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "Ayşe kendi izine çarptı", "Cem izine çarptırdı: Burak", "Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
 - Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Dedikodu'da `kart-kazandi` 3 kez; Zoomies'te tur başına 1 kez).
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir; hepsi görüldüyse klibi olan ilk durum.
@@ -254,7 +256,7 @@ Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Ö
 
 **Film jeneriği (Aralık 18, kullanıcı kararı):** `jenerik-kapanis` (mutlu son) klibi oynarken önünde ~34 sn'de aşağıdan yukarı kayan yazı: "Yılbaşı Partisi · bir Doruk Dülger oyunu"; Yapımcı, Yönetmen, Fikir, Oyun tasarımı, Program, Sanat ve grafik, Videoları bulan, Kurgu, Müzik seçimi, Test → **Doruk Dülger**; Hesap kitap → **Levent Alpöge**; Oynayanlar (o gecenin oyuncuları); Video kaynakları (memes.txt linklerindeki hesaplar, en çok kullanılandan aza, `/api/memes` `sources`); "🦁 Mutlu son". Klip yazıdan önce biterse yazı karanlık zeminde sürer; klip yoksa yalnız yazı. Boşluk: hepsini geç, P: duraklat. Sonra kürsü.
 
-**Puan durumu (Kahoot tarzı):** Tur sonucunda kazanılan puanın yanında toplam puan görünür; puan tablosunda toplam puana göre uzayan çubuklar ve sıra değişimi (▲/▼) vardır.
+**Puan durumu:** Tur sonucunda kazanılan puanın yanında toplam puan görünür; puan tablosunda satırlar yeni sıraya kayar, sıra değişimi (▲/▼) yazar. Puan çubukları sade görünümle kalktı (Aralık 22).
 
 ### 4.3 Ayarlar
 
@@ -354,7 +356,7 @@ interface MiniGameResult {
 - Oyun ortasında kopan oyuncunun karakteri durur ve diğerleri gibi sıralanır. Tur başında bağlı değilse o tura girmez, 0 puan alır.
 - Sonradan gelen oyuncu bir sonraki turda, 0 puanla katılır.
 - Tur arasında bağlı oyuncu 3'ün altına düşerse oyun bekler: "En az 3 kişi gerekli."
-- Her turdan sonra skor sunucuda dosyaya yazılır. Büyük ekran yenilenirse "Kaldığın yerden devam et" çıkar.
+- Her turdan sonra gece sunucuda `data/night.json`'a yazılır (en çok 12 saat geçerli). Büyük ekran ya da sunucu yeniden başlarsa lobide "Kaldığın yerden devam et" çıkar: puanlar, sıradaki oyunlar ve oyuncular geri gelir. Gece bitince kayıt silinir.
 
 ### 5.4 Bilinen tuzaklar
 
@@ -373,8 +375,10 @@ Orta seviye laptopta 12 oyuncu ile 1080p'de 60 FPS. Telefon paketi 300 KB altın
 
 ## 6. Görünüm
 
-- Karlı, neonlu, gece şehri. Low-poly, parlak renkler, TV'den 3 metre uzaktan okunur.
-- Oyuncular özgün, basit, tombul karakterlerdir. 12 ayırt edilebilir renk, ayrıca isim etiketi ve farklı bir şapka (yalnızca renge güvenilmez).
+- **Açılış ve lobi (Aralık 22):** tombala masası. Yeşil çuha, kâğıt paneller, Shrikhand başlık, arkada karlı mahalle meydanı.
+- **Diğer bütün ekranlar sade (Aralık 22, kullanıcı isteği: "daha minimalist", "lobi iyi"):** düz tek renk zemin (her oyunun kendi rengi, `shared/theme.css` → `--zemin`; telefon da aynı rengi alır), tek yazı ailesi (Rubik), kutusuz büyük metin, süs emojisi yok. Altın sarısı yalnız "şu an önemli olan" için. Oyuncular kısa oyunların altında yalnız avatarıyla durur: cevaplayan parlar.
+- 3B sahneler low-poly, gölgeli, parlak renkli; TV'den 3 metre uzaktan okunur. Göstergeler tek tip koyu cam.
+- Oyuncular özgün, basit, tombul karakterlerdir. 12 ayırt edilebilir renk, ayrıca isim etiketi ve farklı bir şapka (yalnızca renge güvenilmez). Aynı renk ve şapka 2B avatar olarak listelerde de kullanılır (`shared/avatar.ts`).
 - Büyük ekranda yazılar en az 32 px. Bir anda tek ana mesaj.
 - Arayüz dili Türkçe, samimi ve kısa. Kod ve dosya adları İngilizce, durum kimlikleri bu dokümandaki gibi.
 

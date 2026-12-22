@@ -53,13 +53,13 @@ export function nightSummary(history: RoundRecord[], players: SummaryPlayer[], s
   slides.push({ kicker: 'Yılbaşı Partisi · 2026', big: 'Gecenin Özeti', sub: `${history.length} tur · ${players.length} oyuncu · ${games.size} farklı oyun`, theme: 1 });
 
   const fav = topBy([...games.values()], (g) => g.n);
-  if (fav && games.size > 1 && fav.value >= 2) slides.push({ kicker: 'Bu gece en çok oynanan', big: `${fav.item.icon} ${fav.item.title}`, sub: `${fav.value} tur`, theme: 2 });
+  if (fav && games.size > 1 && fav.value >= 2) slides.push({ kicker: 'Bu gece en çok oynanan', big: fav.item.title, sub: `${fav.value} tur`, theme: 2 });
 
   const king = topBy(players, (p) => wins(p.id));
-  if (king && king.value > 0) slides.push({ kicker: 'Tur birinciliği kralı 👑', big: king.item.name, sub: `${king.value} tur birincisi`, theme: 3 });
+  if (king && king.value > 0) slides.push({ kicker: 'Tur birinciliği kralı', big: king.item.name, sub: `${king.value} tur birincisi`, theme: 3 });
 
   const silver = topBy(players.filter((p) => p.id !== king?.item.id), (p) => seconds(p.id));
-  if (silver && silver.value > 1) slides.push({ kicker: 'Hep bir adım geride 🥈', big: silver.item.name, sub: `${silver.value} kez ikinci`, theme: 4 });
+  if (silver && silver.value > 1) slides.push({ kicker: 'Hep bir adım geride', big: silver.item.name, sub: `${silver.value} kez ikinci`, theme: 4 });
 
   // Bir turda genel sıralamada en çok yükselen
   let climb: { id: string; d: number; game: string } | null = null;
@@ -74,13 +74,13 @@ export function nightSummary(history: RoundRecord[], players: SummaryPlayer[], s
     const after = rank();
     for (const p of players) {
       const d = (before[p.id] ?? 0) - (after[p.id] ?? 0);
-      if (d >= 2 && (!climb || d > climb.d)) climb = { id: p.id, d, game: `${r.icon} ${r.title}` };
+      if (d >= 2 && (!climb || d > climb.d)) climb = { id: p.id, d, game: r.title };
     }
   }
-  if (climb) slides.push({ kicker: 'Gecenin yükselişi 🚀', big: name(climb.id), sub: `${climb.game} turunda tek seferde ${climb.d} sıra tırmandı`, theme: 5 });
+  if (climb) slides.push({ kicker: 'Gecenin yükselişi', big: name(climb.id), sub: `${climb.game} turunda tek seferde ${climb.d} sıra tırmandı`, theme: 5 });
 
   const loser = topBy(players, (p) => lasts(p.id));
-  if (loser && loser.value >= 2) slides.push({ kicker: 'Sonunculuk abonesi 🫠', big: loser.item.name, sub: `${loser.value} kez tek başına sonuncu`, theme: 2 });
+  if (loser && loser.value >= 2) slides.push({ kicker: 'Sonunculuk abonesi', big: loser.item.name, sub: `${loser.value} kez tek başına sonuncu`, theme: 2 });
 
   // Oyun ustaları: her oyunda ortalama performansı en yüksek olan
   const masters: Slide['list'] = [];
@@ -90,7 +90,7 @@ export function nightSummary(history: RoundRecord[], players: SummaryPlayer[], s
       const perf = rounds.map((r) => r.performance[p.id]).filter((v): v is number => v !== undefined);
       return perf.length ? perf.reduce((a, b) => a + b, 0) / perf.length : -1;
     });
-    if (best && best.value >= 0) masters.push({ left: `${g.icon} ${g.title}`, right: best.item.name, color: color(best.item.id) });
+    if (best && best.value >= 0) masters.push({ left: g.title, right: best.item.name, color: color(best.item.id) });
   }
   if (masters.length) slides.push({ kicker: 'Oyun ustaları', big: 'Kim neyin ustası?', list: masters.slice(0, 7), theme: 3 });
 
@@ -108,20 +108,20 @@ export function nightSummary(history: RoundRecord[], players: SummaryPlayer[], s
     const mine = history.filter((r) => r.performance[p.id] !== undefined);
     const perGame = new Map<string, { label: string; sum: number; n: number }>();
     for (const r of mine) {
-      const g = perGame.get(r.gameId) ?? { label: `${r.icon} ${r.title}`, sum: 0, n: 0 };
+      const g = perGame.get(r.gameId) ?? { label: r.title, sum: 0, n: 0 };
       g.sum += r.performance[p.id]!;
       g.n++;
       perGame.set(r.gameId, g);
     }
     const ranked = [...perGame.values()].map((g) => ({ label: g.label, avg: g.sum / g.n })).sort((a, b) => b.avg - a.avg);
-    const lines = [`🏁 ${st?.place ?? '?'}. oldun · ${st?.total ?? 0} puan`, `🎮 ${mine.length} tur oynadın`];
+    const lines = [`${st?.place ?? '?'}. oldun · ${st?.total ?? 0} puan`, `${mine.length} tur oynadın`];
     const w = wins(p.id);
-    lines.push(w ? `🥇 ${w} tur birinciliği` : '🥇 Birincilik yok… ama gönüllerin birincisi');
+    lines.push(w ? `${w} tur birinciliği` : 'Birincilik yok… ama gönüllerin birincisi');
     if (ranked[0] && ranked[0].avg >= 10) {
-      lines.push(`💪 En iyi oyunun: ${ranked[0].label} (%${Math.round(ranked[0].avg)})`);
-      if (ranked.length > 1) lines.push(`🙈 En zorlandığın: ${ranked[ranked.length - 1]!.label}`);
-    } else if (mine.length) lines.push('🫠 Zor bir geceydi… seneye!');
-    if (climb?.id === p.id) lines.push('🚀 Gecenin yükselişi sensin!');
+      lines.push(`En iyi oyunun: ${ranked[0].label} (%${Math.round(ranked[0].avg)})`);
+      if (ranked.length > 1) lines.push(`En zorlandığın: ${ranked[ranked.length - 1]!.label}`);
+    } else if (mine.length) lines.push('Zor bir geceydi… seneye!');
+    if (climb?.id === p.id) lines.push('Gecenin yükselişi sensin!');
     personal[p.id] = lines;
   }
   return { slides, personal };
@@ -144,7 +144,7 @@ export function playSlides(container: HTMLElement, slides: Slide[], onDone: () =
     const list = s.list
       ? `<div class="wlist">${s.list.map((r, k) => `<div style="animation-delay:${0.25 + k * 0.12}s"><span>${esc(r.left)}</span><b>${esc(r.right)}</b></div>`).join('')}</div>`
       : '';
-    container.innerHTML = `<div class="wslides"><div class="wrapped w${s.theme}"><div class="wblobs"><i></i><i></i><i></i></div>
+    container.innerHTML = `<div class="wslides"><div class="wrapped w${s.theme}">
       <div class="wk">${esc(s.kicker)}</div><div class="wbig">${esc(s.big)}</div>${s.sub ? `<div class="wsub">${esc(s.sub)}</div>` : ''}${list}
       <div class="wdots">${slides.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'done' : ''}"></i>`).join('')}</div></div></div>`;
     timer = window.setTimeout(next, (s.list ? seconds + 2 : seconds) * 1000);

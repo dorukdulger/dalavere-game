@@ -18,7 +18,13 @@
   --text: #fff6e2; --muted: #c5d8cb;
   --baslik: 'Shrikhand', 'Rubik', Georgia, serif;
   --yazi: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Çuha dokusu: ince dokuma çizgisi + lamba ışığı. --masa-1/2 oyuna göre değişir. */
+}
+:root, [data-game] {
+  /* Oyun ekranlarının düz zemini (oyunun kendi renginden; [data-game] de yazılı ki her oyunda yeniden hesaplansın) */
+  --zemin: color-mix(in oklab, var(--masa-1) 55%, var(--masa-2));
+}
+:root {
+  /* Çuha dokusu (yalnız açılış ve lobi): ince dokuma çizgisi + lamba ışığı */
   --cuha: repeating-linear-gradient(45deg, #ffffff07 0 2px, #0000 2px 5px), repeating-linear-gradient(-45deg, #0000000d 0 2px, #0000 2px 5px),
     radial-gradient(ellipse at 50% 32%, var(--masa-1), var(--masa-2) 82%);
 }

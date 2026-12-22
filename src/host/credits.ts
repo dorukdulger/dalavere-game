@@ -35,13 +35,13 @@ export function creditsRoll(seconds: number, data: { players: string[]; sources:
   root.className = 'credits';
   const rows = (list: [string, string][]) => list.map(([role, who]) => `<div class="cr-row"><span>${esc(role)}</span><b>${esc(who)}</b></div>`).join('');
   root.innerHTML = `<div class="cr-inner">
-    <div class="cr-title">🎄 Yılbaşı Partisi 🎄</div>
+    <div class="cr-title">Yılbaşı Partisi</div>
     <div class="cr-sub">bir Doruk Dülger oyunu</div>
     <div class="cr-block">${rows(CREW)}</div>
     ${data.players.length ? `<div class="cr-head">Oynayanlar</div><div class="cr-grid">${data.players.map((p) => `<span>${esc(p)}</span>`).join('')}</div>` : ''}
     ${data.sources.length ? `<div class="cr-head">Video kaynakları</div><div class="cr-grid small">${data.sources.map((s) => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
     ${data.frames ? '<div class="cr-head">Film kareleri</div><div class="cr-grid small"><span>Filmlerin kendi fragmanlarından</span><span>Hakları yapımcılarına aittir</span></div>' : ''}
-    <div class="cr-end">🦁 Mutlu son 🦁</div>
+    <div class="cr-end">Mutlu son</div>
   </div>`;
   document.body.append(root);
   const inner = root.querySelector<HTMLElement>('.cr-inner')!;

@@ -85,7 +85,7 @@ export class Zoomies implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['📱 Kendi motorunu telefonundan izle', '◀ SOL · SAĞ ▶: 90° dön', '💨 Dash: kısa süre hızlan', '💥 İze ya da duvara çarpan elenir'];
+  controlsLegend = ['Kendi motorunu telefonundan izle', 'SOL · SAĞ : 90° dön', 'Dash: kısa süre hızlan', 'İze ya da duvara çarpan elenir'];
   layout = PLAY_LAYOUT;
 
   private ctx!: GameContext;
@@ -160,7 +160,7 @@ export class Zoomies implements MiniGame {
     for (const r of this.riders.values()) r.prev = {};
     this.world.newRound(this.round);
     this.place(0);
-    if (this.reversed) this.callout('🔀 TERS TUR! SOL ↔ SAĞ yer değiştirdi');
+    if (this.reversed) this.callout('TERS TUR! SOL SAĞ yer değiştirdi');
   }
 
   /** Turların yarısından sonraki ilk tur: SOL sağa, SAĞ sola döndürür */
@@ -188,7 +188,7 @@ export class Zoomies implements MiniGame {
     this.phase = 'over';
     this.phaseT = 0;
     const w = this.winner ? this.riders.get(this.winner) : null;
-    this.callout(w ? `🏆 ${w.info.name} turu aldı!` : 'Berabere! 💥');
+    this.callout(w ? `${w.info.name} turu aldı!` : 'Berabere!');
     if (w) this.ctx.sfx.fanfare();
     this.renderPanel();
     this.updateHud(0, true);
@@ -204,7 +204,7 @@ export class Zoomies implements MiniGame {
       r.picked = null;
       if (!r.offer.length) {
         r.picked = 'turbo';
-        this.ctx.setControls(r.info.id, { buttons: [], locked: 'Bütün güçler sende! 💪' });
+        this.ctx.setControls(r.info.id, { buttons: [], locked: 'Bütün güçler sende!' });
         continue;
       }
       this.ctx.setControls(r.info.id, {
@@ -222,7 +222,7 @@ export class Zoomies implements MiniGame {
     if (!p) return;
     r.picked = p;
     r.perks[p]++;
-    this.ctx.setControls(r.info.id, { buttons: [], locked: `✅ ${PERKS[p].icon} ${PERKS[p].name}\n${PERKS[p].desc}\n\nDiğerleri seçiyor…` });
+    this.ctx.setControls(r.info.id, { buttons: [], locked: `${PERKS[p].icon} ${PERKS[p].name}\n${PERKS[p].desc}\n\nDiğerleri seçiyor…` });
     this.ctx.sfx.pickup();
     this.renderPanel();
   }
@@ -323,8 +323,8 @@ export class Zoomies implements MiniGame {
     this.shake.shake(0.5);
     this.ctx.sfx.hit();
     const by = e.by && e.by !== e.id ? this.riders.get(e.by) : null;
-    this.callout(by ? `💥 ${r.info.name} → ${by.info.name}'in izine çarptı` : e.by === e.id ? `💥 ${r.info.name} kendi izine çarptı` : `💥 ${r.info.name} duvara çarptı`);
-    if (by) this.meme('birini-dusurme', by.info.id, `😈 ${by.info.name} izine çarptırdı: ${r.info.name}`);
+    this.callout(by ? `${by.info.name} izine çarptırdı: ${r.info.name}` : e.by === e.id ? `${r.info.name} kendi izine çarptı` : `${r.info.name} duvara çarptı`);
+    if (by) this.meme('birini-dusurme', by.info.id, `${by.info.name} izine çarptırdı: ${r.info.name}`);
     else if (e.by === e.id) this.meme('kendi-izine', r.info.id);
   }
 
@@ -341,7 +341,7 @@ export class Zoomies implements MiniGame {
       const r = this.riders.get(sr.id);
       if (!r) continue;
       this.ctx.sfx.boost();
-      if (this.calloutT <= 0) this.callout(`⚡ ${r.info.name} iz dibinde!`);
+      if (this.calloutT <= 0) this.callout(`${r.info.name} iz dibinde!`);
       // Köşe klibi: başkasının izine yapışmış gidiyor (tur başına 1 kez)
       this.meme('yakin-takip', r.info.id);
     }
@@ -363,7 +363,7 @@ export class Zoomies implements MiniGame {
 
   private lockAllFinal() {
     const sorted = [...this.riders.values()].sort((a, b) => b.score - a.score);
-    sorted.forEach((r, i) => this.ctx.setControls(r.info.id, { buttons: [], locked: `🏁 Zoomies bitti\n${i + 1}. oldun · ${r.score} puan · ${r.wins} tur` }));
+    sorted.forEach((r, i) => this.ctx.setControls(r.info.id, { buttons: [], locked: `Zoomies bitti\n${i + 1}. oldun · ${r.score} puan · ${r.wins} tur` }));
   }
 
   private sendSnap() {
@@ -590,8 +590,8 @@ export class Zoomies implements MiniGame {
     this.hudT = 0.2;
     const alive = this.sim.aliveCount();
     this.hud.top.textContent = this.phase === 'perk'
-      ? `Güç seçimi · Tur ${this.round + 1}/${T.rounds} geliyor${this.round + 1 === REVERSED_ROUND ? ' · 🔀 ters kontrol turu!' : ''}`
-      : `Tur ${this.round}/${T.rounds} · ${alive} canlı${this.reversed ? ' · 🔀 TERS KONTROL' : ''}`;
+      ? `Güç seçimi · Tur ${this.round + 1}/${T.rounds} geliyor${this.round + 1 === REVERSED_ROUND ? ' · ters kontrol turu!' : ''}`
+      : `Tur ${this.round}/${T.rounds} · ${alive} canlı${this.reversed ? ' · TERS KONTROL' : ''}`;
     this.hud.top.classList.toggle('warn', this.sim.half < this.sim.H - 0.05 && this.phase === 'play');
     const rows = [...this.riders.values()]
       .sort((a, b) => b.score - a.score || b.wins - a.wins)
@@ -600,7 +600,7 @@ export class Zoomies implements MiniGame {
         const dead = this.phase === 'play' && sr && !sr.alive;
         const perks = PERK_IDS.filter((p) => r.perks[p] > 0).map((p) => PERKS[p].icon + (r.perks[p] > 1 ? r.perks[p] : '')).join('');
         const gain = this.phase === 'over' && r.lastPts ? ` <em>+${r.lastPts}</em>` : '';
-        return `<div class="${dead ? 'gone' : ''}">${avatarSvg(r.info)}<span>${esc(r.info.name)}</span><b>${r.score}</b>${gain}<span class="it">${dead ? '💥' : ''}${perks}</span></div>`;
+        return `<div class="${dead ? 'gone' : ''}">${avatarSvg(r.info)}<span>${esc(r.info.name)}</span><b>${r.score}</b>${gain}<span class="it">${perks}</span></div>`;
       });
     this.hud.list.innerHTML = rows.join('');
     this.hudRight = this.hud.list.getBoundingClientRect().right;
@@ -613,8 +613,8 @@ export class Zoomies implements MiniGame {
       return;
     }
     const left = Math.max(0, Math.ceil(T.perkTime - this.phaseT));
-    const rows = [...this.riders.values()].map((r) => `<div class="${r.picked ? 'ok' : ''}">${avatarSvg(r.info)}<span>${esc(r.info.name)}</span><b>${r.picked ? `${PERKS[r.picked].icon} ${PERKS[r.picked].name}` : '🤔'}</b></div>`);
-    const html = `<h2>⚡ Güç seç! <small>${left}</small></h2><p>Telefonundan bir güç seç: bir sonraki turlarda seninle.</p><div class="zrows">${rows.join('')}</div>`;
+    const rows = [...this.riders.values()].map((r) => `<div class="${r.picked ? 'ok' : ''}">${avatarSvg(r.info)}<span>${esc(r.info.name)}</span><b>${r.picked ? `${PERKS[r.picked].icon} ${PERKS[r.picked].name}` : ''}</b></div>`);
+    const html = `<h2>Güç seç! <small>${left}</small></h2><p>Telefonundan bir güç seç: bir sonraki turlarda seninle.</p><div class="zrows">${rows.join('')}</div>`;
     if (onlyIfChanged && html === this.panelKey) return;
     this.panelKey = html;
     this.hud.panel.innerHTML = html;

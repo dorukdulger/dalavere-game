@@ -243,6 +243,10 @@ export class Character {
     if (this.label) this.label.position.y = y;
   }
 
+  hideLabel() {
+    if (this.label) this.label.visible = false;
+  }
+
   setLabelScale(k: number) {
     this.label?.scale.set(4.2 * k, 1.05 * k, 1);
   }

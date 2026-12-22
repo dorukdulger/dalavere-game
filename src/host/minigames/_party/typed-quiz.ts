@@ -105,7 +105,7 @@ export abstract class TypedQuizGame extends PartyGame {
     const prompt = q.frames
       ? `<div class="frame-stage"><img class="frame-big" alt=""><div class="frame-strip">${'<i>?</i>'.repeat(q.frames.length)}</div></div>`
       : `<div class="qprompt ${q.style}">${esc(q.prompt)}</div>`;
-    this.setMain(`${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${prompt}<div class="psub">${q.numeric ? '🔢 Sayıyı yaz' : '✍️ Yaz ya da listeden seç'} · hızlı olan fazla puan alır</div>`);
+    this.setMain(`${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${prompt}<div class="psub">${q.numeric ? 'Sayıyı yaz' : 'Yaz ya da listeden seç'} · hızlı olan fazla puan alır</div>`);
     this.renderChips((pid) => (this.answers.has(pid) ? '✓' : undefined));
     const layout: ControlLayout = {
       key: `${this.id}-q${i}`,
@@ -124,7 +124,7 @@ export abstract class TypedQuizGame extends PartyGame {
     const ok = isCorrect(q, text);
     const partial = !ok && !!q.related?.some((t) => isCorrect({ answer: t }, text));
     this.answers.set(pid, { text, at: (performance.now() - this.askedAt) / 1000, ok, partial });
-    this.lock(pid, `Gönderildi ✅\n"${text}"`);
+    this.lock(pid, `Gönderildi\n"${text}"`);
     this.renderChips((p) => (this.answers.has(p) ? '✓' : undefined));
     this.ctx.sfx.tick();
   }
@@ -152,7 +152,7 @@ export abstract class TypedQuizGame extends PartyGame {
       const g = gained.get(p.id);
       const a = this.answers.get(p.id);
       const right = q.shown ?? q.answer;
-      this.lock(p.id, a?.ok ? `Doğru! 🎉 +${g}` : a?.partial ? `Seri doğru, film yanlış 😅 +${g}\nSen: ${a.text}\nDoğrusu: ${right}` : a ? `Yanlış 😬\nSen: ${a.text}\nDoğrusu: ${right}` : `Süre doldu ⏰\nDoğrusu: ${right}`);
+      this.lock(p.id, a?.ok ? `Doğru! +${g}` : a?.partial ? `Seri doğru, film yanlış +${g}\nSen: ${a.text}\nDoğrusu: ${right}` : a ? `Yanlış\nSen: ${a.text}\nDoğrusu: ${right}` : `Süre doldu\nDoğrusu: ${right}`);
     }
     if (gained.size) this.ctx.sfx.pickup();
     // Doğru serisi: tam doğru seriyi uzatır, gerisi sıfırlar

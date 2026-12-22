@@ -28,7 +28,7 @@ export class YearWrapped extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['✍️ Yılını anlat (2 kısa cevap)', '🎁 Kart kimin? Tahmin et', '🤫 Seninkini kimse bilmesin'];
+  controlsLegend = ['Yılını anlat (2 kısa cevap)', 'Kart kimin? Tahmin et', 'Seninkini kimse bilmesin'];
   layout: ControlLayout = { key: 'yw-practice', text: { placeholder: 'Kısa cevap…', maxLength: 30 }, buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }] };
   private all: Prompt[] = [];
   private assigned = new Map<string, Prompt[]>();
@@ -74,7 +74,7 @@ export class YearWrapped extends PartyGame {
     this.writing = true;
     this.stepStart = performance.now();
     this.setLabel('2026 · yılını anlat');
-    this.setMain(`<div class="wrapped w1"><div class="wblobs"><i></i><i></i><i></i></div><div class="wk">2026</div><div class="wbig">Yılını anlat.</div><div class="wsub">Telefonundaki ${PER_PLAYER} soruyu kısaca cevapla.<br>Sonra kartlar gelecek: <b>kimin yılı?</b></div></div>`);
+    this.setMain(`<div class="wrapped w1"><div class="wk">2026</div><div class="wbig">Yılını anlat.</div><div class="wsub">Telefonundaki ${PER_PLAYER} soruyu kısaca cevapla.<br>Sonra kartlar gelecek: <b>kimin yılı?</b></div></div>`);
     for (const p of this.players) {
       const mine = this.rng.shuffle([...this.all]).slice(0, PER_PLAYER);
       this.assigned.set(p.id, mine);
@@ -88,7 +88,7 @@ export class YearWrapped extends PartyGame {
     const done = this.written.get(pid)!.length;
     const prompts = this.assigned.get(pid)!;
     if (done >= prompts.length) {
-      this.lock(pid, '✅ Tamam!\nKartlar birazdan ekranda 🎁');
+      this.lock(pid, 'Tamam!\nKartlar birazdan ekranda');
       return;
     }
     const p = prompts[done]!;
@@ -128,14 +128,14 @@ export class YearWrapped extends PartyGame {
     this.stepStart = performance.now();
     if (!card) return;
     this.setLabel(`Kart ${i + 1} / ${this.cards.length} · kimin yılı?`);
-    this.setMain(`<div class="wrapped w${(i % 4) + 2}"><div class="wblobs"><i></i><i></i><i></i></div>
+    this.setMain(`<div class="wrapped w${(i % 4) + 2}">
       <div class="wk">Biri ${esc(card.prompt.card)}</div>
-      <div class="wbig">${esc(card.prompt.emoji)} ${esc(card.answer)}</div>
-      <div class="wsub">Sence kim? 🤔</div></div>`);
+      <div class="wbig">${esc(card.answer)}</div>
+      <div class="wsub">Sence kim?</div></div>`);
     this.renderChips((pid) => (this.guesses.has(pid) ? '✓' : undefined));
     for (const p of this.players) {
       if (p.id === card.owner) {
-        this.lock(p.id, 'Bu senin kartın 🤫\nKimseye belli etme!');
+        this.lock(p.id, 'Bu senin kartın\nKimseye belli etme!');
         continue;
       }
       this.ctx.setControls(p.id, {
@@ -156,14 +156,14 @@ export class YearWrapped extends PartyGame {
     for (const pid of right) this.addScore(pid, GUESS_POINTS);
     const fooled = Math.min(FOOL_MAX, wrong * FOOL_POINTS);
     this.addScore(card.owner, fooled);
-    this.setMain(`<div class="wrapped w${(i % 4) + 2} reveal"><div class="wblobs"><i></i><i></i><i></i></div>
-      <div class="wk">${esc(card.prompt.emoji)} ${esc(card.answer)}</div>
-      <div class="wbig">👉 ${esc(this.name(card.owner))}</div>
-      <div class="wsub">${right.length ? `🎯 Bilenler: ${right.map((p) => esc(this.name(p))).join(', ')} (+${GUESS_POINTS})` : 'Kimse bilemedi 😱'}${fooled ? `<br>🤫 ${esc(this.name(card.owner))} ${wrong} kişiyi yanılttı (+${fooled})` : ''}</div></div>`);
-    this.renderChips((pid) => (pid === card.owner ? (fooled ? `+${fooled}` : '🤫') : right.includes(pid) ? `+${GUESS_POINTS}` : this.guesses.has(pid) ? '✗' : '—'));
+    this.setMain(`<div class="wrapped w${(i % 4) + 2} reveal">
+      <div class="wk">${esc(card.answer)}</div>
+      <div class="wbig">${esc(this.name(card.owner))}</div>
+      <div class="wsub">${right.length ? `Bilenler: ${right.map((p) => esc(this.name(p))).join(', ')} (+${GUESS_POINTS})` : 'Kimse bilemedi'}${fooled ? `<br>${esc(this.name(card.owner))} ${wrong} kişiyi yanılttı (+${fooled})` : ''}</div></div>`);
+    this.renderChips((pid) => (pid === card.owner ? (fooled ? `+${fooled}` : '—') : right.includes(pid) ? `+${GUESS_POINTS}` : this.guesses.has(pid) ? '✗' : '—'));
     for (const p of this.players) {
-      if (p.id === card.owner) this.lock(p.id, fooled ? `🤫 ${wrong} kişiyi yanılttın! +${fooled}` : 'Herkes bildi 😅');
-      else this.lock(p.id, right.includes(p.id) ? `🎯 Bildin! +${GUESS_POINTS}\n${this.name(card.owner)}` : `🙈 Bilemedin\nCevap: ${this.name(card.owner)}`);
+      if (p.id === card.owner) this.lock(p.id, fooled ? `${wrong} kişiyi yanılttın! +${fooled}` : 'Herkes bildi');
+      else this.lock(p.id, right.includes(p.id) ? `Bildin! +${GUESS_POINTS}\n${this.name(card.owner)}` : `Bilemedin\nCevap: ${this.name(card.owner)}`);
     }
     this.ctx.sfx.pickup();
   }
@@ -183,7 +183,7 @@ export class YearWrapped extends PartyGame {
     const card = this.cards[this.current];
     if (!card || this.writing || pid === card.owner || this.guesses.has(pid) || !button.startsWith('p:')) return;
     this.guesses.set(pid, button.slice(2));
-    this.lock(pid, `Tahminin: ${this.name(button.slice(2))} ✅`);
+    this.lock(pid, `Tahminin: ${this.name(button.slice(2))}`);
     this.renderChips((p) => (this.guesses.has(p) ? '✓' : undefined));
     this.ctx.sfx.tick();
   }

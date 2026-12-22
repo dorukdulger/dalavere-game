@@ -65,6 +65,7 @@ export class FinalScene {
         c.root.scale.setScalar(0.85);
         rest++;
       }
+      if (r.place > 3) c.hideLabel(); // yalnız kürsüdekilerin adı görünür, gerisi sağdaki listede
       if (r.place === 1) c.root.scale.setScalar((total.get(0) ?? 1) > 1 ? 1.05 : 1.25);
       c.cheer = r.place <= 3;
       this.scene.add(c.root);
@@ -111,7 +112,7 @@ export class FinalScene {
       c.root.rotation.y = Math.sin(this.t * 1.5 + base) * 0.4;
       c.animate(dt, 0.4, jump > 0.5);
     }
-    spreadLabels(this.chars.map(({ c }) => c), this.camera, dt);
+    spreadLabels(this.chars.filter((x) => x.jump >= 0.5).map(({ c }) => c), this.camera, dt);
     const p = (this.confetti.geometry.attributes.position as THREE.BufferAttribute);
     const arr = p.array as Float32Array;
     for (let i = 0; i < this.vel.length; i++) {

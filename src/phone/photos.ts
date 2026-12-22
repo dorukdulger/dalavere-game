@@ -223,7 +223,7 @@ export interface PanelOptions {
 export function mountPhotoPanel(container: HTMLElement, up: PhotoUploader, opts: PanelOptions): { destroy(): void } {
   const root = el('div', `photo-panel ${opts.mode}`);
   const head = el('div', 'pp-head');
-  head.append(el('h1', undefined, '📸 2026 özetin'));
+  head.append(el('h1', undefined, '2026 özetin'));
   head.append(el('p', undefined, `Yılın en güzel anları: gecenin sonunda hep birlikte büyük ekranda izleyeceğiz. En fazla ${up.state.max} foto.`));
   const grid = el('div', 'pp-grid');
   const note = el('div', 'pp-note');
