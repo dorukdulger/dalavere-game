@@ -101,7 +101,7 @@ export interface Summary {
 export type PhoneView =
   | { screen: 'wait'; title: string; message?: string }
   | {
-      screen: 'controls'; title: string; /** zemin rengi (shared/theme.css) */ game?: string; hint?: string; layout: ControlLayout; practice?: boolean;
+      screen: 'controls'; title: string; /** zemin rengi (shared/theme.css) */ game?: string; /** Tanıtımda gösterilen kontrol satırları */ legend?: string[]; hint?: string; layout: ControlLayout; practice?: boolean;
       /** Tanıtımda "Hazırım": me = bu telefon hazır mı, n/total = kaç kişi hazır */
       ready?: { me: boolean; n: number; total: number };
     }

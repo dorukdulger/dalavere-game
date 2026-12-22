@@ -14,7 +14,7 @@ import { CAR_TUNING as T } from './tuning';
 
 /** Oyunlar arasında paylaşılır, silinmez */
 export const PROP_GEO = {
-  box: new THREE.BoxGeometry(1.6, 1.6, 1.6),
+  box: new THREE.BoxGeometry(2.3, 2.3, 2.3),
   ball: new THREE.IcosahedronGeometry(0.6, 1),
   ice: new THREE.CylinderGeometry(1, 1, 0.08, 20),
   coin: new THREE.CylinderGeometry(0.75, 0.75, 0.16, 18).rotateX(Math.PI / 2),
@@ -159,7 +159,7 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
   // Kutular
   const qTex = questionTexture();
   disposables.push(qTex);
-  const boxMat = new THREE.MeshStandardMaterial({ map: qTex, emissive: '#ffffff', emissiveIntensity: 0.55, emissiveMap: qTex, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.93 });
+  const boxMat = new THREE.MeshStandardMaterial({ map: qTex, emissive: '#ffffff', emissiveIntensity: 0.8, emissiveMap: qTex, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.93 });
   const boxes: Course['boxes'] = [];
   for (let s = 80; s < t.length - 40; s += T.boxSpacing) {
     const i = t.index(s);
@@ -175,7 +175,7 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
 
   // Bozukluklar: yolda 4'lü sıralar (ayrı rastgele akış: pist ve dekor eskisiyle aynı kalır)
   const crng = makeRng((seed ^ 0x51ed27a3) >>> 0);
-  const coinMat = new THREE.MeshStandardMaterial({ color: '#ffc93a', metalness: 0.6, roughness: 0.3, emissive: '#a06a00', emissiveIntensity: 0.5 });
+  const coinMat = new THREE.MeshStandardMaterial({ color: '#ffc93a', metalness: 0.6, roughness: 0.3, emissive: '#e09a00', emissiveIntensity: 0.75 });
   disposables.push(coinMat);
   const coins: Course['coins'] = [];
   const coinS: number[] = [];
@@ -487,9 +487,9 @@ function finishLine(t: Track, color: string, text: string): THREE.Group {
   const sg = sign.getContext('2d')!;
   sg.fillStyle = '#0b1030';
   sg.fillRect(0, 0, 512, 96);
-  sg.font = '900 72px Rubik, system-ui, sans-serif';
+  sg.font = '900 72px system-ui, sans-serif';
   const tw = sg.measureText(text).width;
-  if (tw > 480) sg.font = `900 ${Math.floor((72 * 480) / tw)}px Rubik, system-ui, sans-serif`;
+  if (tw > 480) sg.font = `900 ${Math.floor((72 * 480) / tw)}px system-ui, sans-serif`;
   sg.textAlign = 'center';
   sg.textBaseline = 'middle';
   sg.fillStyle = color;
@@ -535,7 +535,7 @@ function questionTexture(): THREE.CanvasTexture {
   shine.addColorStop(0.36, '#ffffff00');
   g.fillStyle = shine;
   g.fillRect(0, 0, 256, 256);
-  g.font = '900 176px Rubik, system-ui, sans-serif';
+  g.font = '900 176px system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = '#2c234299';

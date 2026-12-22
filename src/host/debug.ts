@@ -45,9 +45,9 @@ export class DebugPanel {
       this.log(`pist: ${track.value} (sonraki Pahalı Araba yarışı)`);
     };
     const item = this.el.querySelector<HTMLSelectElement>('select.item')!;
-    item.value = localStorage.getItem(ITEM_FORCE_KEY) ?? '';
+    item.value = sessionStorage.getItem(ITEM_FORCE_KEY) ?? '';
     item.onchange = () => {
-      localStorage.setItem(ITEM_FORCE_KEY, item.value);
+      sessionStorage.setItem(ITEM_FORCE_KEY, item.value);
       this.log(`eşya: ${item.value || 'normal'}`);
     };
     this.sel.innerHTML = ALL_SITUATIONS.map((s) => `<option>${s}</option>`).join('');

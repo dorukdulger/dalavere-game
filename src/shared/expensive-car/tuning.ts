@@ -121,9 +121,9 @@ export const CAR_TUNING = {
   wallFriction: 2.5,
 
   // --- Kutular ---
-  boxSpacing: 210,
+  boxSpacing: 150,
   boxRespawn: 3,
-  boxRadius: 2.3,
+  boxRadius: 2.7,
   /** Kutuya çarpınca eşya ruleti bu kadar döner (sn); bu sırada GÜÇ çalışmaz */
   rouletteTime: 1.2,
 

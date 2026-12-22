@@ -31,7 +31,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
 | Lobi | serbest | QR, katılanlar, ayarlar | İsim, renk, meme yükleme, "Hazırım" |
-| Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (hazır olmayanın avatarı sönük) | Kontrolün kendisi (denenebilir) + "✅ Hazırım" düğmesi |
+| Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (hazır olmayanın avatarı sönük) | Kural ve kontroller yazıyla + tek başına kocaman "Hazırım" (Aralık 22, kullanıcı isteği; kontroller oyun başlayınca görünür) |
 | Mini oyun | 60-90 sn | Oyun | Kontrol |
 | Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
 | Meme | en fazla 30 sn (oyun bitince) | Tam ekran klip | Kilitli: "Ekrana bak" |
@@ -376,11 +376,13 @@ Orta seviye laptopta 12 oyuncu ile 1080p'de 60 FPS. Telefon paketi 300 KB altın
 ## 6. Görünüm
 
 - **Açılış ve lobi (Aralık 22):** tombala masası. Yeşil çuha, kâğıt paneller, Shrikhand başlık, arkada karlı mahalle meydanı.
-- **Diğer bütün ekranlar sade (Aralık 22, kullanıcı isteği: "daha minimalist", "lobi iyi"):** düz tek renk zemin (her oyunun kendi rengi, `shared/theme.css` → `--zemin`; telefon da aynı rengi alır), tek yazı ailesi (Rubik), kutusuz büyük metin, süs emojisi yok. Altın sarısı yalnız "şu an önemli olan" için. Oyuncular kısa oyunların altında yalnız avatarıyla durur: cevaplayan parlar.
+- **Diğer bütün ekranlar sade (Aralık 22, kullanıcı isteği: "daha minimalist", "lobi iyi"):** düz tek renk zemin (her oyunun kendi rengi, `shared/theme.css` → `--zemin`: koyu lacivert-gri, oyunun renginden hafif ton; telefon ve güvenli alanı da aynı rengi alır), cihazın kendi yazı tipi (kullanıcı isteği: en okunaklısı; ek yazı tipi yok), kutusuz büyük metin, süs emojisi yok. Altın sarısı yalnız "şu an önemli olan" için. Oyuncular kısa oyunların altında yalnız avatarıyla durur: cevaplayan parlar.
 - 3B sahneler low-poly, gölgeli, parlak renkli; TV'den 3 metre uzaktan okunur. Göstergeler tek tip koyu cam.
 - Oyuncular özgün, basit, tombul karakterlerdir. 12 ayırt edilebilir renk, ayrıca isim etiketi ve farklı bir şapka (yalnızca renge güvenilmez). Aynı renk ve şapka 2B avatar olarak listelerde de kullanılır (`shared/avatar.ts`).
 - Büyük ekranda yazılar en az 32 px. Bir anda tek ana mesaj.
 - Arayüz dili Türkçe, samimi ve kısa. Kod ve dosya adları İngilizce, durum kimlikleri bu dokümandaki gibi.
+
+- **Yarış ışığı (Aralık 22, kullanıcı isteği: "daha belirgin"):** dört pist de aydınlık; dolmuşun tavanı beyaz, gövdesi açık mavi görünür. Tavanda oyuncu renginde bant var, TV'de kim kim belli olur. Eşya kutuları iri ve sık (150 m'de bir); aynı eşya bir oyuncuya son iki eşyasının hemen ardından tekrar gelmez.
 
 ## 7. Yapım sırası
 

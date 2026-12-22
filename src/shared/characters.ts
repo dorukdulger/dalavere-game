@@ -154,7 +154,7 @@ export function makeLabel(name: string, color: string): THREE.Sprite {
   c.width = 512;
   c.height = 128;
   const g = c.getContext('2d')!;
-  g.font = '900 64px Rubik, system-ui, sans-serif';
+  g.font = '900 64px system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineWidth = 16;

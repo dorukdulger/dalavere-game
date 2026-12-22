@@ -23,6 +23,6 @@ window.addEventListener('keydown', function onKey(e) {
 });
 
 // 3B isim etiketleri tuvale çizilir: font inmeden çizilirse yedek fontla kalırlar. Font gelmezse 2 sn sonra yine başla.
-const fonts = ['900 64px Rubik', '64px Shrikhand'].flatMap((f) => ['Ağ', 'şİ'].map((t) => document.fonts.load(f, t)));
+const fonts = ['64px Shrikhand'].flatMap((f) => ['Ağ', 'şİ'].map((t) => document.fonts.load(f, t)));
 void Promise.race([Promise.allSettled(fonts), new Promise((r) => setTimeout(r, 2000))]).then(() => app.boot());
 (window as unknown as { app: HostApp }).app = app;

@@ -519,7 +519,7 @@ export class BugInvasion implements MiniGame {
       c.width = 256;
       c.height = 128;
       const g = c.getContext('2d')!;
-      g.font = '900 72px Rubik, "Segoe UI Emoji", sans-serif';
+      g.font = '900 72px system-ui, "Segoe UI Emoji", sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.lineWidth = 10;

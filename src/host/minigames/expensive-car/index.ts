@@ -30,11 +30,11 @@ function readThemeChoice(): ThemeChoice {
   }
 }
 
-/** Test panelinde zorlanan eşya (yalnız ?debug açıkken; partide localStorage'da kalsa da etkisiz) */
+/** Test panelinde zorlanan eşya (yalnız ?debug açıkken ve sekme kapanana kadar: kalıcı saklanınca unutuluyor, hep aynı eşya çıkıyordu) */
 function readForcedItem(): ItemId | null {
   try {
     if (!new URLSearchParams(location.search).has('debug')) return null;
-    const v = localStorage.getItem(ITEM_FORCE_KEY);
+    const v = sessionStorage.getItem(ITEM_FORCE_KEY);
     return isItemId(v) ? v : null;
   } catch {
     return null;
@@ -57,6 +57,8 @@ interface Car extends Motion {
   item: ItemId | null;
   /** Eşyanın kalan kullanımı (3'lü Purna) */
   uses: number;
+  /** Son iki eşyası (hemen tekrar gelmesin) */
+  lastItems: ItemId[];
   /** Eşya ruleti dönüyor (kalan sn): bu sırada GÜÇ çalışmaz */
   rollT: number;
   /** önceki karede driftte miydi (drift sesi bir kez) */
@@ -465,7 +467,7 @@ export class ExpensiveCar implements MiniGame {
         vx: 0, vz: 0, speed: 0, hint: i, s, lap: -1, lateral: lat, offroad: false,
         boostT: 0, slowT: 0, spinT: 0, spinDir: 1, iceT: 0, ...NO_DRIFT, ...NO_ITEM_FX, steer: 0, ramT: 0, ghostT: 0,
         startPress: null, startFx: 0, draftT: 0, wwT: 0,
-        item: null, uses: 0, rollT: 0, wasDrift: false, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
+        item: null, uses: 0, lastItems: [], rollT: 0, wasDrift: false, finished: false, finishTime: 0, input: emptyInput(), prevPower: false,
       };
       this.cars.set(info.id, car);
       this.placeModel(car, 0);
@@ -877,7 +879,9 @@ export class ExpensiveCar implements MiniGame {
         if (this.zabitas.length || held('zabita')) exclude.push('zabita');
         if (this.time - this.lastBlackout < T.blackoutCooldown || held('elektrik')) exclude.push('elektrik');
         if (ranked.length < 2) exclude.push('zabita', 'elektrik', 'gudumlu');
+        exclude.push(...c.lastItems); // son iki eşya hemen tekrar gelmesin: herkes farklı güçleri görsün
         c.item = readForcedItem() ?? rollItem(frac, this.rng.next(), new Set(exclude));
+        c.lastItems = [c.item, ...c.lastItems].slice(0, 2);
         c.uses = ITEM_USES[c.item];
         c.rollT = T.rouletteTime;
         this.ctx.sfx.pickup();

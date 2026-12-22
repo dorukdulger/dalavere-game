@@ -761,7 +761,10 @@ export class Flow {
     // Tanıtımda oyunun genel düzeni (deneme), oyun sırasında oyuncuya özel düzen varsa o
     const layout = (!practice && pid && this.layouts.get(pid)) || game.layout;
     const view: PhoneView = { screen: 'controls', title: game.title, game: game.id, layout, hint, practice };
-    if (practice && pid) view.ready = this.readyInfo(pid);
+    if (practice && pid) {
+      view.ready = this.readyInfo(pid);
+      view.legend = [game.rule, ...game.controlsLegend];
+    }
     return view;
   }
 

@@ -148,46 +148,41 @@ function updateBar() {
 
 let controlsKey = '';
 
-type ReadyInfo = { me: boolean; n: number; total: number } | undefined;
+type ControlsScreen = Extract<PhoneView, { screen: 'controls' }>;
 
-/** Tanıtımdaki deneme rozeti ve "Hazırım" düğmesi (kontroller yeniden kurulmadan güncellenir) */
-function setPracticeBadge(head: HTMLElement, on: boolean, ready: ReadyInfo) {
-  let row = head.querySelector<HTMLElement>('.intro-row');
-  if (!on) {
-    row?.remove();
-    return;
+/** Tarayıcının üst çubuğu ve alt güvenli alan sayfa zeminiyle aynı renk */
+function paintBrowserBar() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1;
+  const g = c.getContext('2d')!;
+  g.fillStyle = getComputedStyle(document.body).backgroundColor;
+  g.fillRect(0, 0, 1, 1);
+  const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', `rgb(${r}, ${gr}, ${b})`);
+}
+
+/** Tanıtım kartı: ne yapacağın + kocaman "Hazırım". Kontrollerin üstünü örter; oyun başlayınca kalkar. */
+function setIntroCard(full: HTMLElement, v: ControlsScreen) {
+  let card = full.querySelector<HTMLElement>('.intro-card');
+  if (!v.practice || !v.ready) return card?.remove();
+  if (!card) {
+    card = el('div', 'intro-card');
+    const list = el('ul');
+    for (const line of v.legend ?? []) list.append(el('li', undefined, line));
+    const btn = el('button', 'ready-btn');
+    btn.append(el('span'), el('small'));
+    btn.onclick = () => {
+      net.send({ type: 'intro_ready' });
+      btn.disabled = true;
+    };
+    card.append(el('h1', undefined, v.title), list, btn);
+    full.append(card);
   }
-  if (!row) {
-    row = el('div', 'intro-row');
-    row.append(el('span', 'practice', 'Deneme: bas, sayılmaz'));
-    head.append(row);
-  }
-  let btn = row.querySelector<HTMLButtonElement>('.ready-btn');
-  let note = row.querySelector<HTMLElement>('.ready-note');
-  if (!ready) {
-    btn?.remove();
-    note?.remove();
-    return;
-  }
-  if (!ready.me) {
-    note?.remove();
-    if (!btn) {
-      btn = el('button', 'ready-btn', 'Hazırım') as HTMLButtonElement;
-      btn.onclick = () => {
-        net.send({ type: 'intro_ready' });
-        btn!.disabled = true;
-      };
-      row.append(btn);
-    }
-    btn.textContent = `Hazırım (${ready.n}/${ready.total})`;
-  } else {
-    btn?.remove();
-    if (!note) {
-      note = el('span', 'ready-note');
-      row.append(note);
-    }
-    note.textContent = ready.n >= ready.total ? 'Herkes hazır!' : `Hazırsın, diğerleri bekleniyor (${ready.n}/${ready.total})`;
-  }
+  const { me: mine, n, total } = v.ready;
+  const btn = card.querySelector<HTMLButtonElement>('.ready-btn')!;
+  if (mine) btn.disabled = true;
+  btn.firstElementChild!.textContent = !mine ? 'Hazırım' : n >= total ? 'Başlıyor' : 'Hazırsın';
+  btn.lastElementChild!.textContent = `${n}/${total} kişi hazır`;
 }
 
 function render(force = false) {
@@ -198,7 +193,7 @@ function render(force = false) {
     const hint = document.getElementById('hint');
     if (k === controlsKey && hint && controls) {
       hint.textContent = view.hint ?? '';
-      setPracticeBadge(hint.parentElement!, !!view.practice, view.ready);
+      setIntroCard(hint.closest<HTMLElement>('.full')!, view);
       renderedKey = JSON.stringify(view);
       return;
     }
@@ -209,7 +204,9 @@ function render(force = false) {
   renderedKey = key;
   clear();
   app.classList.toggle('controls-screen', !!view && view.screen === 'controls' && !(phase === 'lobby' && !view));
-  app.dataset.game = view?.screen === 'controls' && view.game && phase !== 'lobby' ? view.game : ''; // zemin, TV'deki oyunun rengi
+  // Zemin, TV'deki oyunun rengi; <html>'de durur ki güvenli alan ve tarayıcı çubuğu da aynı renk olsun
+  document.documentElement.dataset.game = view?.screen === 'controls' && view.game && phase !== 'lobby' ? view.game : '';
+  paintBrowserBar();
   if (net.status === 'full') return renderMessage('🚪', 'Oda dolu', rejectedMessage, 'Tekrar dene');
   if (net.status === 'replaced') {
     return renderMessage('📱', 'Başka sekmede açıldı', 'Bu oyuncu başka bir sekmede ya da tarayıcıda açık.', 'Burada devam et');
@@ -233,12 +230,12 @@ function render(force = false) {
       const hint = el('p', 'hint', view.hint ?? '');
       hint.id = 'hint';
       head.append(hint);
-      setPracticeBadge(head, !!view.practice, view.ready);
       const wrap = el('div', 'pad-wrap');
       wrap.style.flex = '1';
       full.append(head, wrap);
       app.append(full);
       controls = mountControls(wrap, view.layout, sendInput, net.playerId);
+      setIntroCard(full, view);
       break;
     }
     case 'photos': {

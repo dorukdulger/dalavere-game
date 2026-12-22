@@ -18,6 +18,8 @@ const G = {
   grille: new THREE.BoxGeometry(1.1, 0.32, 0.06),
   light: new THREE.BoxGeometry(0.42, 0.24, 0.08),
   wheel: new THREE.CylinderGeometry(0.48, 0.48, 0.42, 14).rotateZ(Math.PI / 2),
+  /** Tavanda oyuncu renginde bant: TV'de yukarıdan bakınca kim kim belli olsun */
+  band: new THREE.BoxGeometry(2.36, 0.06, 1.5),
   sign: new THREE.BoxGeometry(1.2, 0.4, 0.14),
   signFace: new THREE.PlaneGeometry(1.1, 0.32),
   flame: new THREE.ConeGeometry(0.45, 2.2, 10).rotateX(-Math.PI / 2),
@@ -106,7 +108,7 @@ function signMaterial(): THREE.MeshBasicMaterial {
   c.width = 256;
   c.height = 72;
   const g = c.getContext('2d')!;
-  g.font = '900 54px Rubik, system-ui, sans-serif';
+  g.font = '900 54px system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineWidth = 8;
@@ -202,6 +204,7 @@ export function makeCarModel(colorIndex: number): CarModel {
   add(G.stripe, paint, 0, 1.22, 0);
   add(G.cabin, M.glass, 0, 1.92, -0.05);
   add(G.roof, M.white, 0, 2.42, -0.05);
+  add(G.band, paint, 0, 2.5, -0.6);
   for (const x of [-1.1, 1.1]) for (const z of [2.2, 0.75, -0.8, -2.25]) add(G.pillar, M.blue, x, 1.92, z);
   for (const z of [2.5, -2.5]) add(G.bumper, M.dark, 0, 0.52, z);
   add(G.grille, M.dark, 0, 0.92, 2.46);

@@ -254,7 +254,7 @@ const DRAW: Record<ItemId, (g: G) => void> = {
     g.lineWidth = 3;
     g.strokeStyle = '#d99a14';
     g.stroke();
-    g.font = '900 38px Rubik, system-ui, sans-serif';
+    g.font = '900 38px system-ui, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = '#b07400';

@@ -1,27 +1,23 @@
-/* Ortak kimlik: tombala masası. TV ve telefon aynı fontu ve renkleri kullanır.
-   Fontlar pakete gömülü (parti sırasında internet yok); yalnızca latin + latin-ext (Türkçe) dosyaları. */
+/* Ortak kimlik: tombala masası. Bütün yazılar cihazın kendi yazı tipi (kullanıcı isteği: en okunaklısı);
+   Shrikhand yalnız açılış ve lobi başlıklarında, pakete gömülü (parti sırasında internet yok). */
 @font-face { font-family: 'Shrikhand'; font-weight: 400; font-display: swap; src: url('@fontsource/shrikhand/files/shrikhand-latin-ext-400-normal.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 @font-face { font-family: 'Shrikhand'; font-weight: 400; font-display: swap; src: url('@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
-@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('@fontsource-variable/rubik/files/rubik-latin-ext-wght-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
-@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
 
 :root {
   /* masa ve kâğıt */
   --masa-1: #17705a; --masa-2: #0a3529; --kagit: #fff3d9; --kagit-2: #f7e0b0; --murekkep: #231530; --murekkep-2: #6f5a63;
   /* vurgular */
-  --nar: #d81e3a; --nar-koyu: #8f0f24; --mandalina: #ff8a1f; --altin: #ffc93c; --buz: #cfeaff; --nane: #35c07f;
+  --nar: #d81e3a; --nar-koyu: #8f0f24; --mandalina: #ff8a1f; --altin: #f7c948; --buz: #cfeaff; --nane: #35c07f;
   /* koyu zemin üstünde yazı */
-  --text: #fff6e2; --muted: #c5d8cb;
-  --baslik: 'Shrikhand', 'Rubik', Georgia, serif;
-  --yazi: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text: #f4f2ec; --muted: #c5d8cb;
+  --baslik: 'Shrikhand', Georgia, serif;
+  --yazi: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 :root, [data-game] {
-  /* Oyun ekranlarının düz zemini (oyunun kendi renginden; [data-game] de yazılı ki her oyunda yeniden hesaplansın) */
-  --zemin: color-mix(in oklab, var(--masa-1) 55%, var(--masa-2));
+  /* Oyun ekranlarının düz zemini: göz yormayan koyu lacivert-gri, oyunun renginden hafif ton. [data-game] de yazılı ki her oyunda yeniden hesaplansın */
+  --zemin: color-mix(in oklab, var(--masa-1) 22%, #171a29);
 }
 :root {
   /* Çuha dokusu (yalnız açılış ve lobi): ince dokuma çizgisi + lamba ışığı */
@@ -30,7 +26,7 @@
 }
 /* Her oyunun kendi örtüsü var: ekranlar birbirine karışmasın */
 [data-game="quick-math"] { --masa-1: #1b6d8f; --masa-2: #092b3c; }
-[data-game="color-memory"] { --masa-1: #5a5662; --masa-2: #26242b; }
+[data-game="color-memory"] { --masa-1: #5a5662; --masa-2: #26242b; --zemin: #2a2a2b; } /* nötr gri: renk algısı şaşmasın */
 [data-game="film-frame"] { --masa-1: #8f1d34; --masa-2: #33060f; }
 [data-game="trivia"] { --masa-1: #3049a8; --masa-2: #0f1740; }
 [data-game="rare-answer"] { --masa-1: #7a358f; --masa-2: #280f33; }
