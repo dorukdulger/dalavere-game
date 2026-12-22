@@ -26,7 +26,7 @@ Evde, tek büyük ekran (TV veya laptop) etrafında oynanan 3D parti oyunu. Herk
 Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme → Oyun sıralaması → Puan tablosu ] × oyunlar → Final
 ```
 
-**Oyun blokları (Aralık 20, kullanıcı isteği):** Aynı oyun art arda oynanıyorsa (Özel Seçim'de "×3" ya da tek oyun modu) tur aralarında yalnız tur sonucu gösterilir. Oyunun son turundan sonra: o oyunun **toplam** puanına göre seçilen meme klibi → o oyunun sıralaması ("Hızlı Hesap sıralaması · 2 turun toplamı", yalnız birden çok tur oynandıysa) → genel puan tablosu. Karışık Gece'de her oyun tek tur olduğundan sıra eskisi gibi. Test panelinde "🧩 blok" bunu dener.
+**Oyun blokları (Aralık 20, kullanıcı isteği):** Aynı oyun art arda oynanıyorsa (Özel Seçim'de "×3" ya da tek oyun modu) tur aralarında yalnız tur sonucu gösterilir. Oyunun son turundan sonra: o oyunun **toplam** puanına göre seçilen meme klibi → o oyunun sıralaması ("Hızlı Hesap sıralaması · 2 turun toplamı", yalnız birden çok tur oynandıysa) → genel puan tablosu. Karışık Gece'de aksiyon oyunları 3 turluk blok, ötekiler tek turdur. Test panelinde "🧩 blok" bunu dener.
 
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
@@ -40,17 +40,17 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 
 **Uzunluk seçenekleri:** 10 tur (~30 dk), 20 tur (~60 dk), 30 tur (~90 dk). Varsayılan 10.
 
-**Mini oyun sırası:** Açık oyunlar karıştırılıp sırayla oynanır, torba bitince yeniden karıştırılır. Torba sınırında aynı oyun art arda gelmez.
+**Mini oyun sırası (Aralık 22, kullanıcı isteği: aksiyon oyunları en az 3 tur; `night-plan.ts`):** Karışık Gece baştan planlanır. Aksiyon oyunları 3 tur art arda oynanır ve turların en fazla %70'ini tutar; aralarına tek turluk hızlı ve sohbet oyunları eşit dağılır. Gece sakin bir oyunla açılır, 3 turluk bir aksiyonla kapanır (2 kat puanlı son 3 tur aynı oyunda geçer). Zoomies tek tur sayılır, çünkü kendi içinde 5 turdur. En az tur sayısı `registry.ts` → `minRounds`; Tek Oyun ve Özel Seçim'de de altına inilmez.
 
 **Yönetici ve bilgisayarsız oynama (Aralık 22, kullanıcı isteği: "oyunu oynarken sürekli bilgisayarı meşgul etmemek lazım"):**
-- Oyunlar meydanda **yılbaşı pazarı tezgâhlarıdır** (`lobby-stalls.ts`), alanlara ayrılır: girişte Sohbet, Hızlı Oyunlar, Karışık Gece, Aksiyon, Özel Seçim; bir alanın önünde durunca o alanın oyunları açılır. Tur sayısı, Başlat ve Geri iki direkli tabeladır. Yönetici önündeki yuvarlak halıda **1,5 sn** (alan ve ayarda 1, Başlat'ta 2) durunca seçilir, halının içi dolar. Fareyle tıklamak da çalışır. Yerleşim değişince ayağının altına gelen halı, çıkana kadar seçilmez; ekranda "Halıdan bir çık" yazar.
+- Oyunlar meydanda **yılbaşı pazarı tezgâhlarıdır** (`lobby-stalls.ts`), alanlara ayrılır: girişte Sohbet, Hızlı Oyunlar, Karışık Gece, Aksiyon, Özel Seçim; bir alanın önünde durunca o alanın oyunları açılır. Tur sayısı, Başlat ve Geri iki direkli tabeladır. Yönetici önündeki yuvarlak halıda **1,5 sn** (Başlat'ta 2) durunca seçilir: halının içi dolar, yükselen tık sesi gelir, dolunca 0,7 sn yeşil tik ve "✓ … Seçildi" görünür. Meydan ondan sonra değişir: eski tezgâhlar yere iner, yeniler sırayla yerden çıkar; yalnız yazısı değişen tezgâh yerinde kalır. Fareyle tıklamak da çalışır. Yerleşim değişince ayağının altına gelen halı, çıkana kadar seçilmez; ekranda "Halıdan bir çık" yazar.
 - Yönetici: ilk giren gerçek oyuncu. TV'deki katılımcı listesinden ya da yöneticinin kendi telefonundan tek dokunuşla başkasına geçer. Kopunca geçici olarak sıradaki kişi olur, dönünce geri alır. Sahte telefon ancak bağlı hiç gerçek oyuncu yokken yöneticidir (test; yön tuşlarıyla yürür).
 - Yöneticinin telefonunda ayrıca: "Beklemeden başla" (tanıtım), "Geç" (sonuç, klip, tablo), "Tekrar oyna" / "Başka oyun seç" (gece sonu), Nadir Cevap'ta listede olmayan cevabı geçersiz sayma.
 - Bilgisayar yalnız en başta gerekir: tarayıcı ses için bir "Başlat" tıklaması ister.
 
 **Telefon tutuşu (Aralık 22, kullanıcı isteği):** her oyunun tercih ettiği tutuş `registry.ts` → `hold`. Tanıtımda TV'de büyük telefon çizimi, telefonda kart: "Telefonu yan çevir" (Pahalı Araba, Zoomies, Ters Merdiven, Böcek İstilası) ya da "Telefonu dik tut" (diğerleri).
 
-**Lobide üç mod:** Karışık Gece (tüm oyunlar karışık, 10/20/30 tur), Tek Oyun (bir oyun 1/3/5/10 tur üst üste), Özel Seçim (host sırayı kendi kurar: bir oyunu sıraya ekler, her eklemenin kaç tur üst üste oynanacağını — 1/3/5/10 — ayrıca seçer; aynı oyun sıraya birden fazla kez, farklı tur sayılarıyla eklenebilir; toplam tur = tüm eklemelerin turlarının toplamı, karıştırılmadan tam o sırayla oynanır).
+**Lobide üç mod:** Karışık Gece (tüm oyunlar karışık, 10/20/30 tur), Tek Oyun (bir oyun 1/3/5/10 tur üst üste; aksiyonda 3/5/10), Özel Seçim (host sırayı kendi kurar: bir oyunu sıraya ekler, her eklemenin kaç tur üst üste oynanacağını — 1/3/5/10, aksiyonda en az 3 — ayrıca seçer; aynı oyun sıraya birden fazla kez, farklı tur sayılarıyla eklenebilir; toplam tur = tüm eklemelerin turlarının toplamı, karıştırılmadan tam o sırayla oynanır).
 
 **Ev sahibi kontrolleri (ekrandaki bilgisayar):** Başlat, Duraklat (`P`), klibi geç (`Boşluk`), oyun müziğini aç/kapat (`M`), turu iptal et ve puansız geç (`Esc`, onay ister).
 

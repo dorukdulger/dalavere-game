@@ -33,7 +33,7 @@ Port değiştirmek için: `set PORT=4000 && npm start` (PowerShell: `$env:PORT=4
 
 ### Ana menü (hub)
 
-Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda pazar tezgâhlarıdır ve alanlara ayrılır (Sohbet, Hızlı Oyunlar, Aksiyon): **yönetici** karakteriyle bir alanın önünde durunca oyunları açılır, oyunun önünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, **Karışık Gece** 10/20/30 tur ya da **Özel Seçim**), sonra Başlat tabelasının önünde durur. Fareyle tıklamak da olur.
+Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda pazar tezgâhlarıdır ve alanlara ayrılır (Sohbet, Hızlı Oyunlar, Aksiyon): **yönetici** karakteriyle bir alanın önünde durunca oyunları açılır, oyunun önünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, aksiyon oyunları en az 3, **Karışık Gece** 10/20/30 tur ya da **Özel Seçim**), sonra Başlat tabelasının önünde durur. Fareyle tıklamak da olur.
 
 Yönetici ilk giren kişidir; sağdaki katılımcı listesinde bir isme tıklayınca ya da yöneticinin telefonundan başkasına geçer. Tanıtımda "Beklemeden başla", aralarda "Geç", gece sonunda "Tekrar oyna" / "Başka oyun seç" onun telefonunda çıkar.
 

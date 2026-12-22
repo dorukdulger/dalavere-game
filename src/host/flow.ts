@@ -15,6 +15,7 @@ import {
   applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, rankByPoints, scoreboard, standings,
 } from './scoring';
 import { freshMemory, markPlayed, pickSituations, type SituationPick } from './situations';
+import { planNight } from './night-plan';
 import { nightSummary, playSlides, type RoundRecord, type Slide } from './wrapped';
 import { instantCaption } from './captions';
 
@@ -140,10 +141,7 @@ export class Flow {
   /** Test paneli: bir sonraki karede mini oyun hata fırlatmış gibi davran. */
   crashNext = false;
 
-  private sequential: boolean;
-
   constructor(private app: HostApp, private totalRounds: number, private gameIds: string[], private mode: NightMode = 'single', saved?: NightSave) {
-    this.sequential = mode === 'custom';
     this.screen = document.createElement('div');
     document.getElementById('overlay')!.append(this.screen);
     this.hud = document.getElementById('hud')!;
@@ -573,7 +571,7 @@ export class Flow {
   private nextGameId(): string {
     const ids = this.gameIds.filter((id) => gameById(id));
     if (ids.length === 1) return ids[0]!;
-    this.fillBag(ids);
+    this.fillBag(ids, this.totalRounds - this.round);
     return this.bag.shift()!;
   }
 
@@ -581,21 +579,15 @@ export class Flow {
   private peekNextGameId(): string | undefined {
     const ids = this.gameIds.filter((id) => gameById(id));
     if (ids.length === 1) return ids[0];
-    this.fillBag(ids);
+    this.fillBag(ids, this.totalRounds - this.round - 1);
     return this.bag[0];
   }
 
-  private fillBag(ids: string[]) {
-    if (!this.bag.length) {
-      if (this.sequential) {
-        // Özel seçim: host'un belirlediği sırayla, karıştırmadan.
-        this.bag = [...ids];
-      } else {
-        this.bag = this.rng.shuffle([...ids]);
-        // Torba sınırında aynı oyun art arda gelmesin.
-        if (this.bag.length > 1 && this.bag[0] === this.lastGameId) this.bag.push(this.bag.shift()!);
-      }
-    }
+  /** left: torbanın dolduracağı tur sayısı */
+  private fillBag(ids: string[], left: number) {
+    if (this.bag.length) return;
+    // Özel seçim: host'un belirlediği sırayla, karıştırmadan. Karışık gece: kalan turların tamamı baştan planlanır.
+    this.bag = this.mode === 'custom' ? [...ids] : planNight(Math.max(1, left), ids.map((id) => gameById(id)!), this.rng, this.lastGameId);
   }
 
   private prepareGame() {
