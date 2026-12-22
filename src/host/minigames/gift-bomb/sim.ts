@@ -46,19 +46,44 @@ export const B = {
 
 export type ItemKind = 'coffee' | 'charm';
 export interface Obstacle { x: number; z: number; r: number }
-/** Mobilya düzenleri: her tur başkası. Hepsi alçak: arkasındaki karakter görünür kalır */
-export const ROOMS: Obstacle[][] = [
-  [{ x: 0, z: 0, r: 2.6 }, { x: -9.5, z: -3.8, r: 1.6 }, { x: 9.5, z: -3.8, r: 1.6 }, { x: -9.5, z: 4, r: 1.6 }, { x: 9.5, z: 4, r: 1.6 }],
-  [{ x: -6.5, z: 0, r: 2.6 }, { x: 6.5, z: 0, r: 2.6 }, { x: 0, z: -5, r: 1.6 }, { x: 0, z: 5, r: 1.6 }],
-  [{ x: 0, z: -3.5, r: 2.6 }, { x: -8, z: 3.2, r: 2.6 }, { x: 8, z: 3.2, r: 2.6 }, { x: -11, z: -5, r: 1.6 }, { x: 11, z: -5, r: 1.6 }],
+
+export type MapId = 'salon' | 'pist' | 'dugun';
+export interface GiftMap {
+  id: MapId;
+  name: string;
+  /** Tur başında adın yanında yazar */
+  tip: string;
+  /** Engel düzenleri; biri kurayla seçilir. Hepsi alçak: arkasındaki karakter görünür kalır */
+  rooms: Obstacle[][];
+  /** 0: basınca hemen yürür. Büyükse hızına bu çabuklukla (1/sn) ulaşır, bırakınca kayar */
+  slip: number;
+}
+
+const at = (r: number, ...points: [number, number][]): Obstacle[] => points.map(([x, z]) => ({ x, z, r }));
+
+/** Her turda sıradaki harita: üç turda üçü de görülür */
+export const MAPS: GiftMap[] = [
+  {
+    id: 'salon', name: 'Ev Salonu', tip: 'sehpaların arasından kaç', slip: 0,
+    rooms: [
+      [...at(2.6, [0, 0]), ...at(1.6, [-9.5, -3.8], [9.5, -3.8], [-9.5, 4], [9.5, 4])],
+      [...at(2.6, [-6.5, 0], [6.5, 0]), ...at(1.6, [0, -5], [0, 5])],
+    ],
+  },
+  { id: 'pist', name: 'Buz Pisti', tip: 'yer kaygan!', slip: 2.4, rooms: [at(1.6, [-8.5, -2.5], [0, 2], [8.5, -2.5]), at(1.6, [-8.5, 2.5], [0, -2], [8.5, 2.5])] },
+  { id: 'dugun', name: 'Düğün Salonu', tip: 'masaların arası dar, sıkışma', slip: 0, rooms: [at(2.1, [-11.5, -4.7], [-11.5, 4.7], [11.5, -4.7], [11.5, 4.7], [-5.6, 0], [5.6, 0], [0, -5.2], [0, 5.2])] },
 ];
 
 export interface SimPlayer {
   id: string;
   x: number;
   z: number;
+  /** savrulma hızı (itilme, patlama) */
   vx: number;
   vz: number;
+  /** yürüyüş hızı; buzda yavaş değişir */
+  sx: number;
+  sz: number;
   face: number;
   /** yürüme şiddeti 0..1 (canlandırma) */
   mag: number;
@@ -68,7 +93,6 @@ export interface SimPlayer {
   safe: number;
   coffee: number;
   charm: boolean;
-  lives: number;
   out: boolean;
   outTime: number;
   /** Kaç dalgaya elinde hediyeyle başladı (adil dağıtım) */
@@ -95,7 +119,7 @@ export type SimEvent =
   | { type: 'pass'; gift: Gift; from: string; to: string }
   | { type: 'blocked'; gift: Gift; from: string; to: string }
   /** late: hediyeyi ona son anda veren kişi */
-  | { type: 'boom'; gift: Gift; id: string; out: boolean; late: string | null }
+  | { type: 'boom'; gift: Gift; id: string; late: string | null }
   | { type: 'dash'; id: string }
   | { type: 'item'; id: string; kind: ItemKind };
 
@@ -120,17 +144,15 @@ export class GiftSim {
   private seq = 0;
   done = false;
 
-  constructor(ids: string[], private rng: Rng, room = rng.int(0, ROOMS.length - 1)) {
-    this.obstacles = ROOMS[room]!;
+  constructor(ids: string[], private rng: Rng, readonly map = MAPS[0]!, room = rng.int(0, map.rooms.length - 1)) {
+    this.obstacles = map.rooms[room]!;
     this.nextItem = rng.range(...B.itemEvery);
     const n = ids.length;
-    // Az kişide tur iki dalgada bitmesin
-    const lives = n <= 3 ? 2 : 1;
     ids.forEach((id, i) => {
       const a = (i / n) * Math.PI * 2;
       const p: SimPlayer = {
-        id, x: Math.sin(a) * B.halfX * 0.78, z: Math.cos(a) * B.halfZ * 0.78, vx: 0, vz: 0, face: a + Math.PI, mag: 0,
-        dash: 0, dashCd: 0, stun: 0, safe: 0, coffee: 0, charm: false, lives, out: false, outTime: 0, starts: 0,
+        id, x: Math.sin(a) * B.halfX * 0.78, z: Math.cos(a) * B.halfZ * 0.78, vx: 0, vz: 0, sx: 0, sz: 0, face: a + Math.PI, mag: 0,
+        dash: 0, dashCd: 0, stun: 0, safe: 0, coffee: 0, charm: false, out: false, outTime: 0, starts: 0,
       };
       this.clear(p);
       this.players.push(p);
@@ -242,15 +264,8 @@ export class GiftSim {
   private boom(g: Gift, h: SimPlayer, ev: SimEvent[]) {
     this.gifts.splice(this.gifts.indexOf(g), 1);
     if (!this.gifts.length) this.wait = B.pause;
-    h.lives--;
-    h.dash = 0;
-    if (h.lives <= 0) {
-      h.out = true;
-      h.outTime = this.time;
-    } else {
-      h.stun = 1.1;
-      h.safe = 2;
-    }
+    h.out = true;
+    h.outTime = this.time;
     for (const p of this.players) {
       const d = Math.hypot(p.x - h.x, p.z - h.z);
       if (p === h || p.out || d > B.blastRadius) continue;
@@ -259,7 +274,26 @@ export class GiftSim {
       p.vz += ((p.z - h.z) / (d || 1)) * k;
     }
     const late = g.from && this.time - g.from.at < 1.8 ? g.from.id : null;
-    ev.push({ type: 'boom', gift: g, id: h.id, out: h.out, late });
+    ev.push({ type: 'boom', gift: g, id: h.id, late });
+  }
+
+  /**
+   * Karanlıkta hediyeler başkasına ışınlanır; yeni sahibine kaçacak vakit kalsın diye fitil en az minFuse olur.
+   * Kimin elindeyken kime gittiğini döndürür.
+   */
+  teleport(minFuse: number): { gift: Gift; from: string; to: string }[] {
+    const free = this.rng.shuffle(this.alive().filter((p) => !this.gifts.some((g) => g.holder === p.id)));
+    const moved: { gift: Gift; from: string; to: string }[] = [];
+    for (const g of this.gifts) {
+      const to = g.drop <= 0 && free.pop();
+      if (!to) continue;
+      moved.push({ gift: g, from: g.holder, to: to.id });
+      g.holder = to.id;
+      g.from = null;
+      g.fuse = Math.max(g.fuse, minFuse);
+      g.total = Math.max(g.total, g.fuse);
+    }
+    return moved;
   }
 
   private move(p: SimPlayer, dt: number, s: Steer) {
@@ -284,9 +318,18 @@ export class GiftSim {
     const f = Math.exp(-B.friction * dt);
     p.vx *= f;
     p.vz *= f;
-    p.x += (vx + p.vx) * dt;
-    p.z += (vz + p.vz) * dt;
+    // Buzda yön ve hız yavaş değişir; atılma hemen tutar
+    const grip = this.map.slip && p.dash <= 0 ? 1 - Math.exp(-this.map.slip * dt) : 1;
+    p.sx += (vx - p.sx) * grip;
+    p.sz += (vz - p.sz) * grip;
+    const ox = p.x;
+    const oz = p.z;
+    p.x += (p.sx + p.vx) * dt;
+    p.z += (p.sz + p.vz) * dt;
     this.clear(p);
+    // Duvara ya da engele çarpınca o yöndeki hız biter, yoksa buzda duvara yapışır
+    p.sx = (p.x - ox) / dt - p.vx;
+    p.sz = (p.z - oz) / dt - p.vz;
   }
 
   /** Mobilyanın ve duvarın dışına */

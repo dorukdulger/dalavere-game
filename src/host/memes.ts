@@ -13,9 +13,11 @@ interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<str
 
 /**
  * Anlık (köşe) memeler arası en az süre (sn).
- * Kullanıcı kararı (Aralık 20): klipler çoğalınca büyüsü kaçıyordu → 10'dan 45'e; (Aralık 22) az geldi → 20 (oyun başına sınır: flow.ts).
+ * Kullanıcı kararı (Aralık 20): klipler çoğalınca büyüsü kaçıyordu → 10'dan 45'e; (Aralık 22) az geldi ve geç çalıyordu → 10 (oyun başına sınır: flow.ts).
  */
-const INSTANT_GAP = 20;
+const INSTANT_GAP = 10;
+/** Bu gece görülmüş klip, son köşe klibinden ancak bu kadar sonra tekrar çalar: yer görülmemişlere kalsın */
+const INSTANT_SEEN_GAP = 25;
 /**
  * Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken bu kadar sonra tekrar çalar (sn).
  * Kullanıcı kararı (Aralık 18): 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu → 30.
@@ -191,16 +193,16 @@ export class MemeManager {
   }
 
   /** Sıradaki olası klipleri önceden yükler. */
-  preload(situations: readonly string[]) {
+  preload(situations: readonly string[], kind?: Clip['kind']) {
     for (const s of situations) {
-      const next = this.pick(s, undefined, false) ?? undefined;
+      const next = this.pick(s, kind, false) ?? undefined;
       if (!next || next.kind !== 'video' || this.preloaded.has(next.url)) continue;
       const v = document.createElement('video');
       v.preload = 'auto';
       v.playsInline = true;
       v.src = next.url;
       this.preloaded.set(next.url, v);
-      if (this.preloaded.size > 12) {
+      if (this.preloaded.size > 24) {
         const first = this.preloaded.keys().next().value as string;
         this.preloaded.get(first)?.removeAttribute('src');
         this.preloaded.delete(first);
@@ -423,8 +425,10 @@ export class MemeManager {
     if (this.corner || this.current || now - this.lastInstant < INSTANT_GAP || !this.hasKind(situation, 'video')) return false;
     // Bütün klipleri görülmüş durum sık tekrar etmesin
     if (!this.hasUnseen(situation, 'video') && now - (this.lastBySituation.get(situation) ?? -Infinity) < INSTANT_REPEAT_GAP) return false;
+    if (!this.hasUnseen(situation, 'video') && now - this.lastInstant < INSTANT_SEEN_GAP) return false;
     const clip = this.take(situation, 'video');
     if (!clip) return false;
+    this.preload([situation], 'video'); // aynı an yine gelirse sıradaki hazır olsun
     this.lastBySituation.set(situation, now);
     if (this.music) this.music.volume = 0.15; // köşe klibi duyulsun
     this.lastInstant = now;

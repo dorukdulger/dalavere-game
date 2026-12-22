@@ -33,6 +33,21 @@ export const INSTANT_SITUATIONS = [
   'kendi-izine', 'son-iki', 'daralma', 'fuze', 'roket-yedi', 'yoldan-cikardi', 'mor-turbo', 'roket-start', 'ters-yon', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
   'seri-dogru', 'yakin-takip', 'zabita', 'nazar', 'metrobus',
 ] as const;
+/** Oyunun çalabileceği anlık durumlar: klipleri oyun başlarken yüklenir ki an gelince beklemeden çalsın */
+export const INSTANTS_OF_GAME: Record<string, readonly (typeof INSTANT_SITUATIONS)[number][]> = {
+  'expensive-car': ['roket-start', 'yakin-takip', 'purna', 'kestirme', 'fuze', 'roket-yedi', 'yoldan-cikardi', 'mor-turbo', 'ters-yon', 'kacin', 'zabita', 'nazar', 'metrobus'],
+  'reverse-escalator': ['kacin'],
+  'bug-invasion': ['kacin', 'birini-dusurme', 'bocek-isirdi'],
+  'gift-bomb': ['birini-dusurme', 'bomba-patladi', 'kacin', 'nazar', 'son-iki'],
+  zoomies: ['birini-dusurme', 'kendi-izine', 'son-iki', 'daralma', 'yakin-takip'],
+  'color-memory': ['mukemmel', 'berbat'],
+  midnight: ['mukemmel', 'berbat'],
+  'quick-math': ['cevapsiz', 'son-saniye', 'seri-dogru'],
+  trivia: ['cevapsiz', 'son-saniye', 'seri-dogru'],
+  'film-frame': ['cevapsiz', 'son-saniye', 'seri-dogru'],
+  'rare-answer': ['cevapsiz'],
+  gossip: ['kart-kazandi'],
+};
 /** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce · foto-sunumu: 2026 foto sunumunun müziği */
 export const EVENT_SITUATIONS = [
   'tanitim-genel', 'foto-sunumu', 'son-3-tur', 'son-tur', 'final-sonuncu', 'final-sondan-ikinci', 'final-cok-ikinci', 'final-birinci',

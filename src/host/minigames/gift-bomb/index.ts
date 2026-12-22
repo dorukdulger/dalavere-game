@@ -7,8 +7,12 @@ import { disposeTree } from '../../../shared/world';
 import { escapeHtml } from '../../board';
 import { Bursts, HintThrottle, Shake } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
-import { buildSalon, giftModel, itemModel, type Salon } from './salon';
-import { B, GiftSim, type Gift, type Item, type SimEvent, type SimPlayer } from './sim';
+import { buildDugun } from './dugun';
+import { buildPist } from './pist';
+import type { Place, PlaceBuilder } from './place';
+import { giftModel, itemModel } from './props';
+import { buildSalon } from './salon';
+import { B, GiftSim, MAPS, type Gift, type MapId, type Item, type SimEvent, type SimPlayer } from './sim';
 
 export const META = {
   id: 'gift-bomb',
@@ -23,8 +27,11 @@ const CHAR_SCALE = 1.5;
 /** Başın üstünde tutulan hediyenin merkezi */
 const HOLD_Y = 5.1;
 const CONFETTI = ['#ff6fb5', '#5cd6f7', '#ffdc85', '#8ff0c4', '#ffffff'];
-/** Işıklar turda bir kez söner */
-const DARK = { from: [15, 24] as const, time: 4 };
+/** Işıklar turda bir kez söner: red sn hediyenin kırmızı ışığı görünür, sonra ışınlanır ve black sn hiçbir şey görünmez */
+const DARK = { from: [8, 17] as const, red: 1.8, black: 3 };
+/** Karanlıkta kalan ışık: karakterler ancak belli belirsiz */
+const DARK_LEVEL = 0.007;
+const PLACES: Record<MapId, PlaceBuilder> = { salon: buildSalon, pist: buildPist, dugun: buildDugun };
 
 interface View {
   info: PlayerInfo;
@@ -33,8 +40,6 @@ interface View {
   prev: boolean;
   /** Patlayınca havaya uçuş */
   fly: { t: number; vx: number; vz: number } | null;
-  /** Can kaybedince kısa sıçrama */
-  hop: number;
 }
 
 interface GiftView {
@@ -47,6 +52,11 @@ interface GiftView {
 }
 
 interface Wave { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; size: number; life: number; fade: number }
+
+/** Karakterlerin kendi hafif parlaklığı da karanlıkta kısılır. Malzemeler bütün oyunlarla ortak: sonunda 1'e döner */
+function glowCharacters(k: number) {
+  for (const r of sharedResources()) if (r instanceof THREE.MeshStandardMaterial) r.emissiveIntensity = k;
+}
 
 export class GiftBomb implements MiniGame {
   id = META.id;
@@ -62,9 +72,9 @@ export class GiftBomb implements MiniGame {
   private rng!: Rng;
   private sim!: GiftSim;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(36.5, 16 / 9, 1, 300);
+  private camera = new THREE.PerspectiveCamera(39, 16 / 9, 1, 300);
   private camBase = new THREE.Vector3(0, 32, 23);
-  private salon!: Salon;
+  private place!: Place;
   private views = new Map<string, View>();
   private gifts = new Map<number, GiftView>();
   private lateClip = false;
@@ -77,7 +87,11 @@ export class GiftBomb implements MiniGame {
   private countdown = 3;
   private lastCount = -1;
   private darkAt = 0;
+  /** Karanlığın bitmesine kalan (0: ışıklar açık) */
   private dark = 0;
+  /** Bu karanlıkta hediye ışınlandı mı */
+  private warped = false;
+  private lit = 1;
   private lastTwo = false;
   private won = false;
   private hud!: { root: HTMLElement; timer: HTMLElement; list: HTMLElement; count: HTMLElement; callout: HTMLElement };
@@ -91,22 +105,23 @@ export class GiftBomb implements MiniGame {
   async init(ctx: GameContext) {
     this.ctx = ctx;
     this.rng = makeRng(ctx.seed);
-    this.sim = new GiftSim(ctx.players.map((p) => p.id), this.rng);
+    const map = MAPS[((ctx.round ?? 1) - 1) % MAPS.length]!;
+    this.sim = new GiftSim(ctx.players.map((p) => p.id), this.rng, map);
     this.darkAt = this.rng.range(DARK.from[0], DARK.from[1]);
-    this.salon = buildSalon(this.scene, this.sim.obstacles, this.rng.int(0, 2));
+    this.place = PLACES[map.id](this.scene, this.sim.obstacles, this.rng.int(0, 2));
     this.scene.add(this.bursts.points);
     for (const info of ctx.players) {
       const char = new Character(info);
       char.root.scale.setScalar(CHAR_SCALE);
       this.scene.add(char.root);
-      this.views.set(info.id, { info, char, input: emptyInput(), prev: false, fly: null, hop: 0 });
+      this.views.set(info.id, { info, char, input: emptyInput(), prev: false, fly: null });
     }
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(0, 0, -0.9);
     // Soldaki liste salonun üstüne binmesin
-    this.camera.setViewOffset(1, 1, -0.055, 0, 1, 1);
+    this.camera.setViewOffset(1, 1, -0.04, 0, 1, 1);
     this.buildHud();
-    this.place(0);
+    this.draw(0);
     this.updateHud(0, true);
     ctx.stage.show({ scene: this.scene, camera: this.camera });
     for (const p of ctx.players) ctx.setHint(p.id, 'Hediye sende değilse kaç!');
@@ -114,6 +129,7 @@ export class GiftBomb implements MiniGame {
 
   start() {
     this.phase = 'countdown';
+    this.callout(`${this.sim.map.name}: ${this.sim.map.tip}`, 3.4);
   }
 
   onInput(playerId: string, input: PlayerInput) {
@@ -124,7 +140,7 @@ export class GiftBomb implements MiniGame {
     if (down && !v.prev && this.phase === 'play' && this.sim.dash(playerId)) {
       const p = this.sim.get(playerId)!;
       this.ctx.sfx.whoosh();
-      this.bursts.emit(new THREE.Vector3(p.x, 0.5, p.z), '#ffffff', 10, 5);
+      if (!this.dark) this.bursts.emit(new THREE.Vector3(p.x, 0.5, p.z), '#ffffff', 10, 5);
     }
     v.prev = down;
   }
@@ -159,8 +175,9 @@ export class GiftBomb implements MiniGame {
       if (alive.length === 1 && !this.won) this.celebrate(alive[0]!);
       if (this.sim.done) this.phase = 'done';
     }
+    this.place.tick?.(dt);
     this.bursts.update(dt);
-    this.place(dt);
+    this.draw(dt);
     this.camera.position.copy(this.camBase);
     this.shake.apply(this.camera, dt);
     this.updateHud(dt);
@@ -178,6 +195,7 @@ export class GiftBomb implements MiniGame {
   }
 
   dispose() {
+    glowCharacters(1);
     for (const v of this.views.values()) v.char.dispose();
     disposeTree(this.scene, sharedResources());
     this.bursts.dispose();
@@ -219,13 +237,13 @@ export class GiftBomb implements MiniGame {
         break;
       case 'pass': {
         const to = this.sim.get(e.to)!;
-        this.bursts.emit(new THREE.Vector3(to.x, 3, to.z), '#ffdc85', 14, 7);
+        if (!this.dark) this.bursts.emit(new THREE.Vector3(to.x, 3, to.z), '#ffdc85', 14, 7);
         sfx.throwIt();
         break;
       }
       case 'blocked': {
         const to = this.sim.get(e.to)!;
-        this.bursts.emit(new THREE.Vector3(to.x, 2.5, to.z), '#7fd4ff', 34, 10);
+        if (!this.dark) this.bursts.emit(new THREE.Vector3(to.x, 2.5, to.z), '#7fd4ff', 34, 10);
         sfx.power();
         this.callout(`Nazar boncuğu ${this.name(e.to)} için kırıldı!`);
         this.ctx.emit('nazar', e.to, `Nazar boncuğu ${this.name(e.to)} için kırıldı`);
@@ -256,11 +274,6 @@ export class GiftBomb implements MiniGame {
     sfx.finish();
     const g = this.gifts.get(e.gift.id);
     if (g) this.dropGift(g);
-    if (!e.out) {
-      v.hop = 0.8;
-      this.callout(`${this.name(e.id)} patladı, 1 canı kaldı!`);
-      return;
-    }
     const a = this.rng.range(0, Math.PI * 2);
     v.fly = { t: 0, vx: Math.sin(a) * 6, vz: -4 - Math.abs(Math.cos(a)) * 5 };
     this.callout(e.late ? `${this.name(e.late)} son anda verdi, ${this.name(e.id)} patladı!` : `${this.name(e.id)} patladı!`);
@@ -282,23 +295,49 @@ export class GiftBomb implements MiniGame {
     this.callout(`${this.name(p.id)} kurtuldu!`);
   }
 
+  /**
+   * Işıklar söner: zifiri karanlık, isimler ve listedeki 🎁 gizli. Önce yalnız hediyenin kırmızı ışığı titrer,
+   * sonra o da söner ve hediye başkasına ışınlanır; kimde olduğunu ışıklar gelene dek yalnız onun telefonu bilir.
+   */
   private updateDark(dt: number) {
-    const before = this.dark;
-    if (this.dark > 0) this.dark = Math.max(0, this.dark - dt);
-    else if (this.darkAt && this.sim.time >= this.darkAt && this.sim.gifts.some((g) => g.drop <= 0 && g.fuse > 3)) {
+    const landed = this.sim.gifts.length > 0 && this.sim.gifts.every((g) => g.drop <= 0 && g.fuse > DARK.red + 0.6);
+    if (this.dark > 0) {
+      this.dark = Math.max(0, this.dark - dt);
+      if (!this.warped && this.dark <= DARK.black) this.warp();
+      if (this.dark === 0) this.lightsOn();
+    } else if (this.darkAt && this.sim.time >= this.darkAt && landed && this.sim.alive().length > this.sim.gifts.length) {
       this.darkAt = 0;
-      this.dark = DARK.time;
+      this.dark = DARK.red + DARK.black;
       this.ctx.sfx.zap();
       this.callout('Işıklar söndü!');
       this.ctx.emit('kacin', undefined, 'Işıklar söndü, kaçın!');
     }
-    if (before > 0 && this.dark === 0) this.ctx.sfx.beep();
-    const k = this.dark > 0 ? 0.12 : 1;
-    const { hemi, lamp, glow } = this.salon;
-    const ease = Math.min(1, dt * 9);
-    hemi.intensity += (1.9 * k - hemi.intensity) * ease;
-    lamp.intensity += (2.2 * k - lamp.intensity) * ease;
-    glow.intensity += ((this.dark > 0 ? 26 : 0) - glow.intensity) * ease;
+    const on = this.dark <= 0;
+    this.lit += ((on ? 1 : DARK_LEVEL) - this.lit) * Math.min(1, dt * (on ? 7 : 16));
+    this.place.power(this.lit);
+    glowCharacters(0.25 + 0.75 * this.lit);
+    // Kırmızı ışık: bozuk lamba gibi titrer
+    const flicker = 0.55 + 0.45 * Math.sin(this.sim.time * 31) * Math.sin(this.sim.time * 13);
+    this.place.glow.intensity = !on && !this.warped ? 34 * flicker : 0;
+    for (const v of this.views.values()) v.char.setLabelVisible(on && !v.fly);
+  }
+
+  private warp() {
+    this.warped = true;
+    if (this.sim.teleport(DARK.black + 2.5).length) this.callout('Hediye el değiştirdi! Kimde?');
+    this.ctx.sfx.whoosh();
+    this.ctx.sfx.tone(240, 0.5, 'sine', 0.25, 980);
+  }
+
+  private lightsOn() {
+    this.warped = false;
+    this.ctx.sfx.beep();
+    const who = this.sim.gifts.map((g) => this.name(g.holder));
+    if (who.length) this.callout(`Hediye ${who.length > 1 ? `${who.slice(0, -1).join(', ')} ve ${who.at(-1)}` : who[0]} elinde!`);
+    for (const g of this.sim.gifts) {
+      const h = this.sim.get(g.holder)!;
+      this.wave(h.x, h.z, '#ff3f5e', 5, 0.5, 0.9);
+    }
   }
 
   /** Telefonlar: hediyeyi tutan kırmızı alarm görür, ötekiler kaç kişi kaldığını */
@@ -308,7 +347,7 @@ export class GiftBomb implements MiniGame {
       if (p.out) continue;
       const mine = this.sim.gifts.some((g) => g.holder === p.id);
       this.ctx.setAlarm?.(p.id, mine ? 'HEDİYE SENDE! Birine değ!' : null);
-      const have = `${p.lives > 1 ? '❤️❤️ · ' : ''}${p.charm ? '🧿 Nazar seni bir kez korur · ' : ''}${p.coffee > 0 ? '☕ Hızlısın · ' : ''}`;
+      const have = `${this.dark ? 'Karanlık! · ' : ''}${p.charm ? '🧿 Nazar seni bir kez korur · ' : ''}${p.coffee > 0 ? '☕ Hızlısın · ' : ''}`;
       this.hints.maybe(p.id, `${have}${mine ? 'Yakala!' : 'Kaç!'} · ${n} kişi kaldı`, (t) => this.ctx.setHint(p.id, t));
     }
   }
@@ -354,7 +393,7 @@ export class GiftBomb implements MiniGame {
     this.waves.push({ mesh, t: 0, size, life, fade });
   }
 
-  private place(dt: number) {
+  private draw(dt: number) {
     const t = performance.now() / 1000;
     for (const p of this.sim.players) this.placePlayer(p, dt);
     const holding = new Set([...this.gifts.values()].filter((g) => g.gift.drop <= 0).map((g) => this.views.get(g.gift.holder)!.char));
@@ -379,9 +418,12 @@ export class GiftBomb implements MiniGame {
       g.ring.position.set(h.x, 0.12, h.z);
       g.ring.scale.setScalar(1 + g.flash * 0.18 + (falling ? (g.gift.drop / B.dropTime) * 1.5 : 0));
       g.ring.material.opacity = 0.65 + g.flash * 0.35;
+      // Karanlıkta halka yok; ışınlandıktan sonra hediyenin kendisi de görünmez
+      g.ring.visible = !this.dark;
+      group.visible = !this.warped;
       if (!near || g.gift.fuse < near.gift.fuse) near = g;
     }
-    if (near) this.salon.glow.position.set(near.model.group.position.x, 5, near.model.group.position.z + 1);
+    if (near) this.place.glow.position.set(near.model.group.position.x, 5, near.model.group.position.z + 1);
 
     this.placeItems(t);
     this.waves = this.waves.filter((w) => {
@@ -407,22 +449,21 @@ export class GiftBomb implements MiniGame {
       root.rotation.set(f * 9, p.face, f * 6);
       root.visible = f < 1.5;
       v.char.shocked = true;
-      v.char.hideLabel();
+      v.char.setLabelVisible(false);
       v.char.animate(dt, 1, true);
       return;
     }
-    v.hop = Math.max(0, v.hop - dt);
     const mine = this.sim.gifts.find((g) => g.holder === p.id && g.drop <= 0);
-    const y = v.hop > 0 ? Math.sin((1 - v.hop / 0.8) * Math.PI) * 4 : 0;
-    root.position.set(p.x, y, p.z);
-    root.rotation.y = p.face + (v.hop > 0 ? (1 - v.hop / 0.8) * Math.PI * 4 : 0);
+    root.position.set(p.x, 0, p.z);
+    root.rotation.y = p.face;
     // Sersemken sağa sola sallanır; atılırken öne yatar
     root.rotation.z = p.stun > 0 ? Math.sin(performance.now() / 45) * 0.13 : 0;
     v.char.rig.rotation.x = p.dash > 0 ? 0.45 : 0;
     v.char.shocked = p.stun > 0 || (!!mine && mine.fuse / mine.total < 0.35);
     v.char.cheer = !!mine || (this.won && !p.out);
     v.char.setConnected(v.info.fake || this.ctx.isConnected(p.id));
-    v.char.animate(dt, p.mag, y > 0.1);
+    v.char.animate(dt, p.mag);
+    if (this.dark) return; // parçacıklar karanlıkta yer belli etmesin
     if (dt && p.coffee > 0 && p.mag > 0.1 && Math.random() < dt * 20) this.bursts.emit(new THREE.Vector3(p.x, 0.6, p.z), '#d9a066', 2, 3);
     if (dt && p.charm && Math.random() < dt * 8) this.bursts.emit(new THREE.Vector3(p.x, 2, p.z), '#7fd4ff', 1, 3);
   }
@@ -461,10 +502,10 @@ export class GiftBomb implements MiniGame {
     this.hud.callout.style.display = 'none';
   }
 
-  private callout(text: string) {
+  private callout(text: string, seconds = 2.2) {
     this.hud.callout.textContent = text;
     this.hud.callout.style.display = 'block';
-    this.calloutT = 2.2;
+    this.calloutT = seconds;
   }
 
   private updateHud(dt: number, force = false) {
@@ -479,8 +520,8 @@ export class GiftBomb implements MiniGame {
     this.hud.list.innerHTML = [...this.sim.players]
       .sort((a, b) => Number(a.out) - Number(b.out) || b.outTime - a.outTime)
       .map((p) => {
-        const hot = this.sim.gifts.some((g) => g.holder === p.id);
-        const it = p.out ? '💥' : `${hot ? '🎁' : ''}${p.charm ? '🧿' : ''}${p.coffee > 0 ? '☕' : ''}${p.lives > 1 ? '❤️❤️' : ''}`;
+        const hot = !this.dark && this.sim.gifts.some((g) => g.holder === p.id);
+        const it = p.out ? '💥' : this.dark ? '' : `${hot ? '🎁' : ''}${p.charm ? '🧿' : ''}${p.coffee > 0 ? '☕' : ''}`;
         return `<div class="${p.out ? 'gone' : hot ? 'hot' : ''}">${avatarSvg(this.views.get(p.id)!.info)}<span>${escapeHtml(this.name(p.id))}</span><span class="it">${it}</span></div>`;
       })
       .join('');

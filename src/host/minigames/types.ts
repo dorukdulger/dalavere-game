@@ -7,6 +7,8 @@ export interface GameContext {
   /** Bu tura katılanlar (tur başında bağlı olanlar). */
   players: PlayerInfo[];
   seed: number;
+  /** İçinde tur olan oyunda (series.ts) kaçıncı tur, 1'den */
+  round?: number;
   stage: Stage;
   sfx: Sfx;
   /** Mini oyunun kendi DOM katmanı (HUD). dispose'da temizlenir. */

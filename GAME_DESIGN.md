@@ -65,6 +65,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 - Bir turda **kesin olarak geçtiğin her kişi için 1 puan** alırsın. Beraberlikte iki taraf da birbirinden puan almaz.
 - Örnek, 5 kişi, beraberlik yok: 4, 3, 2, 1, 0.
 - **Son 3 oyunda puanlar iki katıdır** (tek oyun modunda son 3 tur). Ekranda açıkça duyurulur. Toplamı 3 ya da daha az olan gecede uygulanmaz (hepsi 2 kat olurdu, bir şey değiştirmezdi).
+- **Beraberlik ve "sonuncu" (Aralık 22):** birinci olan hiç kimse sonuncu sayılmaz. Gece sonunda sonuncu ve sondan ikinci klibi yalnız o sırada tek başına olana çıkar (`finalRoles`); beraberlikte klipte hepsinin adı yazar.
 - Final eşitliği: önce tur birinciliği sayısı, sonra tur ikinciliği sayısı. Hâlâ eşitse birincilik paylaşılır.
 
 ## 3. Mini oyunlar
@@ -125,19 +126,23 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
 
 ### 3.7 Hediye Bomba (`gift-bomb`) — Aralık 22, kullanıcı isteği
 
-Sıcak patates: yılbaşı salonunda elden ele dolaşan, içinde bomba olan hediye. Kural mantığı `gift-bomb/sim.ts` (ayarlar `B`), salon ve eşyalar `salon.ts`, sahne ve telefon `index.ts`.
+Sıcak patates: elden ele dolaşan, içinde bomba olan hediye. Kurallar `gift-bomb/sim.ts` (ayarlar `B`, haritalar `MAPS`), haritaların görünüşü `salon.ts`, `pist.ts`, `dugun.ts`, sahne ve telefon `index.ts`.
 
 - **Kural:** Hediye patlarken elinde olan elenir; son kalan kazanır.
 - **Kontrol:** yön çubuğu ve **ATIL** (kısa atılma, 2,6 sn bekleme; hediye elindeyken 1,7 sn).
 - **Hediye:** tavandan birinin eline iner (1,3 sn, kime geldiği bellidir). Elinde olan daha hızlı koşar; birine değince hediye ona geçer. Alan 0,6 sn sersemler, veren 1,2 sn hediye almaz: hediye iki kişi arasında gidip gelmez.
 - **Fitil:** kalabalıkta 6–8,5 sn, az kişi kalınca 8,5–13 sn; süre yazmaz, hediyenin yanıp sönmesi ve tık sesi hızlanır. Patlama yakındakileri iter.
 - **Aynı anda kaç hediye:** 1; 6 kişiden itibaren 2, 9 kişiden itibaren 3. Son iki kişide hep 1. Dağıtım adildir: hediyeyle en az başlayana verilir.
-- **Üç ve daha az kişiyle** herkesin 2 canı var, yoksa tur birkaç saniyede biterdi.
+- **Tek can** (Aralık 22, kullanıcı kararı): kaç kişi olursa olsun patlayan elenir. 3 kişide tur ~28 sn. (Böcek İstilası 3 canda kaldı.)
 - **Eşyalar:** ☕ kahve (3,5 sn hızlı), 🧿 nazar boncuğu (bir kez hediyeyi geri çevirir).
-- **Işıklar söner:** turda bir kez, 4 sn; yalnız hediyelerin ışığı kalır.
-- **Salon:** üç mobilya düzeni, her turda başkası. Eşyalar alçaktır, arkasındaki karakter görünür.
+- **Işıklar söner** (Aralık 22; önce yalnız ortam kararıyordu, "cozy" duruyordu): turda bir kez, 4,8 sn. Zifiri karanlık olur, isimler ve listedeki 🎁 gizlenir. 1,8 sn yalnız hediyenin titreyen kırmızı ışığı görünür; sonra o da söner ve hediye eli boş birine **ışınlanır**. Kimde olduğunu ışık gelene dek yalnız onun telefonu bilir (kırmızı alarm). Işınlanan hediyenin en az 5,5 sn fitili olur: karanlıkta patlamaz.
+- **Üç harita** (Aralık 22, kullanıcı isteği), her turda sıradaki:
+  - **Ev Salonu:** sehpalar, puflar; üç duvar aynı boyda, yalnız kameranın önü açık.
+  - **Buz Pisti:** yer kaygan (`slip`): hız yavaş değişir, bırakınca kayarsın; ATIL hemen tutar. Kardan adamlar engel.
+  - **Düğün Salonu:** sekiz masa, araları dar.
+  - Engeller alçaktır, arkasındaki karakter görünür. Tur başında haritanın adı ve özelliği yazar.
 - **Telefon:** hediye sendeyken ekran kırmızı olur, "HEDİYE SENDE! Birine değ!" yazar ve titrer. TV'deki listede de elinde hediye olanın adı kırmızıdır.
-- **Performans:** hayatta kalınan sürenin yüzdesi. Aynı anda patlayanlar berabere. Bir tur 45–80 sn; 120 sn'yi geçerse kalanlar berabere.
+- **Performans:** hayatta kalınan sürenin yüzdesi. Aynı anda patlayanlar berabere. Bir tur 3 kişide ~30, 4–12 kişide 40–80 sn; 120 sn'yi geçerse kalanlar berabere.
 
 ### 3.8 Kısa ve sosyal oyunlar (Aralık 16-17)
 
@@ -210,7 +215,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 **Dikkat kuralları**
 
 - Tur başına **en fazla 1 sonuç klibi**.
-- Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 20 sn, bir oyunda en fazla 4; aksiyon oyunlarında iç tur başına 2 (3 turda 6, Zoomies'te 10) (Aralık 22, kullanıcı isteği: arttırıldı; Aralık 20'de 45 sn ve oyun başına 2 idi, ondan önce 10 sn ve sınırsız). Köşe kutusu ekran yüksekliğinin %43'ü (genişlik en fazla %43; Aralık 21: %50 büyük geldi). Tur bitince köşedeki klip kapanır, sırada bekleyen de düşer: sonuç ekranına ve sonraki tura taşmaz. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
+- Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 10 sn, bir oyunda en fazla 4; aksiyon oyunlarında iç tur başına 3 (3 turda 9, Zoomies'te 15). Köşe doluyken gelen olay en fazla 1,5 sn bekler, sonra düşer: geç gelen klip olaydan kopuk duruyordu. Bu gece görülmüş klip ancak son köşe klibinden 25 sn sonra tekrar çalar. Oyunun klipleri tanıtımda yüklenir (`INSTANTS_OF_GAME`) (Aralık 22, kullanıcı isteği: arttırıldı ve hızlandı; Aralık 20'de 45 sn ve oyun başına 2 idi, ondan önce 10 sn ve sınırsız). Köşe kutusu ekran yüksekliğinin %43'ü (genişlik en fazla %43; Aralık 21: %50 büyük geldi). Tur bitince köşedeki klip kapanır, sırada bekleyen de düşer: sonuç ekranına ve sonraki tura taşmaz. Anlık meme oyun alanını kapatmaz.
 - Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "Ayşe kendi izine çarptı", "Cem izine çarptırdı: Burak", "Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
 - Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Dedikodu'da `kart-kazandi` 3 kez; Zoomies'te tur başına 1 kez).
 - **Yazı şeridi (Aralık 22, kullanıcı isteği):** klip yazısı en altta kendi siyah şeridindedir; görüntü şeridin üstünde kalan alana sığar, yazı görüntünün üstüne binmez (tam ekran ve köşe).

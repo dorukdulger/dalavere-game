@@ -1,6 +1,6 @@
 import { avatarSvg } from '../shared/avatar';
 import { HOLD_TEXT, MIN_PLAYERS, PLAYER_COLORS } from '../shared/constants';
-import { MAX_INTRO_SECONDS, PHOTO_SHOW_MUSIC, RESULT_SITUATIONS } from '../shared/memes';
+import { INSTANTS_OF_GAME, MAX_INTRO_SECONDS, PHOTO_SHOW_MUSIC, RESULT_SITUATIONS } from '../shared/memes';
 import { PHOTO_MAX_PER_PLAYER, PHOTO_STEP_SECONDS, type PhotoInfo } from '../shared/photos';
 import { playPhotoShow, preloadPhotos, type ShowHandle, type ShowPhoto } from './photo-show';
 import type { AdminCommand, ControlLayout, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
@@ -13,6 +13,7 @@ import type { GameContext, MiniGame } from './minigames/types';
 import { makeRng } from '../shared/rng';
 import {
   applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, rankByPoints, scoreboard, standings,
+  finalRoles,
 } from './scoring';
 import { freshMemory, markPlayed, pickSituations, type SituationPick } from './situations';
 import { planNight } from './night-plan';
@@ -77,10 +78,10 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
  * Kapatmak için minRounds'u çok büyük yap.
  */
 const OUTTAKES = { minRounds: 10, maxClips: 15, maxSeconds: 8, imageSeconds: 6, longImage: 12 };
-/** Köşe doluyken gelen anlık olay en fazla bu kadar bekler */
-const PENDING_INSTANT_SECONDS = 8;
+/** Köşe doluyken gelen anlık olay en fazla bu kadar bekler: geç gelen klip olaydan kopuk duruyor (kullanıcı, Aralık 22) */
+const PENDING_INSTANT_SECONDS = 1.5;
 /** Bir oyunda köşede en fazla bu kadar klip; içinde birkaç tur olan oyunda tur başına (kullanıcı, Aralık 22: 2 azdı) */
-const CORNER_CLIPS = { game: 4, round: 2 };
+const CORNER_CLIPS = { game: 4, round: 3 };
 /** Kayan jenerik süresi: mutlu son klibiyle (en fazla 35 sn) aşağı yukarı aynı */
 const CREDITS_SECONDS = 34;
 
@@ -615,6 +616,7 @@ export class Flow {
     this.pendingInstant = null;
     this.cornerClips = 0;
     this.cornerLimit = Math.max(CORNER_CLIPS.game, innerRounds(turn) * CORNER_CLIPS.round);
+    this.app.memes.preload(INSTANTS_OF_GAME[entry.id] ?? [], 'video');
     this.done.clear();
     this.hints.clear();
     this.layouts.clear();
@@ -933,7 +935,7 @@ export class Flow {
     }
     this.memory = markPlayed(this.memory, chosen.id, chosen.subject);
     this.app.log(`meme: ${chosen.id}`);
-    const caption = captionFor(chosen.id, chosen.subject ? this.name(chosen.subject) : '', chosen.subject2 ? this.name(chosen.subject2) : '');
+    const caption = captionFor(chosen.id, chosen.tied ? this.names(chosen.tied) : chosen.subject ? this.name(chosen.subject) : '', chosen.subject2 ? this.name(chosen.subject2) : '');
     if (!this.playClips([{ id: chosen.id, caption }], () => this.afterMeme())) this.afterMeme();
   }
 
@@ -1012,19 +1014,14 @@ export class Flow {
 
   /** Final klipleri: sonuncu, sondan ikinci, hep ikinci, şampiyon (klibi olanlar) */
   private finalClips(): ClipReq[] {
-    const table = standings(this.scores, [...this.known]);
-    const last = table[table.length - 1];
-    const champ = table[0];
+    const who = finalRoles(standings(this.scores, [...this.known]));
     // Genel ikinci (Aralık 20, kullanıcı: "2. için hiçbir klip oynamadı"; önceden yalnız en çok tur ikincisi
     // olan şampiyondan farklıysa çalıyordu). Klipleri final-cok-ikinci havuzundan.
-    const second = table.length > 2 ? table[1] : undefined;
     const clips: ClipReq[] = [];
-    if (last && table.length > 1) clips.push({ id: 'final-sonuncu', caption: `Sonuncu: ${this.name(last.id)}` });
-    // Sondan ikinci, ikinciyle aynı kişiyse (3 kişilik gece) bir kez: ikinci olarak
-    const secondLast = table.length > 3 ? table[table.length - 2] : undefined;
-    if (secondLast) clips.push({ id: 'final-sondan-ikinci', caption: `Sondan ikinci: ${this.name(secondLast.id)}` });
-    if (second) clips.push({ id: 'final-cok-ikinci', caption: `İkinci: ${this.name(second.id)}` });
-    if (champ) clips.push({ id: 'final-birinci', caption: `ŞAMPİYON: ${this.name(champ.id)}` });
+    if (who.last) clips.push({ id: 'final-sonuncu', caption: `Sonuncu: ${this.name(who.last)}` });
+    if (who.secondLast) clips.push({ id: 'final-sondan-ikinci', caption: `Sondan ikinci: ${this.name(who.secondLast)}` });
+    if (who.second.length) clips.push({ id: 'final-cok-ikinci', caption: `İkinci: ${this.names(who.second)}` });
+    if (who.first.length) clips.push({ id: 'final-birinci', caption: `${who.first.length > 1 ? 'ŞAMPİYONLAR' : 'ŞAMPİYON'}: ${this.names(who.first)}` });
     return clips.filter((c) => this.app.memes.has(c.id));
   }
 
@@ -1208,6 +1205,12 @@ export class Flow {
 
   private name(id: string) {
     return this.everyone.get(id)?.name ?? '?';
+  }
+
+  /** "Ayşe", "Ayşe ve Can", "Ayşe, Can ve Ece"; beşten kalabalıksa "6 kişi" */
+  private names(ids: string[]) {
+    const n = ids.map((id) => this.name(id));
+    return n.length > 5 ? `${n.length} kişi` : n.length > 1 ? `${n.slice(0, -1).join(', ')} ve ${n.at(-1)}` : n[0] ?? '?';
   }
 }
 

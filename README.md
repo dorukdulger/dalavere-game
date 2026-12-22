@@ -61,10 +61,10 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | Zoomies (hız, dash, daralma, çarpışma) | `Z` → [zoomies/sim.ts](src/host/minigames/zoomies/sim.ts); tur sayısı, güçler → `T`, `PERKS` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
 | Zoomies görünümü (renkler, zemin temaları, iz yüksekliği) | `THEMES` ve sabitler → [zoomies-world.ts](src/shared/zoomies-world.ts); telefon kamerası `CAM` → [arena3d.ts](src/phone/arena3d.ts); TV kamera açısı `T.camElev`, `T.camAzim` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
 | Böcek İstilası (alan, böcek sıklığı, itme, ilaç, sürü) | `BUG_TUNING` → [bug-invasion/index.ts](src/host/minigames/bug-invasion/index.ts) |
-| Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar) | `B` → [gift-bomb/sim.ts](src/host/minigames/gift-bomb/sim.ts) |
+| Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar; haritalar ve kayganlık) | `B`, `MAPS` → [gift-bomb/sim.ts](src/host/minigames/gift-bomb/sim.ts); karanlık → `DARK` [gift-bomb/index.ts](src/host/minigames/gift-bomb/index.ts) |
 | Aksiyon oyunlarının iç tur sayısı | `rounds` → [registry.ts](src/host/minigames/registry.ts); ara tablo süresi → [series.ts](src/host/minigames/series.ts) |
 | Meme durum eşikleri (4.1) | [situations.ts](src/host/situations.ts) |
-| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (20 sn), köşe boyutu (`CORNER_SIZE`), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
+| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (10 sn), köşe boyutu (`CORNER_SIZE`), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
 
 `npm run dev` açıkken dosyayı kaydet, büyük ekran yenilenir; test panelinden hemen dene.
 

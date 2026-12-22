@@ -64,6 +64,8 @@ export interface SituationPick {
   subject?: string;
   /** İkinci özne (ör. başa baş giden ikinci kişi) */
   subject2?: string;
+  /** Özneyle aynı sırayı paylaşanlar, özne dahil (beraberlikte klipte hepsinin adı yazar) */
+  tied?: string[];
 }
 
 function overallPlaces(totals: Record<string, number>, players: string[]): Record<string, number> {
@@ -81,6 +83,8 @@ function leaders(totals: Record<string, number>, players: string[]): Set<string>
   return new Set(players.filter((p) => (totals[p] ?? 0) === max));
 }
 
+const shared = (ids: string[]) => (ids.length > 1 ? ids : undefined);
+
 export function pickSituations(f: RoundFacts, memory: SituationMemory): { picks: SituationPick[]; memory: SituationMemory } {
   const picks: SituationPick[] = [];
   const mem: SituationMemory = {
@@ -91,6 +95,7 @@ export function pickSituations(f: RoundFacts, memory: SituationMemory): { picks:
   };
   const groups = f.ranking.filter((g) => g.length);
   const winner = groups[0]?.[0];
+  const winners = groups[0] ?? [];
   const perf = (id: string | undefined) => (id ? f.performance[id] ?? 0 : 0);
 
   // 1. ust-uste-sonuncu
@@ -111,7 +116,7 @@ export function pickSituations(f: RoundFacts, memory: SituationMemory): { picks:
     const before = leaders(f.totalsBefore, f.players);
     const after = leaders(f.totalsAfter, f.players);
     const hadPoints = f.players.some((p) => (f.totalsBefore[p] ?? 0) > 0);
-    if (hadPoints && ![...after].some((id) => before.has(id))) picks.push({ id: 'lider-devrildi', subject: [...after][0] });
+    if (hadPoints && ![...after].some((id) => before.has(id))) picks.push({ id: 'lider-devrildi', subject: [...after][0], tied: shared([...after]) });
   }
 
   // 3. siralamada-dusus
@@ -137,7 +142,7 @@ export function pickSituations(f: RoundFacts, memory: SituationMemory): { picks:
     const topTie = groups[0]!.length > 1;
     const second = groups[1]?.[0];
     if (topTie) {
-      picks.push({ id: 'son-anda', subject: winner });
+      picks.push({ id: 'son-anda', subject: winner, tied: shared(winners) });
     } else if (second) {
       const race = f.marginSeconds !== undefined;
       const gap = race ? f.marginSeconds! : perf(winner) - perf(second);
@@ -192,13 +197,13 @@ export function pickSituations(f: RoundFacts, memory: SituationMemory): { picks:
 
   // 7d. dort-puan: oyunun toplamında tam 4 puan (tek turluk oyunda kazanan hariç: her seferinde ona çıkmasın)
   if (f.blockPoints) {
-    const winners = new Set((f.blockRounds ?? 1) <= 1 ? groups[0] ?? [] : []);
-    const four = f.ranking.flat().find((id) => f.blockPoints![id] === 4 && !winners.has(id));
+    const skip = new Set((f.blockRounds ?? 1) <= 1 ? winners : []);
+    const four = f.ranking.flat().find((id) => f.blockPoints![id] === 4 && !skip.has(id));
     if (four) picks.push({ id: 'dort-puan', subject: four });
   }
 
   // 8. normal-galibiyet
-  picks.push({ id: 'normal-galibiyet', subject: winner });
+  picks.push({ id: 'normal-galibiyet', subject: winner, tied: shared(winners) });
 
   // Ekleme sırası = 4.1 öncelik sırası.
   return { picks, memory: mem };

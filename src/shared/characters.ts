@@ -232,7 +232,11 @@ export class Character {
   }
 
   hideLabel() {
-    if (this.label) this.label.visible = false;
+    this.setLabelVisible(false);
+  }
+
+  setLabelVisible(on: boolean) {
+    if (this.label) this.label.visible = on;
   }
 
   setLabelScale(k: number) {
