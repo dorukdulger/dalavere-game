@@ -20,7 +20,7 @@ let nameTimer = 0;
 
 const LOBBY_TEST_LAYOUT: ControlLayout = {
   stick: true,
-  buttons: [{ id: 'jump', label: 'ZIPLA', side: 'right', color: '#d81e3a' }],
+  buttons: [{ id: 'jump', label: 'ZIPLA', side: 'right', color: '#ff6fb5' }],
 };
 
 const me = () => players.find((p) => p.id === net.playerId);

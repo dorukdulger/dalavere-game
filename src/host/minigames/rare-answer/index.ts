@@ -40,7 +40,7 @@ export class RareAnswer extends PartyGame {
     return {
       key: `rare-${round}`,
       text: { placeholder: suggestions.length ? 'Yaz ve listeden seç…' : 'Cevabını yaz…', maxLength: 40, suggestions },
-      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
+      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
     };
   }
 

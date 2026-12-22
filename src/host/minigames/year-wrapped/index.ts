@@ -29,7 +29,7 @@ export class YearWrapped extends PartyGame {
   title = META.title;
   rule = META.rule;
   controlsLegend = ['Yılını anlat (2 kısa cevap)', 'Kart kimin? Tahmin et', 'Seninkini kimse bilmesin'];
-  layout: ControlLayout = { key: 'yw-practice', text: { placeholder: 'Kısa cevap…', maxLength: 30 }, buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }] };
+  layout: ControlLayout = { key: 'yw-practice', text: { placeholder: 'Kısa cevap…', maxLength: 30 }, buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }] };
   private all: Prompt[] = [];
   private assigned = new Map<string, Prompt[]>();
   private written = new Map<string, string[]>();
@@ -96,7 +96,7 @@ export class YearWrapped extends PartyGame {
     this.ctx.setControls(pid, {
       key: `yw-${pid}-${done}`,
       text: { placeholder: numeric ? 'Sayı…' : 'Kısa cevap…', maxLength: 30, numeric },
-      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
+      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
     }, `${p.emoji} ${p.prompt} (${done + 1}/${prompts.length})`);
   }
 

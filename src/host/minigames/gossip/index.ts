@@ -108,7 +108,7 @@ export class Gossip extends PartyGame {
   layout: ControlLayout = {
     key: 'gossip-practice',
     text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
-    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
+    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
   };
   private deck!: Deck;
   private rounds = ROUNDS;
@@ -222,7 +222,7 @@ export class Gossip extends PartyGame {
     this.controlsAll({
       key: `gossip-${i}`,
       text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
-      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
+      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
     }, `${this.sentence(false)}`);
     this.ctx.sfx.beep();
   }
@@ -380,7 +380,7 @@ export class Gossip extends PartyGame {
     this.ctx.setControls(pid, {
       key: `gossip-res-${this.round}`,
       summary,
-      buttons: ready ? [] : [{ id: 'ok', label: 'TAMAM', side: 'right', color: '#ffc93c' }],
+      buttons: ready ? [] : [{ id: 'ok', label: 'TAMAM', side: 'right', color: '#ff6fb5' }],
     }, `Cümle ${this.round + 1} / ${this.rounds} sonucu`);
   }
 

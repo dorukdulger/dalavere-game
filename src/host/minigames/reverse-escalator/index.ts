@@ -107,9 +107,9 @@ export class ReverseEscalator implements MiniGame {
   /** Kullanıcı isteği (Aralık 17): zıplama ayrı düğme — SOL · ZIPLA · SAĞ */
   layout = {
     buttons: [
-      { id: 'l', label: 'SOL', side: 'left' as const, color: '#2f6bff' },
-      { id: 'jump', label: 'ZIPLA', side: 'center' as const, color: '#ffb020' },
-      { id: 'r', label: 'SAĞ', side: 'right' as const, color: '#d81e3a' },
+      { id: 'l', label: 'SOL', side: 'left' as const, color: '#5cd6f7' },
+      { id: 'jump', label: 'ZIPLA', side: 'center' as const, color: '#ff6fb5' },
+      { id: 'r', label: 'SAĞ', side: 'right' as const, color: '#ffdc85' },
     ],
   };
 

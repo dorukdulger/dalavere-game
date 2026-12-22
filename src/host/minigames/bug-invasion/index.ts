@@ -117,7 +117,7 @@ export class BugInvasion implements MiniGame {
   controlsLegend = ['Yön çubuğu: kaç', 'İT: yanındakini böceklere it', '3 can · böcek çarparsa dönersin'];
   layout = {
     stick: true,
-    buttons: [{ id: 'push', label: 'İT', side: 'right' as const, color: '#ff8c1a' }],
+    buttons: [{ id: 'push', label: 'İT', side: 'right' as const, color: '#ff6fb5' }],
   };
 
   private ctx!: GameContext;
@@ -519,7 +519,7 @@ export class BugInvasion implements MiniGame {
       c.width = 256;
       c.height = 128;
       const g = c.getContext('2d')!;
-      g.font = '900 72px system-ui, "Segoe UI Emoji", sans-serif';
+      g.font = '900 72px Nunito, system-ui, "Segoe UI Emoji", sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.lineWidth = 10;

@@ -58,7 +58,7 @@ export abstract class TypedQuizGame extends PartyGame {
 
   layout: ControlLayout = {
     text: { placeholder: 'Cevabını yaz…', maxLength: MAX_ANSWER },
-    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
+    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
   };
 
   protected abstract makeQuestions(): TypedQuestion[];
@@ -110,7 +110,7 @@ export abstract class TypedQuizGame extends PartyGame {
     const layout: ControlLayout = {
       key: `${this.id}-q${i}`,
       text: { placeholder: q.numeric ? 'Sayı…' : 'Cevabını yaz…', maxLength: MAX_ANSWER, numeric: q.numeric, suggestions: q.suggestions },
-      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
+      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
     };
     this.controlsAll(layout, q.numeric ? 'Sayıyı yaz, GÖNDER' : 'Yaz, listeden doğru olanı seç, GÖNDER');
     this.ctx.sfx.beep();

@@ -375,8 +375,10 @@ Orta seviye laptopta 12 oyuncu ile 1080p'de 60 FPS. Telefon paketi 300 KB altın
 
 ## 6. Görünüm
 
-- **Açılış ve lobi (Aralık 22):** tombala masası. Yeşil çuha, kâğıt paneller, Shrikhand başlık, arkada karlı mahalle meydanı.
-- **Diğer bütün ekranlar sade (Aralık 22, kullanıcı isteği: "daha minimalist", "lobi iyi"):** düz tek renk zemin (her oyunun kendi rengi, `shared/theme.css` → `--zemin`: koyu lacivert-gri, oyunun renginden hafif ton; telefon ve güvenli alanı da aynı rengi alır), cihazın kendi yazı tipi (kullanıcı isteği: en okunaklısı; ek yazı tipi yok), kutusuz büyük metin, süs emojisi yok. Altın sarısı yalnız "şu an önemli olan" için. Oyuncular kısa oyunların altında yalnız avatarıyla durur: cevaplayan parlar.
+- **Pastel neon (Aralık 22, kullanıcı seçimi: "pastel neon karışımı"):** lacivert zemin, pembe = asıl düğme (Başlat, Hazırım, Gönder), mavi = ikinci seçenek ve seçili ayar, sarı = "şu an önemli olan" yazı (birinci, doğru cevap). Her oyunun bir pastel rengi var (`shared/theme.css` → `--oyun`): menü kartı, tanıtım başlığı ve süre çubuğu aynı rengi taşır, zemine de hafif tonu karışır. Renk Hafızası nötr gridir (renk algısı şaşmasın).
+- **Yazı:** her yerde Nunito, pakete gömülü (internet gerekmez). Shrikhand yalnız 3B dükkân tabelalarında.
+- **Lobi:** solda QR ve ayarlar (oyun seçilince ayarlar ve Başlat üste çıkar, QR kalan yere göre küçülür), üstte oyuncu şeridi (hazır olan tikli), ortada 4 sütun oyun kartı, altta karakterlerin yürüdüğü karlı meydan.
+- **Oyun ve sonuç ekranları sade (kullanıcı isteği: "daha minimalist"):** düz zemin, kutusuz büyük metin, süs emojisi yok. Oyuncular kısa oyunların altında yalnız avatarıyla durur: cevaplayan parlar.
 - 3B sahneler low-poly, gölgeli, parlak renkli; TV'den 3 metre uzaktan okunur. Göstergeler tek tip koyu cam.
 - Oyuncular özgün, basit, tombul karakterlerdir. 12 ayırt edilebilir renk, ayrıca isim etiketi ve farklı bir şapka (yalnızca renge güvenilmez). Aynı renk ve şapka 2B avatar olarak listelerde de kullanılır (`shared/avatar.ts`).
 - Büyük ekranda yazılar en az 32 px. Bir anda tek ana mesaj.

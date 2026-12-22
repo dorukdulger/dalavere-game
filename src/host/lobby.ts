@@ -25,13 +25,16 @@ interface Walker {
 export interface CustomItem { id: string; rounds: number }
 export type GameChoice = { kind: 'single'; id: string } | { kind: 'mixed' } | { kind: 'custom'; items: CustomItem[] };
 
+/** Menü sırası: sosyal, kısa, aksiyon */
+const MENU = (['social', 'quick', 'action'] as const).flatMap((kind) => MINI_GAMES.filter((g) => g.kind === kind));
+
 /** Tek oyun için tur seçenekleri; karışık gece dokümandaki 10/20/30. */
 const SINGLE_ROUNDS = [1, 3, 5, 10] as const;
 const DEFAULT_SINGLE_ROUNDS = 3;
 
-const BOUND_X = 17;
-const BOUND_Z0 = -9;
-const BOUND_Z1 = 11;
+/** Yürüme alanı ve kameranın baktığı yükseklik. Oyun kartları açıkken herkes kartların altında kalan ön şeritte dolaşır. */
+const WIDE = { x0: -17, x1: 17, z0: -9, z1: 11, look: 2 };
+const FRONT = { x0: -7, x1: 15, z0: 5, z1: 10, look: 6 };
 
 const store = {
   get(k: string): string | null {
@@ -73,16 +76,18 @@ export class Lobby {
   private ip = store.get('yp_ip') ?? '';
   private roundsSingle = Number(store.get('yp_rounds_single')) || DEFAULT_SINGLE_ROUNDS;
   private roundsMixed = Number(store.get('yp_rounds')) || DEFAULT_ROUNDS;
+  private area = FRONT;
+  private look = FRONT.look;
   private stopTicker: (() => void) | null = null;
 
   constructor(private app: HostApp) {
     this.camera.position.set(0, 13, 25);
-    this.camera.lookAt(0, 2, -1);
+    this.camera.lookAt(0, this.look, -1);
     this.scene.add(this.mahalle.group, this.snow.points);
     this.root = document.createElement('div');
     this.root.className = 'lobby';
     this.root.innerHTML = `
-      <div class="panel">
+      <div class="panel yan">
         <h1>Yılbaşı Partisi</h1>
         <p class="sub">QR'ı telefonunla okut, kumandan o olsun.</p>
         <div class="resume" hidden></div>
@@ -91,8 +96,8 @@ export class Lobby {
         <div class="row"><label>Telefonlar bağlanamıyorsa başka adres dene:</label><select class="ip"></select></div>
         <div class="choice"></div>
       </div>
-      <div class="hub"></div>
-      <div class="panel"><div class="count"></div><ul class="plist"></ul></div>`;
+      <div class="panel kisiler"><div class="count"></div><ul class="plist"></ul></div>
+      <div class="hub"></div>`;
     const q = <T extends Element>(sel: string) => this.root.querySelector(sel) as T;
     this.els = {
       qr: q('.qr img'), addr: q('.addr'), ip: q('.ip'), choice: q('.choice'),
@@ -127,14 +132,11 @@ export class Lobby {
     // Orta: oyun kartları
     this.els.hub.innerHTML = '';
     if (!c) {
-      const title = document.createElement('h2');
-      title.textContent = 'Ne oynuyoruz?';
-      this.els.hub.append(title);
-      const big = document.createElement('div');
-      big.className = 'cards iki';
+      const grid = document.createElement('div');
+      grid.className = 'cards';
       const mixed = this.card('🎲', 'Karışık Gece', `${MINI_GAMES.length} oyunun hepsi, karışık sırayla.`, ['10 · 20 · 30 tur'], () => this.setChoice({ kind: 'mixed' }));
       mixed.classList.add('wide');
-      const custom = this.card('🧩', 'Özel Seçim', 'Hangi oyunların oynanacağını ve sırasını sen belirle.', ['Kendi sıran'], () => {
+      const custom = this.card('🧩', 'Özel Seçim', 'Oyunları ve sırayı sen kur.', ['Kendi sıran'], () => {
         this.customItems = [];
         this.editingIndex = null;
         this.customPicking = true;
@@ -142,31 +144,22 @@ export class Lobby {
         this.renderChoice();
       });
       custom.classList.add('wide');
-      big.append(mixed, custom);
-      this.els.hub.append(big);
-      const groups: [string, 'action' | 'quick' | 'social'][] = [['Sosyal', 'social'], ['Kısa oyunlar', 'quick'], ['Aksiyon', 'action']];
-      for (const [label, kind] of groups) {
-        const h = document.createElement('div');
-        h.className = 'cgroup';
-        h.textContent = label;
-        const grid = document.createElement('div');
-        grid.className = 'cards';
-        for (const g of MINI_GAMES.filter((x) => x.kind === kind)) {
-          grid.append(this.card(g.icon, g.title, g.rule, g.tags, () => this.setChoice({ kind: 'single', id: g.id }), g.id));
-        }
-        this.els.hub.append(h, grid);
-      }
+      grid.append(mixed, custom);
+      for (const g of MENU) grid.append(this.card(g.icon, g.title, g.rule, g.tags, () => this.setChoice({ kind: 'single', id: g.id }), g.id));
+      this.els.hub.append(grid);
     }
+    this.area = this.els.hub.childElementCount ? FRONT : WIDE;
     // Sol: seçilen oyunun ayarları
     const box = this.els.choice;
     box.innerHTML = '';
     if (!c) {
-      box.innerHTML = '<div class="pick-hint">Ortadan bir oyun seç →</div>';
+      box.innerHTML = '<div class="pick-hint">Sağdan bir oyun seç →</div>';
       return;
     }
     const meta = c.kind === 'single' ? gameById(c.id) : null;
     const head = document.createElement('div');
     head.className = 'chosen';
+    head.dataset.game = meta?.id ?? '';
     head.innerHTML = `<span class="ic">${meta?.icon ?? (c.kind === 'custom' ? '🧩' : '🎲')}</span><div><b></b><small></small></div>`;
     head.querySelector('b')!.textContent = meta?.title ?? (c.kind === 'custom' ? 'Özel Seçim' : 'Karışık Gece');
     head.querySelector('small')!.textContent = meta?.rule
@@ -235,6 +228,7 @@ export class Lobby {
     const editing = this.editingIndex !== null ? this.customItems[this.editingIndex] : undefined;
     if (editing) this.renderCustomItemSettings(editing);
     else this.renderCustomGrid();
+    this.area = FRONT;
     this.renderCustomOrderPanel();
   }
 
@@ -244,14 +238,12 @@ export class Lobby {
     title.textContent = 'Hangi oyunlar, hangi sırayla?';
     this.els.hub.append(title);
     const hint = document.createElement('p');
-    hint.className = 'cgroup';
-    hint.style.textTransform = 'none';
-    hint.style.letterSpacing = 'normal';
+    hint.className = 'aciklama';
     hint.textContent = 'Bir karta tıkla, sıraya eklensin (aynı oyunu birden fazla kez de ekleyebilirsin)';
     this.els.hub.append(hint);
     const grid = document.createElement('div');
     grid.className = 'cards';
-    for (const g of MINI_GAMES) {
+    for (const g of MENU) {
       grid.append(this.card(g.icon, g.title, g.rule, g.tags, () => {
         this.customItems.push({ id: g.id, rounds: 1 });
         this.editingIndex = this.customItems.length - 1;
@@ -268,6 +260,7 @@ export class Lobby {
     const i = this.editingIndex!;
     const head = document.createElement('div');
     head.className = 'chosen';
+    head.dataset.game = item.id;
     head.innerHTML = `<span class="ic">${g?.icon ?? '❓'}</span><div><b></b><small></small></div>`;
     head.querySelector('b')!.textContent = `${i + 1}. ${g?.title ?? item.id}`;
     head.querySelector('small')!.textContent = g?.rule ?? '';
@@ -340,7 +333,7 @@ export class Lobby {
     head.style.margin = '0 0 .6rem';
     box.append(head);
     if (!this.customItems.length) {
-      box.innerHTML += '<div class="pick-hint">Ortadan oyun ekle →</div>';
+      box.innerHTML += '<div class="pick-hint">Sağdan oyun ekle →</div>';
     } else {
       const list = document.createElement('div');
       list.className = 'custom-order';
@@ -497,7 +490,7 @@ export class Lobby {
   }
 
   setPlayers(players: PlayerInfo[]) {
-    this.els.count.innerHTML = `Oyuncular <b>${players.length}</b>/${MAX_PLAYERS}`;
+    this.els.count.innerHTML = `<b>${players.length}/${MAX_PLAYERS}</b>oyuncu`;
     this.updateStart();
     this.els.list.innerHTML = '';
     if (!players.length) {
@@ -508,16 +501,12 @@ export class Lobby {
     }
     for (const p of players) {
       const li = document.createElement('li');
-      li.className = p.connected ? '' : 'off';
+      li.className = !p.connected ? 'off' : p.ready ? 'ok' : '';
       const nm = document.createElement('span');
       nm.className = 'nm';
       nm.textContent = p.name;
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = !p.connected ? 'bağlantı yok' : p.ready ? 'hazır' : '';
-      tag.classList.toggle('ok', p.connected && p.ready);
       li.innerHTML = avatarSvg(p);
-      li.append(nm, tag);
+      li.append(nm);
       this.els.list.append(li);
     }
 
@@ -534,8 +523,8 @@ export class Lobby {
       let w = this.walkers.get(p.id);
       if (!w) {
         const char = new Character(p);
-        const x = (Math.random() - 0.5) * 20;
-        const z = Math.random() * 10 - 3;
+        const x = this.area.x0 + Math.random() * (this.area.x1 - this.area.x0);
+        const z = this.area.z0 + Math.random() * (this.area.z1 - this.area.z0);
         w = { char, x, z, y: 14, vy: 0, face: 0, speed: 0, input: null, prevJump: false, wander: { x, z, t: 0 } };
         this.walkers.set(p.id, w);
         this.scene.add(char.root);
@@ -554,6 +543,9 @@ export class Lobby {
   update(dt: number) {
     this.snow.update(dt, this.camera.position);
     this.mahalle.update(dt);
+    const area = this.area;
+    this.look += (area.look - this.look) * Math.min(1, dt * 3);
+    this.camera.lookAt(0, this.look, -1);
     const players = new Map(this.app.players().map((p) => [p.id, p]));
     for (const [id, w] of this.walkers) {
       const info = players.get(id);
@@ -564,7 +556,7 @@ export class Lobby {
         // geliştirme: sahte oyuncular rastgele dolaşır
         w.wander.t -= dt;
         if (w.wander.t <= 0) {
-          w.wander = { x: (Math.random() - 0.5) * 2 * BOUND_X, z: BOUND_Z0 + Math.random() * (BOUND_Z1 - BOUND_Z0), t: 2 + Math.random() * 4 };
+          w.wander = { x: area.x0 + Math.random() * (area.x1 - area.x0), z: area.z0 + Math.random() * (area.z1 - area.z0), t: 2 + Math.random() * 4 };
           jump = Math.random() < 0.3;
         }
         const dx = w.wander.x - w.x;
@@ -582,8 +574,10 @@ export class Lobby {
         w.prevJump = j;
       }
       const speed = 9;
-      w.x = Math.max(-BOUND_X, Math.min(BOUND_X, w.x + mx * speed * dt));
-      w.z = Math.max(BOUND_Z0, Math.min(BOUND_Z1, w.z + mz * speed * dt));
+      // Alan daralınca dışarıda kalan ışınlanmaz, hızlıca içeri kayar
+      const keep = (v: number, a: number, b: number) => (v < a ? Math.min(a, v + 14 * dt) : v > b ? Math.max(b, v - 14 * dt) : v);
+      w.x = keep(w.x + mx * speed * dt, area.x0, area.x1);
+      w.z = keep(w.z + mz * speed * dt, area.z0, area.z1);
       const mag = Math.min(1, Math.hypot(mx, mz));
       if (mag > 0.05) {
         const target = Math.atan2(mx, mz);

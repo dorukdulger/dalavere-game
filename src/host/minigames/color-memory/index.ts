@@ -65,7 +65,7 @@ export class ColorMemory extends PartyGame {
         { id: 's', label: 'Doygunluk', value: 0.85 },
         { id: 'l', label: 'Açıklık', value: 0.6 },
       ],
-      buttons: [{ id: 'submit', label: 'BU RENK', side: 'right', color: '#ffc93c' }],
+      buttons: [{ id: 'submit', label: 'BU RENK', side: 'right', color: '#ff6fb5' }],
     };
   }
 

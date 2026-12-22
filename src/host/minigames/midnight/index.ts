@@ -47,7 +47,7 @@ export const clockAt = (r: MidnightRound, elapsed: number) => Math.max(0, r.from
 /** Turun başından gerçek sıfıra kadar geçen süre */
 export const zeroAt = (r: MidnightRound) => r.from / r.speed;
 
-const LAYOUT = { buttons: [{ id: 'now', label: 'ŞİMDİ!', side: 'center' as const, color: '#d81e3a' }] };
+const LAYOUT = { buttons: [{ id: 'now', label: 'ŞİMDİ!', side: 'center' as const, color: '#ff6fb5' }] };
 
 export class Midnight extends PartyGame {
   id = META.id;
