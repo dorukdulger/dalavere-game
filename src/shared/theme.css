@@ -35,6 +35,7 @@
 [data-game="expensive-car"] { --oyun: #ffaba3; }
 [data-game="reverse-escalator"] { --oyun: #90e6e2; }
 [data-game="bug-invasion"] { --oyun: #cdef9c; }
+[data-game="gift-bomb"] { --oyun: #ff9fa9; }
 [data-game="zoomies"] { --oyun: #e2b0ff; }
 
 .av { width: 1.7em; height: 1.92em; flex: none; display: inline-block; vertical-align: -.45em; overflow: visible; }

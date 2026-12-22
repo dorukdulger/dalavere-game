@@ -113,6 +113,8 @@ export type PhoneView =
   | { screen: 'wait'; title: string; message?: string }
   | {
       screen: 'controls'; title: string; /** zemin rengi (shared/theme.css) */ game?: string; /** Tanıtımda gösterilen kontrol satırları */ legend?: string[]; hint?: string; layout: ControlLayout; practice?: boolean;
+      /** Kırmızı alarm: titrer, bu yazı kocaman çıkar (Hediye Bomba: hediye sende) */
+      alarm?: string;
       /** Telefonu nasıl tutsun (tanıtımda gösterilir) */
       hold?: PhoneHold;
       /** Tanıtımda "Hazırım": me = bu telefon hazır mı, n/total = kaç kişi hazır */

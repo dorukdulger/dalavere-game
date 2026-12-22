@@ -304,15 +304,16 @@ const PV = new THREE.Vector3();
  * Kalabalıkta isimler üst üste binmesin: ekranda çakışan etiketler kademe kademe yükselir.
  * Her karede çağrılır; 12 oyuncuda maliyeti yok denecek kadar az.
  */
-export function spreadLabels(chars: Iterable<Character>, camera: THREE.PerspectiveCamera, dt: number, base = 3.3) {
+export function spreadLabels(chars: Iterable<Character>, camera: THREE.PerspectiveCamera, dt: number, height: number | ((c: Character) => number) = 3.3) {
   const list = [...chars].filter((c) => c.root.visible).map((c) => {
+    const base = typeof height === 'number' ? height : height(c);
     PV.copy(c.root.position);
     PV.y += base * c.root.scale.y;
     const depth = PV.distanceTo(camera.position);
     PV.project(camera);
     // Dünya biriminin ekrandaki karşılığı (yükseklik = 2)
     const unit = 1 / (depth * Math.tan((camera.fov * Math.PI) / 360));
-    return { c, x: PV.x * camera.aspect, y: PV.y, w: c.labelWidth * c.labelScale * unit * c.root.scale.x, h: 0.85 * c.labelScale * unit * c.root.scale.y, unit: unit * c.root.scale.y };
+    return { c, base, x: PV.x * camera.aspect, y: PV.y, w: c.labelWidth * c.labelScale * unit * c.root.scale.x, h: 0.85 * c.labelScale * unit * c.root.scale.y, unit: unit * c.root.scale.y };
   });
   list.sort((a, b) => a.y - b.y);
   const placed: typeof list = [];
@@ -324,7 +325,7 @@ export function spreadLabels(chars: Iterable<Character>, camera: THREE.Perspecti
       l.y = hit.y + (hit.h + l.h) / 2 + 1e-4;
     }
     placed.push(l);
-    l.c.liftLabel(base + (l.y - y0) / l.unit, dt);
+    l.c.liftLabel(l.base + (l.y - y0) / l.unit, dt);
   }
 }
 

@@ -1,6 +1,7 @@
 import { ExpensiveCar, META as CAR } from './expensive-car';
 import { ReverseEscalator, META as ESCALATOR } from './reverse-escalator';
 import { BugInvasion, META as BUGS } from './bug-invasion';
+import { GiftBomb, META as GIFT } from './gift-bomb';
 import { ColorMemory, META as COLOR } from './color-memory';
 import { QuickMath, META as MATH } from './quick-math';
 import { FilmFrame, META as FRAME } from './film-frame';
@@ -10,6 +11,7 @@ import { YearWrapped, META as WRAPPED } from './year-wrapped';
 import { Gossip, META as GOSSIP } from './gossip';
 import { Zoomies, META as ZOOMIES } from './zoomies';
 import { Midnight, META as MIDNIGHT } from './midnight';
+import { Series, YARIS } from './series';
 import type { MiniGame } from './types';
 import type { PhoneHold } from '../../shared/protocol';
 
@@ -26,25 +28,36 @@ export interface MiniGameEntry extends MiniGameMeta {
   kind: 'action' | 'quick' | 'social';
   /** Rahat telefon tutuşu: iki başparmakla oynananlar yan, yazı ve tek düğme dik */
   hold: PhoneHold;
-  /** Seçilince en az bu kadar tur oynanır (kullanıcı isteği: aksiyon 3). Zoomies'in bir turu zaten kendi içinde 5 tur. */
-  minRounds: number;
-  make: () => MiniGame;
+  /** Kendi içinde bu kadar tur oynanır ve gece için tek oyun sayılır (aksiyon oyunları); yoksa oyun tek parçadır */
+  rounds?: number;
+  /** rounds: iç tur sayısı (yalnız rounds'u olan oyunlarda) */
+  make: (rounds: number) => MiniGame;
 }
 
 /** Açık mini oyunlar. Yeni oyun = yeni klasör + buraya bir satır. */
 export const MINI_GAMES: MiniGameEntry[] = [
-  { ...CAR, kind: 'action', hold: 'landscape', minRounds: 3, make: () => new ExpensiveCar() },
-  { ...ESCALATOR, kind: 'action', hold: 'landscape', minRounds: 3, make: () => new ReverseEscalator() },
-  { ...BUGS, kind: 'action', hold: 'landscape', minRounds: 3, make: () => new BugInvasion() },
-  { ...ZOOMIES, kind: 'action', hold: 'landscape', minRounds: 1, make: () => new Zoomies() },
-  { ...COLOR, kind: 'quick', hold: 'portrait', minRounds: 1, make: () => new ColorMemory() },
-  { ...MATH, kind: 'quick', hold: 'portrait', minRounds: 1, make: () => new QuickMath() },
-  { ...FRAME, kind: 'quick', hold: 'portrait', minRounds: 1, make: () => new FilmFrame() },
-  { ...TRIVIA, kind: 'quick', hold: 'portrait', minRounds: 1, make: () => new Trivia() },
-  { ...MIDNIGHT, kind: 'quick', hold: 'portrait', minRounds: 1, make: () => new Midnight() },
-  { ...RARE, kind: 'social', hold: 'portrait', minRounds: 1, make: () => new RareAnswer() },
-  { ...WRAPPED, kind: 'social', hold: 'portrait', minRounds: 1, make: () => new YearWrapped() },
-  { ...GOSSIP, kind: 'social', hold: 'portrait', minRounds: 1, make: () => new Gossip() },
+  { ...CAR, kind: 'action', hold: 'landscape', rounds: 3, make: (n) => new Series(() => new ExpensiveCar(), n, YARIS) },
+  { ...ESCALATOR, kind: 'action', hold: 'landscape', rounds: 3, make: (n) => new Series(() => new ReverseEscalator(), n) },
+  { ...BUGS, kind: 'action', hold: 'landscape', rounds: 3, make: (n) => new Series(() => new BugInvasion(), n) },
+  { ...GIFT, kind: 'action', hold: 'landscape', rounds: 3, make: (n) => new Series(() => new GiftBomb(), n) },
+  { ...ZOOMIES, kind: 'action', hold: 'landscape', rounds: 5, make: (n) => new Zoomies(n) },
+  { ...COLOR, kind: 'quick', hold: 'portrait', make: () => new ColorMemory() },
+  { ...MATH, kind: 'quick', hold: 'portrait', make: () => new QuickMath() },
+  { ...FRAME, kind: 'quick', hold: 'portrait', make: () => new FilmFrame() },
+  { ...TRIVIA, kind: 'quick', hold: 'portrait', make: () => new Trivia() },
+  { ...MIDNIGHT, kind: 'quick', hold: 'portrait', make: () => new Midnight() },
+  { ...RARE, kind: 'social', hold: 'portrait', make: () => new RareAnswer() },
+  { ...WRAPPED, kind: 'social', hold: 'portrait', make: () => new YearWrapped() },
+  { ...GOSSIP, kind: 'social', hold: 'portrait', make: () => new Gossip() },
 ];
 
-export const gameById = (id: string) => MINI_GAMES.find((g) => g.id === id);
+/** Gecenin sırasındaki bir oyun: "id" ya da iç tur sayısıyla "id*5" */
+export const turnOf = (id: string, rounds?: number) => (rounds ? `${id}*${rounds}` : id);
+
+/** Hem "id" hem "id*5" ile çalışır */
+export const gameById = (turn: string) => MINI_GAMES.find((g) => g.id === turn.split('*')[0]);
+
+export const makeGame = (turn: string) => {
+  const g = gameById(turn)!;
+  return g.make(Number(turn.split('*')[1]) || (g.rounds ?? 1));
+};

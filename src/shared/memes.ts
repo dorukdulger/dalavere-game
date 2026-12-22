@@ -41,7 +41,7 @@ export const EVENT_SITUATIONS = [
 
 /** Oyunda AÇIK mini oyunlar (registry.ts ile aynı olmalı; test denetler) */
 export const ACTIVE_GAME_IDS = [
-  'expensive-car', 'reverse-escalator', 'bug-invasion', 'zoomies', 'color-memory', 'quick-math',
+  'expensive-car', 'reverse-escalator', 'bug-invasion', 'gift-bomb', 'zoomies', 'color-memory', 'quick-math',
   'film-frame', 'trivia', 'rare-answer', 'year-wrapped', 'gossip', 'midnight',
 ] as const;
 /** Kapsam dışı bırakılan oyunlar (GAME_DESIGN 9): memes.txt satırları hata sayılmasın diye tanınır, klipleri çalmaz */

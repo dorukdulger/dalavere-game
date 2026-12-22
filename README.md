@@ -33,7 +33,7 @@ Port değiştirmek için: `set PORT=4000 && npm start` (PowerShell: `$env:PORT=4
 
 ### Ana menü (hub)
 
-Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda pazar tezgâhlarıdır ve alanlara ayrılır (Sohbet, Hızlı Oyunlar, Aksiyon): **yönetici** karakteriyle bir alanın önünde durunca oyunları açılır, oyunun önünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, aksiyon oyunları en az 3, **Karışık Gece** 10/20/30 tur ya da **Özel Seçim**), sonra Başlat tabelasının önünde durur. Fareyle tıklamak da olur.
+Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda pazar tezgâhlarıdır ve alanlara ayrılır (Sohbet, Hızlı Oyunlar, Aksiyon): **yönetici** karakteriyle bir alanın önünde durunca oyunları açılır, oyunun önünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, aksiyon oyunları en az 3, **Karışık Gece** 10/20/30 oyun ya da **Özel Seçim**), sonra Başlat tabelasının önünde durur. Fareyle tıklamak da olur.
 
 Yönetici ilk giren kişidir; sağdaki katılımcı listesinde bir isme tıklayınca ya da yöneticinin telefonundan başkasına geçer. Tanıtımda "Beklemeden başla", aralarda "Geç", gece sonunda "Tekrar oyna" / "Başka oyun seç" onun telefonunda çıkar.
 
@@ -41,7 +41,7 @@ Yönetici ilk giren kişidir; sağdaki katılımcı listesinde bir isme tıklay�
 
 - **🎁 Sosyal:** Dedikodu (oyuncuların adlarıyla kurulan cümlelerde boşluk doldurma), Kimin 2026'sı? (Wrapped kartları), Nadir Cevap (listeden seç)
 - **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Film Karesi, Bilgi Yarışması, Gece Yarısı (saat gizlenir, tam sıfırda bas)
-- **🏃 Aksiyon:** Pahalı Araba, Ters Merdiven, Böcek İstilası, Zoomies (ışık motorları; herkes kendi telefon ekranından oynar)
+- **🏃 Aksiyon:** Pahalı Araba, Ters Merdiven, Böcek İstilası, Hediye Bomba (elinde patlamadan başkasına geçir), Zoomies (ışık motorları; herkes kendi telefon ekranından oynar). Her biri tek oyundur ama içinde 3 tur (Zoomies'te 5) ve ara puan tablosu vardır
 
 Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin telefonunda kişisel özet) oynar, sonra kürsü.
 
@@ -61,6 +61,8 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | Zoomies (hız, dash, daralma, çarpışma) | `Z` → [zoomies/sim.ts](src/host/minigames/zoomies/sim.ts); tur sayısı, güçler → `T`, `PERKS` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
 | Zoomies görünümü (renkler, zemin temaları, iz yüksekliği) | `THEMES` ve sabitler → [zoomies-world.ts](src/shared/zoomies-world.ts); telefon kamerası `CAM` → [arena3d.ts](src/phone/arena3d.ts); TV kamera açısı `T.camElev`, `T.camAzim` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
 | Böcek İstilası (alan, böcek sıklığı, itme, ilaç, sürü) | `BUG_TUNING` → [bug-invasion/index.ts](src/host/minigames/bug-invasion/index.ts) |
+| Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar) | `B` → [gift-bomb/sim.ts](src/host/minigames/gift-bomb/sim.ts) |
+| Aksiyon oyunlarının iç tur sayısı | `rounds` → [registry.ts](src/host/minigames/registry.ts); ara tablo süresi → [series.ts](src/host/minigames/series.ts) |
 | Meme durum eşikleri (4.1) | [situations.ts](src/host/situations.ts) |
 | Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (45 sn), köşe boyutu (`CORNER_SIZE`), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `MAX_CORNER_CLIPS_PER_GAME` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
 

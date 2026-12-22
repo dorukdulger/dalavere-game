@@ -102,13 +102,13 @@ export const CAR_TUNING = {
   /** En az dönemeç (40 m'de ≥ 45°) ve toplam dönüş (derece; düz halka 360, eski pistler ~700) */
   minBends: 8,
   minTurning: 1100,
-  laps: 3,
+  laps: 2,
   /** Pist üreteci: en dar viraj yarıçapı (yol+kar iç kenarda katlanmasın; dar virajda yol roadWidths ile daralır) */
   minCurveRadius: 20,
   /** Pistin uzak iki parçası arası en az mesafe (karşılıklı duvarlar çakışmasın, ~2×(roadHalfWidth+snowWidth)'ten büyük) */
   minTrackGap: 40,
   /** Sınır süre */
-  timeLimit: 165,
+  timeLimit: 120,
   /** İlk bitirenden sonra diğerlerine kalan süre */
   endAfterFirstFinish: 15,
   countdown: 3,

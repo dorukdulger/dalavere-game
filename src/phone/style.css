@@ -49,6 +49,11 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .head p { margin: 6px 0 0; font-size: 16px; min-height: 1.2em; }
 .head .hint { font-weight: 800; font-size: 18px; }
 .full { position: relative; }
+/* Kırmızı alarm (hediye sende): kontrollerin arkasında bütün ekran yanar */
+.alarm { position: absolute; inset: 0; z-index: 0; display: grid; place-items: start center; padding: 10px 12px; background: #d81f45; color: #fff; font-size: clamp(24px, 7vmin, 40px); line-height: 1.1; font-weight: 800; text-align: center; animation: alarm .45s ease-in-out infinite alternate; pointer-events: none; }
+.alarm ~ .pad-wrap { z-index: 1; }
+.full:has(.alarm) .head { visibility: hidden; }
+@keyframes alarm { to { background: #ff5a4a; } }
 /* Tanıtım: yalnız ne yapacağın ve kocaman Hazırım. Kontroller altta hazır bekler, oyun başlayınca görünür. */
 .intro-card { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 18px; padding: 18px 18px 22px; background: var(--zemin); }
 .intro-card h1 { margin: 0; color: var(--oyun); font-size: 34px; line-height: 1.1; font-weight: 800; }

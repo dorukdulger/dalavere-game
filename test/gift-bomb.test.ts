@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { B, GiftSim, ROOMS, giftCount, type SimEvent } from '../src/host/minigames/gift-bomb/sim';
+import { makeRng } from '../src/shared/rng';
+
+const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
+const DT = 1 / 60;
+const still = () => ({ x: 0, z: 0 });
+
+/** Botlarla turu sonuna kadar oynat */
+function playOut(n: number, seed: number) {
+  const rng = makeRng(seed);
+  const sim = new GiftSim(ids(n), rng);
+  const events: SimEvent[] = [];
+  let broken = '';
+  while (!sim.done && sim.time < 200) {
+    const bots = new Map(sim.alive().map((p, i) => [p.id, sim.botSteer(p.id, sim.time * 0.7 + i)]));
+    for (const [id, b] of bots) if (b.dash && rng.next() < 0.05) sim.dash(id);
+    events.push(...sim.step(DT, (id) => bots.get(id)?.steer ?? still()));
+    if (sim.players.some((p) => !(Math.abs(p.x) <= B.halfX && Math.abs(p.z) <= B.halfZ))) broken = 'salondan çıktı';
+    if (new Set(sim.gifts.map((g) => g.holder)).size !== sim.gifts.length) broken = 'bir kişide iki hediye';
+  }
+  expect(broken).toBe('');
+  return { sim, events };
+}
+
+describe('Hediye Bomba', () => {
+  it('her kalabalıkta tek kişi kalır, tur 20-95 sn sürer, sıralama tam', () => {
+    for (const n of [3, 4, 5, 6, 8, 10, 12]) for (let seed = 1; seed <= 6; seed++) {
+      const { sim, events } = playOut(n, seed);
+      expect(sim.alive(), `${n} kişi`).toHaveLength(1);
+      expect(sim.time).toBeGreaterThan(20);
+      expect(sim.time, `${n} kişi`).toBeLessThan(95);
+      const r = sim.ranking();
+      expect(r[0]).toEqual([sim.alive()[0]!.id]);
+      expect(r.flat().sort()).toEqual(ids(n).sort());
+      expect(events.filter((e) => e.type === 'pass').length).toBeGreaterThan(2);
+    }
+  });
+
+  /** İki kişi yan yana, hediye a'nın elinde */
+  function duel() {
+    const sim = new GiftSim(ids(4), makeRng(3), 0);
+    while (!sim.gifts.length || sim.gifts[0]!.drop > 0) sim.step(DT, still);
+    const g = sim.gifts[0]!;
+    const a = sim.get(g.holder)!;
+    const b = sim.players.find((p) => p !== a)!;
+    sim.players.forEach((p, i) => Object.assign(p, { x: -14 + i * 9, z: 8.5 }));
+    Object.assign(a, { x: 3, z: 8 });
+    Object.assign(b, { x: 5.1, z: 8 });
+    return { sim, g, a, b };
+  }
+
+  it('değince geçer; veren hemen geri almaz, alan sersemler', () => {
+    const { sim, g, a, b } = duel();
+    expect(sim.step(DT, still).map((e) => e.type)).toEqual(['pass']);
+    expect(g.holder).toBe(b.id);
+    expect(b.stun).toBeGreaterThan(0.5);
+    for (let t = 0; t < B.safe - 0.1; t += DT) sim.step(DT, still);
+    expect(g.holder).toBe(b.id);
+    expect(a.safe).toBeGreaterThan(0);
+  });
+
+  it('nazar boncuğu bir kez geri teper', () => {
+    const { sim, g, a, b } = duel();
+    b.charm = true;
+    expect(sim.step(DT, still)[0]).toMatchObject({ type: 'blocked', from: a.id, to: b.id });
+    expect(g.holder).toBe(a.id);
+    expect(b.charm).toBe(false);
+    expect(a.stun).toBeGreaterThan(0);
+  });
+
+  it('süre dolunca elindeki elenir, son anda veren bildirilir', () => {
+    const { sim, g, a, b } = duel();
+    g.fuse = 0.5;
+    const ev: SimEvent[] = [];
+    for (let k = 0; k < 40; k++) ev.push(...sim.step(DT, still));
+    expect(ev.find((e) => e.type === 'boom')).toMatchObject({ id: b.id, out: true, late: a.id });
+    expect(sim.alive()).toHaveLength(3);
+  });
+
+  it('hediye sayısı kalabalığa göre; hep en az bir kişi kurtulur', () => {
+    expect([2, 3, 5, 6, 8, 9, 12].map(giftCount)).toEqual([1, 1, 1, 2, 2, 3, 3]);
+  });
+
+  it('mobilyaların arasından ve duvar dibinden geçilir', () => {
+    for (const room of ROOMS) for (const [i, o] of room.entries()) {
+      for (const p of room.slice(i + 1)) expect(Math.hypot(o.x - p.x, o.z - p.z) - o.r - p.r).toBeGreaterThan(B.radius * 2 + 0.3);
+      expect(B.halfZ + B.radius - Math.abs(o.z) - o.r).toBeGreaterThan(B.radius * 2);
+    }
+  });
+});

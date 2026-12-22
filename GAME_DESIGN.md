@@ -26,21 +26,27 @@ Evde, tek büyük ekran (TV veya laptop) etrafında oynanan 3D parti oyunu. Herk
 Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme → Oyun sıralaması → Puan tablosu ] × oyunlar → Final
 ```
 
-**Oyun blokları (Aralık 20, kullanıcı isteği):** Aynı oyun art arda oynanıyorsa (Özel Seçim'de "×3" ya da tek oyun modu) tur aralarında yalnız tur sonucu gösterilir. Oyunun son turundan sonra: o oyunun **toplam** puanına göre seçilen meme klibi → o oyunun sıralaması ("Hızlı Hesap sıralaması · 2 turun toplamı", yalnız birden çok tur oynandıysa) → genel puan tablosu. Karışık Gece'de aksiyon oyunları 3 turluk blok, ötekiler tek turdur. Test panelinde "🧩 blok" bunu dener.
+**Oyun blokları (Aralık 20, kullanıcı isteği):** Aynı oyun art arda oynanıyorsa (Özel Seçim'de "×3" ya da tek oyun modu) tur aralarında yalnız tur sonucu gösterilir. Oyunun son turundan sonra: o oyunun **toplam** puanına göre seçilen meme klibi → o oyunun sıralaması ("Hızlı Hesap sıralaması · 2 turun toplamı", yalnız birden çok tur oynandıysa) → genel puan tablosu. Test panelinde "🧩 blok" bunu dener.
+
+**Aksiyon oyunları tek oyun, içinde birkaç tur (Aralık 22, kullanıcı isteği: "hepsi Zoomies gibi olsun"; `minigames/series.ts`):** Pahalı Araba, Ters Merdiven, Böcek İstilası ve Hediye Bomba **3 tur**, Zoomies **5 tur** oynanır; gecenin sırasında tek yer tutar. Tanıtım ve "Hazırım" bir kez gelir.
+- **Tur puanı:** turda geçtiğin her kişi için 1, turu tek başına alana +1. Oyunun sıralaması bu puanların toplamıdır; gecenin puanı yalnız en sonda, bu sıralamadan bir kez verilir.
+- **Ara tablo (5 sn):** tur bitince TV'de oyunun kendi tablosu çıkar, satırlar yeni yerine kayar; telefonda o turdaki sıran ve oyundaki toplamın. Sonraki tur tablonun arkasında kurulur, bekleme görünmez. Yönetici "Geç" ile hemen geçer.
+- Sağ üstte "Tur 2/3", sonuncuda "Son tur" yazar (arabada "Yarış 2/3": orada "tur" pistin turudur).
+- Tek Oyun ve Özel Seçim'de aksiyon oyununun iç tur sayısı 3/5/10 seçilir.
 
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
 | Lobi | serbest | QR, katılanlar, meydandaki tezgâhlar | İsim, renk, "Hazırım"; sonra yürüme çubuğu (yönetici oyunu yürüyerek seçer) |
 | Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (hazır olmayanın avatarı sönük) | Kural ve kontroller yazıyla + tek başına kocaman "Hazırım" (Aralık 22, kullanıcı isteği; kontroller oyun başlayınca görünür) |
-| Mini oyun | 60-90 sn | Oyun | Kontrol |
+| Mini oyun | sakin oyun 60-90 sn, aksiyon 2-3,5 dk (iç turlarıyla) | Oyun | Kontrol |
 | Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
 | Meme | en fazla 30 sn (oyun bitince) | Tam ekran klip | Kilitli: "Ekrana bak" |
 | Oyun sıralaması | 6 sn (oyun birden çok tur oynandıysa) | O oyunun turlarının toplamı | O oyundaki sıran |
 | Puan tablosu | 6 sn (oyun bitince) | Animasyonlu sıralama | Toplam puanın |
 
-**Uzunluk seçenekleri:** 10 tur (~30 dk), 20 tur (~60 dk), 30 tur (~90 dk). Varsayılan 10.
+**Uzunluk seçenekleri:** 10 oyun (~30 dk), 20 oyun (~60 dk), 30 oyun (~90 dk). Varsayılan 10.
 
-**Mini oyun sırası (Aralık 22, kullanıcı isteği: aksiyon oyunları en az 3 tur; `night-plan.ts`):** Karışık Gece baştan planlanır. Aksiyon oyunları 3 tur art arda oynanır ve turların en fazla %70'ini tutar; aralarına tek turluk hızlı ve sohbet oyunları eşit dağılır. Gece sakin bir oyunla açılır, 3 turluk bir aksiyonla kapanır (2 kat puanlı son 3 tur aynı oyunda geçer). Zoomies tek tur sayılır, çünkü kendi içinde 5 turdur. En az tur sayısı `registry.ts` → `minRounds`; Tek Oyun ve Özel Seçim'de de altına inilmez.
+**Mini oyun sırası (Aralık 22; `night-plan.ts`):** Karışık Gece bir sakin (hızlı ya da sohbet), bir aksiyon oyunu diye sırayla gider ve hep aksiyonla kapanır. Her tür kendi torbasından çekilir: torba bitmeden aynı oyun tekrar gelmez, aynı oyun art arda gelmez. İç tur sayısı `registry.ts` → `rounds`.
 
 **Yönetici ve bilgisayarsız oynama (Aralık 22, kullanıcı isteği: "oyunu oynarken sürekli bilgisayarı meşgul etmemek lazım"):**
 - Oyunlar meydanda **yılbaşı pazarı tezgâhlarıdır** (`lobby-stalls.ts`), alanlara ayrılır: girişte Sohbet, Hızlı Oyunlar, Karışık Gece, Aksiyon, Özel Seçim; bir alanın önünde durunca o alanın oyunları açılır. Tur sayısı, Başlat ve Geri iki direkli tabeladır. Yönetici önündeki yuvarlak halıda **1,5 sn** (Başlat'ta 2) durunca seçilir: halının içi dolar, yükselen tık sesi gelir, dolunca 0,7 sn yeşil tik ve "✓ … Seçildi" görünür. Meydan ondan sonra değişir: eski tezgâhlar yere iner, yeniler sırayla yerden çıkar; yalnız yazısı değişen tezgâh yerinde kalır. Fareyle tıklamak da çalışır. Yerleşim değişince ayağının altına gelen halı, çıkana kadar seçilmez; ekranda "Halıdan bir çık" yazar.
@@ -48,9 +54,9 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 - Yöneticinin telefonunda ayrıca: "Beklemeden başla" (tanıtım), "Geç" (sonuç, klip, tablo), "Tekrar oyna" / "Başka oyun seç" (gece sonu), Nadir Cevap'ta listede olmayan cevabı geçersiz sayma.
 - Bilgisayar yalnız en başta gerekir: tarayıcı ses için bir "Başlat" tıklaması ister.
 
-**Telefon tutuşu (Aralık 22, kullanıcı isteği):** her oyunun tercih ettiği tutuş `registry.ts` → `hold`. Tanıtımda TV'de büyük telefon çizimi, telefonda kart: "Telefonu yan çevir" (Pahalı Araba, Zoomies, Ters Merdiven, Böcek İstilası) ya da "Telefonu dik tut" (diğerleri).
+**Telefon tutuşu (Aralık 22, kullanıcı isteği):** her oyunun tercih ettiği tutuş `registry.ts` → `hold`. Tanıtımda TV'de büyük telefon çizimi, telefonda kart: "Telefonu yan çevir" (Pahalı Araba, Zoomies, Ters Merdiven, Böcek İstilası, Hediye Bomba) ya da "Telefonu dik tut" (diğerleri).
 
-**Lobide üç mod:** Karışık Gece (tüm oyunlar karışık, 10/20/30 tur), Tek Oyun (bir oyun 1/3/5/10 tur üst üste; aksiyonda 3/5/10), Özel Seçim (host sırayı kendi kurar: bir oyunu sıraya ekler, her eklemenin kaç tur üst üste oynanacağını — 1/3/5/10, aksiyonda en az 3 — ayrıca seçer; aynı oyun sıraya birden fazla kez, farklı tur sayılarıyla eklenebilir; toplam tur = tüm eklemelerin turlarının toplamı, karıştırılmadan tam o sırayla oynanır).
+**Lobide üç mod:** Karışık Gece (tüm oyunlar karışık, 10/20/30 oyun), Tek Oyun (bir oyun 1/3/5/10 tur üst üste; aksiyonda 3/5/10), Özel Seçim (host sırayı kendi kurar: bir oyunu sıraya ekler, her eklemenin kaç tur üst üste oynanacağını — 1/3/5/10, aksiyonda en az 3 — ayrıca seçer; aynı oyun sıraya birden fazla kez, farklı tur sayılarıyla eklenebilir; toplam tur = tüm eklemelerin turlarının toplamı, karıştırılmadan tam o sırayla oynanır).
 
 **Ev sahibi kontrolleri (ekrandaki bilgisayar):** Başlat, Duraklat (`P`), klibi geç (`Boşluk`), oyun müziğini aç/kapat (`M`), turu iptal et ve puansız geç (`Esc`, onay ister).
 
@@ -58,7 +64,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 
 - Bir turda **kesin olarak geçtiğin her kişi için 1 puan** alırsın. Beraberlikte iki taraf da birbirinden puan almaz.
 - Örnek, 5 kişi, beraberlik yok: 4, 3, 2, 1, 0.
-- **Son 3 turda puanlar iki katıdır.** Ekranda açıkça duyurulur. Toplamı 3 tur ya da daha az olan oyunda uygulanmaz (her tur 2 kat olurdu, bir şey değiştirmezdi).
+- **Son 3 oyunda puanlar iki katıdır** (tek oyun modunda son 3 tur). Ekranda açıkça duyurulur. Toplamı 3 ya da daha az olan gecede uygulanmaz (hepsi 2 kat olurdu, bir şey değiştirmezdi).
 - Final eşitliği: önce tur birinciliği sayısı, sonra tur ikinciliği sayısı. Hâlâ eşitse birincilik paylaşılır.
 
 ## 3. Mini oyunlar
@@ -68,7 +74,7 @@ Her mini oyun sonunda şunları döndürür: sıralama (beraberlik olabilir), he
 Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzun süre boş beklemez: elenenler telefondan ekrana zararsız tepki (emoji) atabilir.
 
 ### 3.1 Pahalı Araba (`expensive-car`)
-- **Kural:** 3 turu ilk bitiren kazanır.
+- **Kural:** 2 turu ilk bitiren kazanır. (Aralık 22: 3 → 2 tur; üç yarış art arda oynandığı için. Bir yarış ~70 sn, oyunun tamamı ~3,5 dk, sınır 120 sn.)
 - **Kontrol:** Telefonda altta **SOL · GÜÇ · SAĞ**. Gaz otomatiktir.
 - **Araç (Aralık 18, kullanıcı kararı):** Arabalar klasik **açık mavi dolmuş**: beyaz tavan, yarı saydam camlar (sürücü karakter ve şapkası içeriden görünür), tavanda "DOLMUŞ" tabelası. Oyuncuyu ayırt etmek için bel şeridi ve tabela oyuncunun renginde.
 - **Tur bildirimleri (Mario Kart Faz 3):** TV'de süre sayacının altında liderin turu ("TUR 2/3"); lider son tura girince "🏁 SON TUR!" duyurusu ve gösterge altın renge döner. Telefonda kendi turun artınca ortada "TUR 2/3", son turda "SON TUR! 🏁" (titreşimle).
@@ -117,6 +123,22 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
 - **Akış:** Alan küçülür, böcekler çoğalır. 3 can. İtme beklemesizdir, diğer oyuncuyu kaydırır, can almaz. Böceğe çarpan kendi etrafında döner (kısa sersemleme) ve başında "-1 ❤️" çıkar.
 - **Performans:** Hayatta kalınan sürenin yüzdesi.
 
+### 3.7 Hediye Bomba (`gift-bomb`) — Aralık 22, kullanıcı isteği
+
+Sıcak patates: yılbaşı salonunda elden ele dolaşan, içinde bomba olan hediye. Kural mantığı `gift-bomb/sim.ts` (ayarlar `B`), salon ve eşyalar `salon.ts`, sahne ve telefon `index.ts`.
+
+- **Kural:** Hediye patlarken elinde olan elenir; son kalan kazanır.
+- **Kontrol:** yön çubuğu ve **ATIL** (kısa atılma, 2,6 sn bekleme; hediye elindeyken 1,7 sn).
+- **Hediye:** tavandan birinin eline iner (1,3 sn, kime geldiği bellidir). Elinde olan daha hızlı koşar; birine değince hediye ona geçer. Alan 0,6 sn sersemler, veren 1,2 sn hediye almaz: hediye iki kişi arasında gidip gelmez.
+- **Fitil:** kalabalıkta 6–8,5 sn, az kişi kalınca 8,5–13 sn; süre yazmaz, hediyenin yanıp sönmesi ve tık sesi hızlanır. Patlama yakındakileri iter.
+- **Aynı anda kaç hediye:** 1; 6 kişiden itibaren 2, 9 kişiden itibaren 3. Son iki kişide hep 1. Dağıtım adildir: hediyeyle en az başlayana verilir.
+- **Üç ve daha az kişiyle** herkesin 2 canı var, yoksa tur birkaç saniyede biterdi.
+- **Eşyalar:** ☕ kahve (3,5 sn hızlı), 🧿 nazar boncuğu (bir kez hediyeyi geri çevirir).
+- **Işıklar söner:** turda bir kez, 4 sn; yalnız hediyelerin ışığı kalır.
+- **Salon:** üç mobilya düzeni, her turda başkası. Eşyalar alçaktır, arkasındaki karakter görünür.
+- **Telefon:** hediye sendeyken ekran kırmızı olur, "HEDİYE SENDE! Birine değ!" yazar ve titrer. TV'deki listede de elinde hediye olanın adı kırmızıdır.
+- **Performans:** hayatta kalınan sürenin yüzdesi. Aynı anda patlayanlar berabere. Bir tur 45–80 sn; 120 sn'yi geçerse kalanlar berabere.
+
 ### 3.8 Kısa ve sosyal oyunlar (Aralık 16-17)
 
 Sabit, DOM tabanlı büyük ekran: kamera yok, herkes hep ekranda. Her biri 60-120 sn.
@@ -141,7 +163,7 @@ Sabit, DOM tabanlı büyük ekran: kamera yok, herkes hep ekranda. Her biri 60-1
 - Parçacık ve kamera sarsıntısı (çarpma, düşme, eşya).
 - **Ters Merdiven (50 sn):** olaylar: ⚡ elektrik kesildi (merdiven 3 sn durur), 🔥 indirim çılgınlığı (hızlanır), 🧳 valiz yağmuru (tüm şeritlere aynı anda valiz). 🛍️ poşet yakalayan 2,5 sn sprint atar.
 - **Böcek İstilası (50 sn):** 🧯 böcek ilacı çıkar, alan etrafını temizler; 🕷️ sürü bir yandan sıra halinde akar. İtme gücü artırıldı (Aralık 17).
-- **Pahalı Araba (~50 sn):** yolda parlayan hız şeritleri; liderlik değişince duyuru.
+- **Pahalı Araba (yarış ~70 sn):** yolda parlayan hız şeritleri; liderlik değişince duyuru.
 
 ### 3.10 Zoomies (`zoomies`) — Aralık 16
 
@@ -229,11 +251,11 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `tanitim-<oyun>` | İlgili mini oyun ilk kez açılırken |
 | `kestirme` | Pahalı Araba'da gizli kestirme bulununca (anlık) |
 | `purna` | Geridekine Purna çıkınca (anlık) |
-| `birini-dusurme` | Bir oyuncu başka birini elettirince (anlık) |
+| `birini-dusurme` | Bir oyuncu başka birini elettirince; Hediye Bomba'da hediyeyi son anda geçirip patlatınca (anlık) |
 | `bocek-isirdi` | Böcek İstilası'nda son can gidince (anlık) |
-| `kacin` | Böcek İstilası'nda sürü gelince, Ters Merdiven'de elektrik kesilince (anlık) |
+| `kacin` | Böcek İstilası'nda sürü gelince, Ters Merdiven'de elektrik kesilince, Hediye Bomba'da ışıklar sönünce (anlık) |
 | `kendi-izine` | Zoomies'te biri kendi izine çarpınca (anlık) |
-| `son-iki` | Zoomies'te 3+ kişilik turda son iki motor kalınca (anlık) |
+| `son-iki` | Zoomies ve Hediye Bomba'da 3+ kişilik turda son iki kişi kalınca (anlık) |
 | `daralma` | Zoomies'te arena daralmaya başlayınca (anlık) |
 | `fuze` | Pahalı Araba'da güdümlü kartopu birini vurunca (anlık) |
 | `roket-yedi` | Pahalı Araba'da biri yarışta 2. kez güdümlü kartopu yiyince (yarış başına 1, anlık) |
@@ -355,6 +377,8 @@ interface MiniGameResult {
 ```
 
 - Mini oyun başka mini oyunu import etmez. Puan ve meme bilmez, yalnızca `ctx.emit("shortcut_found", playerId)` gibi olay yayar.
+- İçinde birkaç tur olan oyun `registry.ts` → `rounds` ile tanımlanır; `Series` her tur için yeni bir oyun kurar, eskisini söker. Mini oyun bunu bilmez. Akış için oyunun kimliği `gift-bomb*5` gibi iç tur sayısını da taşıyabilir.
+- `ctx.roundOver(başlık, satırlar)` / `ctx.roundStart()`: ara tablo telefonlara gider, sonra kontroller döner. `ctx.setAlarm(oyuncu, yazı | null)`: kontrolleri yeniden kurmadan telefonu kırmızıya çevirir ve titretir. `skip?()`: yönetici "Geç" deyince ara tablo kısalır.
 - Mini oyun hata fırlatırsa akış yöneticisi turu puansız geçer, gece devam eder.
 - Telefon kontrol düzeni mini oyundan veri olarak gelir. Yeni oyun için telefona özel kod yazmak gerekmemelidir.
 - İstisna: telefonda canlı oyun görüntüsü gereken oyunlar (Zoomies) düzende `arena` alanını kullanır; telefon bunu `src/phone/arena.ts` ile çizer. Canlı durum `ctx.stream(data)` ile `stream` mesajı olarak gider (sunucu saklamaz, yalnızca iletir). Zoomies'in 3B dünyası `src/shared/zoomies-world.ts`'te ortak; three.js telefona yalnızca bu oyun için ayrı parça olarak (lobide boştayken) iner.

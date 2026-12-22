@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { avatarSvg } from '../shared/avatar';
 import { DEFAULT_ROUNDS, MAX_PLAYERS, MIN_PLAYERS, ROUND_OPTIONS } from '../shared/constants';
-import { MINI_GAMES, gameById, type MiniGameEntry } from './minigames/registry';
+import { MINI_GAMES, gameById, turnOf, type MiniGameEntry } from './minigames/registry';
 import type { NetAddress, PlayerInfo, PlayerInput } from '../shared/protocol';
 import { Character, spreadLabels } from '../shared/characters';
 import type { HostApp } from './app';
@@ -35,12 +35,18 @@ const AREAS: Record<AreaId, { title: string; color: string }> = {
 };
 const gamesOf = (area: AreaId) => MINI_GAMES.filter((g) => g.kind === area);
 
-/** Tek oyun için tur seçenekleri (aksiyonda en az 3); karışık gece dokümandaki 10/20/30. */
-const minRounds = (id: string) => gameById(id)?.minRounds ?? 1;
-const roundOptions = (id: string) => [1, 3, 5, 10].filter((r) => r >= minRounds(id));
+/**
+ * Tek oyun için tur seçenekleri; karışık gece dokümandaki 10/20/30 oyun.
+ * Aksiyonda bunlar oyunun iç turlarıdır (series.ts) ve en az 3'tür: gece için yine tek oyun sayılır.
+ */
+const inner = (id: string) => gameById(id)?.rounds;
+const roundOptions = (id: string) => (inner(id) ? [3, 5, 10] : [1, 3, 5, 10]);
+/** Bir oyunun gece sırasındaki yerleri */
+const turnsOf = (id: string, rounds: number) => (inner(id) ? [turnOf(id, rounds)] : Array<string>(rounds).fill(id));
 const DEFAULT_SINGLE_ROUNDS = 3;
 
-const minutes = (rounds: number) => Math.max(2, Math.round(rounds * 2.5));
+/** Tahmini süre: aksiyonun iç turu ~1,3 dk, öteki oyunlar ~2,5, karışık gecede oyun başına ~3 */
+const minutes = (rounds: number, id?: string) => Math.max(2, Math.round(rounds * (!id ? 3 : inner(id) ? 1.3 : 2.5)));
 
 /** Yürüme alanı: tezgâhların önünden kameraya kadar bütün meydan */
 const AREA = { x0: -17, x1: 17, z0: -3.5, z1: 16.5 };
@@ -208,7 +214,7 @@ export class Lobby {
     const list = this.row([
       this.areaStall('social'),
       this.areaStall('quick'),
-      { id: 'mixed', title: 'Karışık Gece', sub: 'Hepsi, karışık', icons: ['🎲', '🎄', '🎲'], color: PEMBE, tell: ['Karışık Gece', 'Karışık sırayla; aksiyon oyunları en az 3 tur'], pick: () => this.setChoice({ kind: 'mixed' }) },
+      { id: 'mixed', title: 'Karışık Gece', sub: 'Hepsi, karışık', icons: ['🎲', '🎄', '🎲'], color: PEMBE, tell: ['Karışık Gece', 'Bir sakin oyun, bir aksiyon oyunu'], pick: () => this.setChoice({ kind: 'mixed' }) },
       this.areaStall('action'),
       { id: 'custom', title: 'Özel Seçim', sub: 'Sırayı sen kur', icons: ['📝'], color: MAVI, tell: ['Özel Seçim', 'Oyunları ve sırayı sen kur'], pick: () => this.startCustom() },
     ]);
@@ -236,10 +242,11 @@ export class Lobby {
     const color = c.kind === 'single' ? COLOR_OF.get(c.id)! : PEMBE;
     if (c.kind !== 'custom') {
       const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : roundOptions(c.id);
-      list.push(...this.row(options.map((r) => ({ id: `r${r}`, title: `${r} tur`, sub: `~${minutes(r)} dk`, color, ghost: r !== this.rounds, on: r === this.rounds, pick: () => this.setRounds(r) })), 'post'));
+      const unit = c.kind === 'mixed' ? 'oyun' : 'tur';
+      list.push(...this.row(options.map((r) => ({ id: `r${r}`, title: `${r} ${unit}`, sub: `~${minutes(r, c.kind === 'single' ? c.id : undefined)} dk`, color, ghost: r !== this.rounds, on: r === this.rounds, pick: () => this.setRounds(r) })), 'post'));
     }
     const can = this.canStart();
-    list.push(this.front(0, 11, { id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} tur` : undefined, color: PEMBE, disabled: !can, hold: 2, pick: () => this.start() }));
+    list.push(this.front(0, 11, { id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} ${c.kind === 'mixed' ? 'oyun' : 'tur'}` : undefined, color: PEMBE, disabled: !can, hold: 2, pick: () => this.start() }));
     list.push(this.front(-11.5, 7.5, { id: 'back', title: c.kind === 'custom' ? '← Sırayı düzenle' : '← Geri', color: MAVI, ghost: true, pick: () => this.goBack() }));
     if (c.kind === 'single' && c.id === 'expensive-car') {
       const now = carTheme();
@@ -279,7 +286,7 @@ export class Lobby {
   }
 
   private addCustom(id: string) {
-    this.customItems.push({ id, rounds: minRounds(id) });
+    this.customItems.push({ id, rounds: inner(id) ?? 1 });
     this.editingIndex = null;
     this.renderChoice();
   }
@@ -332,7 +339,12 @@ export class Lobby {
   }
 
   private start() {
-    if (this.choice && this.canStart()) this.app.startGame(this.rounds, this.gameIds(), this.choice.kind);
+    const c = this.choice;
+    if (!c || !this.canStart()) return;
+    const ids = this.gameIds();
+    // Tek oyunda aksiyon: turlar oyunun içinde, gece tek oyunluk
+    const turns = c.kind === 'mixed' ? this.rounds : c.kind === 'custom' ? ids.length : inner(c.id) ? 1 : this.rounds;
+    this.app.startGame(turns, ids, c.kind);
   }
 
   /** Meydanın üstündeki tek satır: yönetici ne yapacak, ya da üstünde durduğu oyunun kuralı */
@@ -353,7 +365,7 @@ export class Lobby {
       : this.stalls.stuck ? ['Halıdan bir çık', 'Sonra seçmek istediğinin önünde dur']
       : !boss ? ['Hoş geldiniz', 'QR kodu telefonunla okut']
       : this.customPicking ? [`Sırayı ${boss.name} kuruyor`, 'Eklemek için oyunun önünde dur']
-      : this.choice ? [`${boss.name} başlatacak`, 'Tur sayısının, sonra Başlat’ın önünde dur']
+      : this.choice ? [`${boss.name} başlatacak`, `${this.choice.kind === 'mixed' ? 'Oyun' : 'Tur'} sayısının, sonra Başlat’ın önünde dur`]
       : [`Oyunu ${boss.name} seçiyor`, boss.fake ? 'Test: yön tuşlarıyla yürüt, bir tezgâhın önünde dur' : 'Bir tezgâhın önünde dur'];
     el.querySelector('b')!.textContent = title;
     el.querySelector('span')!.textContent = text;
@@ -385,7 +397,7 @@ export class Lobby {
   private get rounds(): number {
     if (this.choice?.kind === 'mixed') return this.roundsMixed;
     if (this.choice?.kind === 'custom') return this.choice.items.reduce((sum, it) => sum + it.rounds, 0);
-    return Math.max(this.roundsSingle, this.choice ? minRounds(this.choice.id) : 1);
+    return Math.max(this.roundsSingle, this.choice && inner(this.choice.id) ? 3 : 1);
   }
 
   private renderChoice() {
@@ -404,7 +416,7 @@ export class Lobby {
     head.innerHTML = `<span class="ic">${meta?.icon ?? (c.kind === 'custom' ? '🧩' : '🎲')}</span><div><b></b><small></small></div>`;
     head.querySelector('b')!.textContent = meta?.title ?? (c.kind === 'custom' ? 'Özel Seçim' : 'Karışık Gece');
     head.querySelector('small')!.textContent = meta?.rule
-      ?? (c.kind === 'custom' ? c.items.map((it) => `${gameById(it.id)?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}`).join(' → ') : 'Karışık sırayla; aksiyon oyunları en az 3 tur');
+      ?? (c.kind === 'custom' ? c.items.map((it) => `${gameById(it.id)?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}`).join(' → ') : 'Bir sakin oyun, bir aksiyon oyunu');
     const back = document.createElement('button');
     back.className = 'back';
     back.textContent = c.kind === 'custom' ? '← Sırayı düzenle' : '← Oyun değiştir';
@@ -420,13 +432,13 @@ export class Lobby {
     } else {
       const row = document.createElement('div');
       row.className = 'row';
-      row.innerHTML = '<label>Kaç tur?</label>';
+      row.innerHTML = `<label>Kaç ${c.kind === 'mixed' ? 'oyun' : 'tur'}?</label>`;
       const seg = document.createElement('div');
       seg.className = 'seg';
       const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : roundOptions(c.id);
       for (const r of options) {
         const b = document.createElement('button');
-        b.innerHTML = `${r}<small>~${minutes(r)} dk</small>`;
+        b.innerHTML = `${r}<small>~${minutes(r, c.kind === 'single' ? c.id : undefined)} dk</small>`;
         b.classList.toggle('on', r === this.rounds);
         b.onclick = () => this.setRounds(r);
         seg.append(b);
@@ -558,8 +570,8 @@ export class Lobby {
     const c = this.choice;
     if (!c) return [];
     if (c.kind === 'mixed') return MINI_GAMES.map((g) => g.id);
-    if (c.kind === 'custom') return c.items.flatMap((it) => Array<string>(it.rounds).fill(it.id));
-    return [c.id];
+    if (c.kind === 'custom') return c.items.flatMap((it) => turnsOf(it.id, it.rounds));
+    return [turnsOf(c.id, this.rounds)[0]!];
   }
 
   private updateStart() {
@@ -568,7 +580,7 @@ export class Lobby {
     const connected = this.app.players().filter((p) => p.connected).length;
     const can = connected >= MIN_PLAYERS;
     btn.disabled = !can;
-    btn.textContent = can ? `Başlat (${this.rounds} tur)` : `En az ${MIN_PLAYERS} kişi gerekli (${connected}/${MIN_PLAYERS})`;
+    btn.textContent = can ? `Başlat (${this.rounds} ${this.choice?.kind === 'mixed' ? 'oyun' : 'tur'})` : `En az ${MIN_PLAYERS} kişi gerekli (${connected}/${MIN_PLAYERS})`;
   }
 
   show() {
@@ -593,7 +605,7 @@ export class Lobby {
     const top = Object.entries(s.scores.totals).sort((a, b) => b[1] - a[1])[0];
     const leader = top && s.players.find((p) => p.id === top[0])?.name;
     box.innerHTML = '<b>Kaldığın yerden devam et</b><span></span><button class="startbtn">Devam et</button><button class="back">Kaydı sil</button>';
-    box.querySelector('span')!.textContent = `${s.round < s.totalRounds ? `Sıradaki tur ${s.round + 1}/${s.totalRounds}` : 'Turlar bitti, sıra finalde'}${leader ? ` · Önde: ${leader} (${top[1]})` : ''}`;
+    box.querySelector('span')!.textContent = `${s.round < s.totalRounds ? `Sıradaki ${s.mode === 'single' ? 'tur' : 'oyun'} ${s.round + 1}/${s.totalRounds}` : 'Oyunlar bitti, sıra finalde'}${leader ? ` · Önde: ${leader} (${top[1]})` : ''}`;
     box.querySelector<HTMLButtonElement>('.startbtn')!.onclick = () => this.app.resumeNight();
     box.querySelector<HTMLButtonElement>('.back')!.onclick = () => {
       this.app.saveNight(null);

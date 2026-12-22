@@ -24,7 +24,6 @@ export const META = {
 };
 
 const T = {
-  rounds: 5,
   countdown: 3,
   overTime: 3.8,
   perkTime: 12,
@@ -47,9 +46,6 @@ export const PERKS: Record<PerkId, { icon: string; name: string; desc: string; m
   phase: { icon: '👻', name: 'Hayalet Dash', desc: 'Dash atarken izlerden geç', max: 1 },
 };
 const PERK_IDS = Object.keys(PERKS) as PerkId[];
-/** Bu turda kontroller ters (5 turda 3. tur) */
-const REVERSED_ROUND = Math.floor(T.rounds / 2) + 1;
-
 const PLAY_LAYOUT: ControlLayout = {
   key: 'zoom',
   arena: 'zoomies',
@@ -117,6 +113,13 @@ export class Zoomies implements MiniGame {
   private hudT = 0;
   private calloutT = 0;
 
+  /** Bu turda kontroller ters (5 turda 3., 3 turda 2.); tek turda yok */
+  private reversedRound: number;
+
+  constructor(private rounds = 5) {
+    this.reversedRound = rounds > 1 ? Math.floor(rounds / 2) + 1 : 0;
+  }
+
   isAvailable(ctx: Pick<GameContext, 'players'>) {
     return ctx.players.length >= 1;
   }
@@ -165,7 +168,7 @@ export class Zoomies implements MiniGame {
 
   /** Turların yarısından sonraki ilk tur: SOL sağa, SAĞ sola döndürür */
   private get reversed() {
-    return this.round === REVERSED_ROUND;
+    return this.round === this.reversedRound;
   }
 
   /** Ters turda basılan düğmenin gerçek yönü */
@@ -289,7 +292,7 @@ export class Zoomies implements MiniGame {
       for (const r of this.riders.values()) this.hints.maybe(r.info.id, this.statusHint(r), (t) => this.ctx.setHint(r.info.id, t));
     } else if (this.phase === 'over') {
       if (this.phaseT >= T.overTime) {
-        if (this.round >= T.rounds) {
+        if (this.round >= this.rounds) {
           this.phase = 'done';
           this.lockAllFinal();
         } else this.startPerks();
@@ -370,7 +373,7 @@ export class Zoomies implements MiniGame {
     const snap: ZoomSnap = {
       g: 'zoomies',
       r: this.round,
-      rs: T.rounds,
+      rs: this.rounds,
       rv: this.reversed ? 1 : 0,
       ph: this.phase === 'play' ? 'play' : this.phase === 'over' ? 'over' : 'count',
       cd: this.phase === 'count' ? Math.max(0, T.countdown - this.phaseT) : this.phase === 'ready' ? T.countdown : 0,
@@ -417,10 +420,10 @@ export class Zoomies implements MiniGame {
       else ranking.push([r.info.id]);
       prev = k;
     }
-    const max = Math.max(1, T.rounds * this.riders.size);
+    const max = Math.max(1, this.rounds * this.riders.size);
     const performance: Record<string, number> = {};
     for (const r of all) performance[r.info.id] = Math.min(100, Math.round((r.score / max) * 100));
-    return { ranking, performance };
+    return { ranking, performance, notes: Object.fromEntries(all.map((r) => [r.info.id, `${this.rounds} turda ${r.score}`])) };
   }
 
   dispose() {
@@ -590,8 +593,8 @@ export class Zoomies implements MiniGame {
     this.hudT = 0.2;
     const alive = this.sim.aliveCount();
     this.hud.top.textContent = this.phase === 'perk'
-      ? `Güç seçimi · Tur ${this.round + 1}/${T.rounds} geliyor${this.round + 1 === REVERSED_ROUND ? ' · ters kontrol turu!' : ''}`
-      : `Tur ${this.round}/${T.rounds} · ${alive} canlı${this.reversed ? ' · TERS KONTROL' : ''}`;
+      ? `Güç seçimi · Tur ${this.round + 1}/${this.rounds} geliyor${this.round + 1 === this.reversedRound ? ' · ters kontrol turu!' : ''}`
+      : `Tur ${this.round}/${this.rounds} · ${alive} canlı${this.reversed ? ' · TERS KONTROL' : ''}`;
     this.hud.top.classList.toggle('warn', this.sim.half < this.sim.H - 0.05 && this.phase === 'play');
     const rows = [...this.riders.values()]
       .sort((a, b) => b.score - a.score || b.wins - a.wins)

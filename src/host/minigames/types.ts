@@ -35,6 +35,12 @@ export interface GameContext {
   musicRate?(rate: number): void;
   /** Oyuncunun işi bitti: telefonu seyirci/emoji ekranına geçer. */
   markDone(playerId: string, title: string): void;
+  /** Telefon alarmı: ekran kırmızı yanar, titrer, kocaman bu yazı çıkar (kontroller yerinde kalır). null: kapat */
+  setAlarm?(playerId: string, text: string | null): void;
+  /** Kendi içinde tur oynayan oyunun (series.ts) ara sıralaması: biten turun telefon ekranları */
+  roundOver?(title: string, rows: { id: string; place: number; points: number; total: number }[]): void;
+  /** Sonraki iç tur başlıyor: herkes yeniden kumandada */
+  roundStart?(): void;
 }
 
 export interface MiniGameResult {
@@ -44,6 +50,8 @@ export interface MiniGameResult {
   performance: Record<string, number>;
   /** yalnızca yarış: 1. ve 2. arası saniye */
   marginSeconds?: number;
+  /** Sonuç tablosunda ismin yanındaki küçük not (ör. "3 turda 14") */
+  notes?: Record<string, string>;
 }
 
 export interface MiniGame {
@@ -60,11 +68,11 @@ export interface MiniGame {
   onInput(playerId: string, input: PlayerInput): void;
   update(dt: number): void;
   isFinished(): boolean;
+  /** "Geç": oyunun içindeki bekleme ekranı (ara sıralama) hemen kapansın */
+  skip?(): void;
   getResult(): MiniGameResult;
   /** sahne, dinleyici ve GPU kaynakları temizlenir */
   dispose(): void;
   /** YALNIZCA GELİŞTİRME: sahte telefonlar için otomatik pilot. Oyunda bot olarak sunulmaz. */
   devAutopilot?(playerId: string, dt: number): PlayerInput;
 }
-
-export type MiniGameFactory = () => MiniGame;

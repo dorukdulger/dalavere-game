@@ -245,6 +245,18 @@ function setIntroCard(full: HTMLElement, v: ControlsScreen) {
   syncAdmin();
 }
 
+/** Kırmızı alarm: ekranın tamamı yanar, telefon titrer; kontroller yerinde kalır (parmak kopmaz) */
+function setAlarm(full: HTMLElement, text: string | undefined) {
+  let box = full.querySelector<HTMLElement>('.alarm');
+  if (!text) return box?.remove();
+  if (!box) {
+    box = el('div', 'alarm');
+    full.prepend(box);
+    navigator.vibrate?.([90, 60, 160]);
+  }
+  box.textContent = text;
+}
+
 function render(force = false): void {
   // Yalnızca ipucu ya da deneme rozeti değiştiyse kontrolleri yeniden kurma (kaydırıcı/parmak takibi bozulmasın;
   // 3B arena tanıtımdan oyuna geçerken baştan kurulmasın)
@@ -253,6 +265,7 @@ function render(force = false): void {
     const hint = document.getElementById('hint');
     if (k === controlsKey && hint && controls) {
       hint.textContent = view.hint ?? '';
+      setAlarm(hint.closest<HTMLElement>('.full')!, view.alarm);
       setIntroCard(hint.closest<HTMLElement>('.full')!, view);
       renderedKey = JSON.stringify(view);
       return;
@@ -295,6 +308,7 @@ function render(force = false): void {
       full.append(head, wrap);
       app.append(full);
       controls = mountControls(wrap, view.layout, sendInput, net.playerId);
+      setAlarm(full, view.alarm);
       setIntroCard(full, view);
       break;
     }
