@@ -18,6 +18,8 @@ export const RESULT_SITUATIONS = [
   'dort-puan',
   /** Oyunun sıralamasında sonuncu ikili (tam 2 kişi sonda berabere) */
   'son-ikili',
+  /** Her oyunun sonuncusu (özel bir durum tutmadıysa). Kendi klibi yoksa açık ara sonuncu klipleri çalar */
+  'sonuncu',
   'normal-galibiyet',
 ] as const;
 

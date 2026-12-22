@@ -215,7 +215,7 @@ export class ExpensiveCar implements MiniGame {
     if (this.snow) this.scene.add(this.snow.points);
     this.scene.add(this.bursts.points);
     this.scene.add(this.skids.mesh);
-    ctx.stage.show({ scene: this.scene, camera: this.camera });
+    ctx.stage.show({ scene: this.scene, camera: this.camera, spare: 0.2 });
     // Tanıtım sırasında pistin üstünden yavaş uçuş.
     this.stopPreview = ctx.stage.addTicker((dt) => {
       if (this.phase !== 'preview') return;

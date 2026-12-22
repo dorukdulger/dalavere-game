@@ -25,6 +25,8 @@ export const SITUATION_THRESHOLDS = {
   midStreak: 4,
   /** orta-sirada en az bu kadar oyuncuyla anlamlı */
   midMinPlayers: 4,
+  /** sonuncu: sonda en fazla bu kadar kişi berabereyse */
+  lastMax: 3,
 };
 const T = SITUATION_THRESHOLDS;
 
@@ -81,6 +83,14 @@ function overallPlaces(totals: Record<string, number>, players: string[]): Recor
 function leaders(totals: Record<string, number>, players: string[]): Set<string> {
   const max = Math.max(...players.map((p) => totals[p] ?? 0));
   return new Set(players.filter((p) => (totals[p] ?? 0) === max));
+}
+
+export type ClipSlot = 'event' | 'last' | 'winner';
+const WINNER = ['uyanis', 'ezici-galibiyet', 'son-anda', 'normal-galibiyet'];
+const LAST = ['ust-uste-sonuncu', 'acik-ara-sonuncu', 'son-ikili', 'sonuncu'];
+/** Durum oyun sonundaki hangi klibe aday: olay, sonuncu, birinci (bu sırayla çalarlar) */
+export function clipSlot(id: string): ClipSlot {
+  return WINNER.includes(id) ? 'winner' : LAST.includes(id) ? 'last' : 'event';
 }
 
 const shared = (ids: string[]) => (ids.length > 1 ? ids : undefined);
@@ -201,6 +211,9 @@ export function pickSituations(f: RoundFacts, memory: SituationMemory): { picks:
     const four = f.ranking.flat().find((id) => f.blockPoints![id] === 4 && !skip.has(id));
     if (four) picks.push({ id: 'dort-puan', subject: four });
   }
+
+  // 7e. sonuncu: üsttekiler tutmasa da her oyunun sonuncusu anılır (kalabalık beraberlikte sonuncu denmez)
+  if (lastGroup && lastGroup.length <= T.lastMax) picks.push({ id: 'sonuncu', subject: lastGroup[0], tied: shared(lastGroup) });
 
   // 8. normal-galibiyet
   picks.push({ id: 'normal-galibiyet', subject: winner, tied: shared(winners) });

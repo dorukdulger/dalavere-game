@@ -241,9 +241,11 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .pad.filled .locked { color: #fff; text-shadow: 0 2px 8px #000c, 0 0 2px #000; }
 
 /* Cevap kartları (Dedikodu oylaması) */
-.btn.answer-card { background: #ffffff1c; color: var(--text); font-size: 17px; font-weight: 700; line-height: 1.25; text-align: left; place-items: start; padding: 12px; border-radius: 12px; overflow: hidden; }
-.btn.answer-card.down { background: var(--altin); color: var(--murekkep); filter: none; }
-.choices:has(.answer-card:nth-child(7)) .btn.answer-card { font-size: 15px; padding: 8px 10px; }
+/* Alt alta tam genişlik; 7 ve fazlası iki sütun. Punto: controls.ts fitCards */
+.choices:has(.answer-card) { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 118px); align-content: center; }
+.choices:has(.answer-card:nth-child(8)) { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
+.choices .btn.answer-card { background: #ffffff1c; color: var(--text); font-size: 20px; font-weight: 800; line-height: 1.18; text-align: center; padding: 6px 14px; border-radius: 18px; overflow: hidden; overflow-wrap: break-word; }
+.choices .btn.answer-card.down { background: var(--altin); color: var(--murekkep); filter: none; }
 
 /* ---- 3B arena (Zoomies, Pahalı Araba): tam ekran takip kamerası, düğmeler görüntünün üstünde ---- */
 /* Arenada başlık ve ipucu gizli */

@@ -18,6 +18,39 @@ export function giftModel(): { group: THREE.Group; mats: THREE.MeshLambertMateri
   return { group, mats, spark };
 }
 
+/** Eşyanın ne yaptığı: üstünde yazar, alınca TV ve telefon söyler */
+export const ITEMS: Record<ItemKind, { icon: string; sign: string; color: string }> = {
+  coffee: { icon: '☕', sign: 'HIZ', color: '#ffdc85' },
+  charm: { icon: '🧿', sign: 'KORUMA', color: '#8fdcff' },
+};
+
+/** Kameraya bakan küçük tabela */
+function sign(text: string, color: string): THREE.Sprite {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 72;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#141a40';
+  g.beginPath();
+  g.roundRect(2, 2, 252, 68, 34);
+  g.fill();
+  g.font = '900 46px Nunito, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = color;
+  g.fillText(text, 128, 38);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false }));
+  s.scale.set(3.4, 0.96, 1);
+  return s;
+}
+
+/** Nazar boncuğu taşıyanın çevresindeki baloncuk */
+export function shieldModel(): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
+  return new THREE.Mesh(new THREE.SphereGeometry(2.3, 28, 18), new THREE.MeshBasicMaterial({ color: '#5cc4ff', transparent: true, opacity: 0.3, depthWrite: false }));
+}
+
 /** Yerdeki eşya: Türk kahvesi (hız) ya da nazar boncuğu (kalkan) */
 export function itemModel(kind: ItemKind): THREE.Group {
   const k = new Kit();
@@ -32,5 +65,9 @@ export function itemModel(kind: ItemKind): THREE.Group {
       disc('#101428', 0.42, e * 0.12);
     }
   }
-  return k.build();
+  const group = k.build();
+  const label = sign(ITEMS[kind].sign, ITEMS[kind].color);
+  label.position.y = 2.9;
+  group.add(label);
+  return group;
 }

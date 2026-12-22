@@ -3,6 +3,10 @@ import * as THREE from 'three';
 export interface SceneView {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  /** Görüntünün solunda oyun alanı olmayan pay (0..1): oyuncu listesinin altı. Köşe klibi önce buraya sığar */
+  spare?: number;
+  /** Oyuncu listesinin sağ kenarı (0..1): liste uzayınca da oyun alanının üstüne binmesin diye görüntü hep bunun sağında kalır */
+  room?: number;
 }
 
 /**
@@ -23,6 +27,9 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   }`,
 );
 
+const KEEP = new THREE.Matrix4();
+const SQUEEZE = new THREE.Matrix4();
+
 /** Tek WebGL renderer; o an hangi sahne gösterilecekse onu çizer. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -36,6 +43,9 @@ export class Stage {
   /** 0 tam · 1 düşük çözünürlük · 2 ayrıca gölgesiz */
   quality = 0;
   private slow = 0;
+  /** Ekranın solunda köşe klibine ayrılan pay (0..1): istenen ve şu anki (yumuşak geçer) */
+  private asideWant = 0;
+  private aside = 0;
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -64,9 +74,31 @@ export class Stage {
     if (view) {
       view.camera.aspect = window.innerWidth / window.innerHeight;
       view.camera.updateProjectionMatrix();
+      this.aside = view.room ?? 0;
       this.slow = -4; // sahne kurulurken takılması sayılmasın
       this.applyQuality();
     }
+  }
+
+  /** Köşe klibi çalarken oyun görüntüsü sağdaki boş alana sığdırılır: klip hiçbir oyuncuyu örtmez. 0: tam ekran */
+  makeRoom(left: number) {
+    this.asideWant = left;
+  }
+
+  /** Oyunun kamerasına dokunmadan yalnız çizimde: görüntünün [spare, 1] bölümü ekranın [aside, 1] bölümüne iner */
+  private render(view: SceneView, dt: number) {
+    this.aside += (Math.max(this.asideWant, view.room ?? 0) - this.aside) * Math.min(1, dt * 9);
+    const spare = view.spare ?? 0;
+    const k = Math.min(1, (1 - this.aside) / (1 - spare));
+    if (k > 0.999) return this.renderer.render(view.scene, view.camera);
+    const { projectionMatrix: m, projectionMatrixInverse: inv } = view.camera;
+    KEEP.copy(m);
+    // Sağ kenar yerinde kalır, dikeyde ortalanır
+    m.premultiply(SQUEEZE.set(k, 0, 0, 1 - k, 0, k, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
+    inv.copy(m).invert();
+    this.renderer.render(view.scene, view.camera);
+    m.copy(KEEP);
+    inv.copy(KEEP).invert();
   }
 
   addTicker(fn: (dt: number) => void): () => void {
@@ -114,7 +146,7 @@ export class Stage {
         console.error(err);
       }
     }
-    if (this.view) this.renderer.render(this.view.scene, this.view.camera);
+    if (this.view) this.render(this.view, dt);
     else this.renderer.clear();
   }
 }

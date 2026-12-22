@@ -32,8 +32,10 @@ export const B = {
   pause: 1.7,
   blastRadius: 5.5,
   blastForce: 22,
-  coffeeTime: 3.5,
-  coffeeSpeed: 1.3,
+  /** Kahve: korumaz, hızlandırır; ATIL da neredeyse beklemeden yenilenir */
+  coffeeTime: 5,
+  coffeeSpeed: 1.45,
+  coffeeDashCooldown: 0.6,
   itemEvery: [4.5, 7.5] as const,
   itemLife: 9,
   itemMax: 2,
@@ -298,6 +300,7 @@ export class GiftSim {
 
   private move(p: SimPlayer, dt: number, s: Steer) {
     for (const k of ['dash', 'dashCd', 'stun', 'safe', 'coffee'] as const) p[k] = Math.max(0, p[k] - dt);
+    if (p.coffee > 0) p.dashCd = Math.min(p.dashCd, B.coffeeDashCooldown);
     const len = Math.hypot(s.x, s.z);
     const mag = p.stun > 0 ? 0 : Math.min(1, len);
     if (mag > 0.05) {

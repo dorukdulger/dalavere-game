@@ -95,7 +95,24 @@ export function startsWithLetter(raw: string, letter: string): boolean {
   return normalizeAnswer(raw)[0] === normalizeAnswer(letter)[0];
 }
 
-/** Yalnız sen: 3 · iki kişi: 1 · üç ve fazlası: 0 */
-export function pointsFor(count: number): number {
-  return count === 1 ? 3 : count === 2 ? 1 : 0;
+/** Cevabın genel bilinirliği: 0 herkesin aklına gelir · 1 az bilinir · 2 nadir */
+export type Rarity = 0 | 1 | 2;
+export const RARITY = [
+  { name: 'yaygın', points: 1 },
+  { name: 'az bilinen', points: 3 },
+  { name: 'nadir', points: 5 },
+] as const;
+/** Listede olmayan ama kabul edilen cevap: gerçekten nadir mi, yoksa yanlış mı belli değil */
+const UNLISTED: Rarity = 1;
+
+/** answers çok bilinenden nadire sıralı; tiers: [yaygın sayısı, az bilinen sayısı], kalanı nadir */
+export function rarityOf(display: string, listed: boolean, answers: readonly string[], tiers: readonly [number, number]): Rarity {
+  const i = listed ? answers.findIndex((a) => a.split('|')[0]!.trim() === display) : -1;
+  if (i < 0) return UNLISTED;
+  return i < tiers[0] ? 0 : i < tiers[0] + tiers[1] ? 1 : 2;
+}
+
+/** Nadir cevap çok puan; aynı cevabı yazanlar puanı bölüşür (aşağı yuvarlanır) */
+export function pointsFor(rarity: Rarity, count: number): number {
+  return Math.floor(RARITY[rarity].points / Math.max(1, count));
 }

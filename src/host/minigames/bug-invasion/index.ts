@@ -168,7 +168,7 @@ export class BugInvasion implements MiniGame {
     this.camBase.copy(this.camera.position);
     this.buildHud();
     this.place(0);
-    ctx.stage.show({ scene: this.scene, camera: this.camera });
+    ctx.stage.show({ scene: this.scene, camera: this.camera, spare: 0.24 });
     for (const p of ctx.players) ctx.setHint(p.id, '❤️❤️❤️ Böceklerden kaç!');
   }
 

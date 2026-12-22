@@ -24,10 +24,12 @@ const INSTANT_SEEN_GAP = 25;
  */
 const INSTANT_REPEAT_GAP = 30;
 /**
- * Köşe kutusunun en büyük boyu: ekran yüksekliğinin ve genişliğinin bu kadarı.
- * Kullanıcı kararı (Aralık 21): 0,40 "bir tık küçük", 0,50 "biraz fazla büyük" geldi → arası.
+ * Köşe kutusunun en büyük boyu: ekran yüksekliğinin h, genişliğinin w kadarı. Sol altta durur, oyun görüntüsü yanına
+ * çekilir (Aralık 23, kullanıcı: sağ altta oyuncuların üstünü örtüyordu). Yatay videoda w büyürse harita küçülür.
  */
-const CORNER_SIZE = 0.43;
+const CORNER_SIZE = { w: 0.35, h: 0.5 };
+/** Kutu ile oyun görüntüsü arası (ekran genişliğinin payı) */
+const CORNER_GAP = 0.025;
 /** Bu orandan daha dikey görseller (uzun yazı ekran görüntüleri) yukarıdan aşağı kayar */
 const SCROLL_ASPECT = 1.7;
 
@@ -59,7 +61,8 @@ export class MemeManager {
   /** Çalan müzik oyun müziği mi? (foto sunumunun müziği ayardan etkilenmez) */
   private gameMusic = false;
 
-  constructor(private sfx: Sfx, private useTestClips: boolean) {}
+  /** makeRoom: ekranın solundan bu kadarı (0..1) klibe ayrıldı, oyun görüntüsü yanına çekilsin */
+  constructor(private sfx: Sfx, private useTestClips: boolean, private makeRoom: (left: number) => void = () => undefined) {}
 
   async refresh(): Promise<void> {
     try {
@@ -446,26 +449,6 @@ export class MemeManager {
       wrap.append(c);
     }
     document.body.append(wrap);
-    // Kutuyu videonun oranına göre boyutla (CORNER_SIZE sınırına sığdır)
-    const fit = (w: number, h: number) => {
-      if (!w || !h) return;
-      const aspect = w / h;
-      let bh = window.innerHeight * CORNER_SIZE;
-      let bw = bh * aspect;
-      const maxW = window.innerWidth * CORNER_SIZE;
-      if (bw > maxW) {
-        bw = maxW;
-        bh = bw / aspect;
-      }
-      wrap.style.width = `${Math.round(bw)}px`;
-      box.style.height = `${Math.round(bh)}px`;
-    };
-    if (video) {
-      if (video.videoWidth) fit(video.videoWidth, video.videoHeight);
-      else video.addEventListener('loadedmetadata', () => fit(video.videoWidth, video.videoHeight), { once: true });
-    } else if (el instanceof HTMLImageElement) {
-      el.addEventListener('load', () => fit(el.naturalWidth, el.naturalHeight), { once: true });
-    }
     let done = false;
     const finish = () => {
       if (done) return;
@@ -474,9 +457,32 @@ export class MemeManager {
       wrap.classList.add('out');
       setTimeout(() => wrap.remove(), 300);
       this.corner = null;
+      this.setRoom(0);
       if (this.music) this.music.volume = MUSIC_VOLUME;
     };
     this.corner = finish;
+    // Kutuyu videonun oranına göre boyutla (CORNER_SIZE sınırına sığdır)
+    const fit = (w: number, h: number) => {
+      if (!w || !h) return;
+      const aspect = w / h;
+      let bh = window.innerHeight * CORNER_SIZE.h;
+      let bw = bh * aspect;
+      const maxW = window.innerWidth * CORNER_SIZE.w;
+      if (bw > maxW) {
+        bw = maxW;
+        bh = bw / aspect;
+      }
+      wrap.style.width = `${Math.round(bw)}px`;
+      box.style.height = `${Math.round(bh)}px`;
+      if (this.corner === finish) this.setRoom(bw / window.innerWidth + CORNER_GAP);
+    };
+    this.setRoom(CORNER_SIZE.w + CORNER_GAP); // ölçü gelene dek en geniş hâli
+    if (video) {
+      if (video.videoWidth) fit(video.videoWidth, video.videoHeight);
+      else video.addEventListener('loadedmetadata', () => fit(video.videoWidth, video.videoHeight), { once: true });
+    } else if (el instanceof HTMLImageElement) {
+      el.addEventListener('load', () => fit(el.naturalWidth, el.naturalHeight), { once: true });
+    }
     window.setTimeout(finish, (clip.kind === 'image' ? 2 : MAX_INSTANT_SECONDS) * 1000);
     if (video) {
       video.onended = finish;
@@ -484,6 +490,12 @@ export class MemeManager {
       this.startVideo(video);
     }
     return true;
+  }
+
+  /** 3B oyunun görüntüsünü ve yazılı oyunların sayfasını (style.css --klip) klibin yanına çeker */
+  private setRoom(left: number) {
+    this.makeRoom(left);
+    document.body.style.setProperty('--klip', String(left));
   }
 
   /** Köşede çalan klibi hemen kapat (tur bitti) */

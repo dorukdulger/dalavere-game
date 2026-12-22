@@ -69,6 +69,24 @@ describe('Hediye Bomba', () => {
     expect(a.stun).toBeGreaterThan(0);
   });
 
+  it('kahve korumaz: hızlandırır ve ATIL çabuk yenilenir', () => {
+    const { sim, g, b } = duel();
+    b.coffee = B.coffeeTime;
+    expect(sim.step(DT, still)[0]).toMatchObject({ type: 'pass', to: b.id });
+    expect(g.holder).toBe(b.id);
+    const run = (coffee: number) => {
+      const s = new GiftSim(ids(4), makeRng(2), MAPS[0], 0);
+      const p = s.players[0]!;
+      Object.assign(p, { x: -12, z: 8.5, coffee });
+      for (let i = 0; i < 60; i++) s.step(DT, (id) => (id === p.id ? { x: 1, z: 0 } : { x: 0, z: 0 }));
+      expect(s.dash(p.id)).toBe(true);
+      s.step(DT, still);
+      return { x: p.x + 12, wait: p.dashCd };
+    };
+    expect(run(B.coffeeTime).x).toBeGreaterThan(run(0).x * 1.3);
+    expect(run(B.coffeeTime).wait).toBeLessThan(run(0).wait / 2);
+  });
+
   it('süre dolunca elindeki elenir, son anda veren bildirilir', () => {
     const { sim, g, a, b } = duel();
     g.fuse = 0.5;

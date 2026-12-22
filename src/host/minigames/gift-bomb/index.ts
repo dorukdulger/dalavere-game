@@ -6,11 +6,12 @@ import { makeRng, type Rng } from '../../../shared/rng';
 import { disposeTree } from '../../../shared/world';
 import { escapeHtml } from '../../board';
 import { Bursts, HintThrottle, Shake } from '../../fx';
+import type { SceneView } from '../../stage';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 import { buildDugun } from './dugun';
 import { buildPist } from './pist';
 import type { Place, PlaceBuilder } from './place';
-import { giftModel, itemModel } from './props';
+import { giftModel, ITEMS, itemModel, shieldModel } from './props';
 import { buildSalon } from './salon';
 import { B, GiftSim, MAPS, type Gift, type MapId, type Item, type SimEvent, type SimPlayer } from './sim';
 
@@ -38,6 +39,8 @@ interface View {
   char: Character;
   input: PlayerInput;
   prev: boolean;
+  /** Nazar boncuğu varken görünen baloncuk */
+  shield: ReturnType<typeof shieldModel>;
   /** Patlayınca havaya uçuş */
   fly: { t: number; vx: number; vz: number } | null;
 }
@@ -62,7 +65,12 @@ export class GiftBomb implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Yön çubuğu: kovala ya da kaç', 'ATIL: kısa hamle', 'Telefonun kırmızı yanarsa hediye sende!'];
+  controlsLegend = [
+    'Yön çubuğu: kovala ya da kaç · ATIL: kısa hamle',
+    'Telefonun kırmızı yanarsa hediye sende!',
+    `☕ Kahve: ${B.coffeeTime} saniye çok hızlısın`,
+    '🧿 Nazar boncuğu: hediyeyi bir kez geri çevirir',
+  ];
   layout = {
     stick: true,
     buttons: [{ id: 'dash', label: 'ATIL', side: 'right' as const, color: '#ff6fb5' }],
@@ -75,6 +83,7 @@ export class GiftBomb implements MiniGame {
   private camera = new THREE.PerspectiveCamera(39, 16 / 9, 1, 300);
   private camBase = new THREE.Vector3(0, 32, 23);
   private place!: Place;
+  private view!: SceneView;
   private views = new Map<string, View>();
   private gifts = new Map<number, GiftView>();
   private lateClip = false;
@@ -113,8 +122,9 @@ export class GiftBomb implements MiniGame {
     for (const info of ctx.players) {
       const char = new Character(info);
       char.root.scale.setScalar(CHAR_SCALE);
-      this.scene.add(char.root);
-      this.views.set(info.id, { info, char, input: emptyInput(), prev: false, fly: null });
+      const shield = shieldModel();
+      this.scene.add(char.root, shield);
+      this.views.set(info.id, { info, char, input: emptyInput(), prev: false, shield, fly: null });
     }
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(0, 0, -0.9);
@@ -123,7 +133,8 @@ export class GiftBomb implements MiniGame {
     this.buildHud();
     this.draw(0);
     this.updateHud(0, true);
-    ctx.stage.show({ scene: this.scene, camera: this.camera });
+    this.view = { scene: this.scene, camera: this.camera, spare: 0.1, room: this.listEdge() };
+    ctx.stage.show(this.view);
     for (const p of ctx.players) ctx.setHint(p.id, 'Hediye sende değilse kaç!');
   }
 
@@ -249,9 +260,17 @@ export class GiftBomb implements MiniGame {
         this.ctx.emit('nazar', e.to, `Nazar boncuğu ${this.name(e.to)} için kırıldı`);
         break;
       }
-      case 'item':
+      case 'item': {
         sfx.pickup();
+        const coffee = e.kind === 'coffee';
+        if (!this.dark) {
+          const p = this.sim.get(e.id)!;
+          this.wave(p.x, p.z, ITEMS[e.kind].color, 4, 0.45, 0.9);
+          this.callout(`${ITEMS[e.kind].icon} ${this.name(e.id)} ${coffee ? 'kahve içti: çok hızlı!' : 'nazar boncuğu taktı: bir kez korunur'}`);
+        }
+        this.ctx.setHint(e.id, coffee ? '☕ Kahve: çok hızlısın!' : '🧿 Nazar boncuğu seni bir kez korur');
         break;
+      }
       case 'boom':
         this.boom(e);
         break;
@@ -347,7 +366,7 @@ export class GiftBomb implements MiniGame {
       if (p.out) continue;
       const mine = this.sim.gifts.some((g) => g.holder === p.id);
       this.ctx.setAlarm?.(p.id, mine ? 'HEDİYE SENDE! Birine değ!' : null);
-      const have = `${this.dark ? 'Karanlık! · ' : ''}${p.charm ? '🧿 Nazar seni bir kez korur · ' : ''}${p.coffee > 0 ? '☕ Hızlısın · ' : ''}`;
+      const have = `${this.dark ? 'Karanlık! · ' : ''}${p.charm ? '🧿 Nazar seni bir kez korur · ' : ''}${p.coffee > 0 ? '☕ Çok hızlısın! · ' : ''}`;
       this.hints.maybe(p.id, `${have}${mine ? 'Yakala!' : 'Kaç!'} · ${n} kişi kaldı`, (t) => this.ctx.setHint(p.id, t));
     }
   }
@@ -441,6 +460,10 @@ export class GiftBomb implements MiniGame {
   private placePlayer(p: SimPlayer, dt: number) {
     const v = this.views.get(p.id)!;
     const root = v.char.root;
+    // Karanlıkta görünmez: yer belli etmesin
+    v.shield.visible = p.charm && !v.fly && !this.dark;
+    v.shield.position.set(p.x, 1.9, p.z);
+    v.shield.scale.setScalar(1 + Math.sin(performance.now() / 160) * 0.04);
     if (v.fly) {
       // Tavana doğru dönerek uçar
       v.fly.t += dt;
@@ -458,14 +481,13 @@ export class GiftBomb implements MiniGame {
     root.rotation.y = p.face;
     // Sersemken sağa sola sallanır; atılırken öne yatar
     root.rotation.z = p.stun > 0 ? Math.sin(performance.now() / 45) * 0.13 : 0;
-    v.char.rig.rotation.x = p.dash > 0 ? 0.45 : 0;
+    v.char.rig.rotation.x = p.dash > 0 ? 0.45 : p.coffee > 0 && p.mag > 0.1 ? 0.24 : 0;
     v.char.shocked = p.stun > 0 || (!!mine && mine.fuse / mine.total < 0.35);
     v.char.cheer = !!mine || (this.won && !p.out);
     v.char.setConnected(v.info.fake || this.ctx.isConnected(p.id));
     v.char.animate(dt, p.mag);
     if (this.dark) return; // parçacıklar karanlıkta yer belli etmesin
-    if (dt && p.coffee > 0 && p.mag > 0.1 && Math.random() < dt * 20) this.bursts.emit(new THREE.Vector3(p.x, 0.6, p.z), '#d9a066', 2, 3);
-    if (dt && p.charm && Math.random() < dt * 8) this.bursts.emit(new THREE.Vector3(p.x, 2, p.z), '#7fd4ff', 1, 3);
+    if (dt && p.coffee > 0 && p.mag > 0.1) this.bursts.emit(new THREE.Vector3(p.x, 0.7, p.z), '#ffdc85', Math.random() < dt * 70 ? 3 : 0, 2.5);
   }
 
   private placeItems(t: number) {
@@ -502,6 +524,11 @@ export class GiftBomb implements MiniGame {
     this.hud.callout.style.display = 'none';
   }
 
+  /** Oyuncu listesinin sağ kenarı, ekranın payı olarak: salon hep listenin sağında kalır, köşede kimse gizlenmez */
+  private listEdge() {
+    return Math.min(0.3, this.hud.list.getBoundingClientRect().right / window.innerWidth);
+  }
+
   private callout(text: string, seconds = 2.2) {
     this.hud.callout.textContent = text;
     this.hud.callout.style.display = 'block';
@@ -514,6 +541,7 @@ export class GiftBomb implements MiniGame {
     this.hudT -= dt;
     if (this.hudT > 0 && !force) return;
     this.hudT = 0.15;
+    if (this.view) this.view.room = this.listEdge();
     const alive = this.sim.alive().length;
     this.hud.timer.textContent = `${alive} kişi kaldı`;
     this.hud.timer.classList.toggle('warn', alive === 2);

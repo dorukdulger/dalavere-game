@@ -24,7 +24,7 @@ const INSTANT_TEXT: Record<string, (n: string) => string> = {
   'son-saniye': (n) => `${n} son saniyede bildi`,
   mukemmel: (n) => `${n} rengi neredeyse tam tuttu`,
   berbat: (n) => `${n} rengi hiç tutturamadı`,
-  'kart-kazandi': (n) => `${n} kartı kazandı`,
+  'kart-kazandi': (n) => `${n} en çok oyu aldı`,
   'seri-dogru': (n) => `${n} üst üste bildi`,
   'yakin-takip': (n) => `${n} tampona yapıştı`,
   zabita: (n) => `${n} zabıtayı çağırdı`,

@@ -12,7 +12,10 @@ export interface Controls {
   stream?(data: unknown): void;
 }
 
-/** Aynı key'li düzen yeniden kurulunca (ör. ipucu değişti) kaydırıcı/yazı kaybolmasın. */
+/**
+ * Aynı key'li düzen yeniden kurulunca (ör. ipucu değişti) kaydırıcı/yazı kaybolmasın. Yalnız ekrandaki düzeninki tutulur:
+ * soru numaraları her oyunda baştan başlar, eski oyunun cevabı yeni soruda çıkmasın (kullanıcı, Aralık 23).
+ */
 const memory = new Map<string, { values: Record<string, number>; text: string }>();
 
 /** Ton, doygunluk, açıklık (0,5 = saf renk, 1 = beyaz) */
@@ -27,6 +30,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
   pad.className = 'pad';
   container.append(pad);
 
+  for (const key of memory.keys()) if (key !== layout.key) memory.delete(key);
   const mem = layout.key ? memory.get(layout.key) : undefined;
   const state: PlayerInput = { stick: { x: 0, y: 0 }, buttons: {} };
   if (layout.sliders?.length) {
@@ -162,6 +166,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
 
   // ---------------------------------------------------------- yazı (+ öneri listesi)
   let inlineSubmit: HTMLElement | null = null;
+  let clearText: (() => void) | null = null;
   if (!layout.locked && layout.text) {
     const row = document.createElement('div');
     row.className = 'answer-row';
@@ -221,6 +226,12 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
       }
     });
     renderSugg();
+    // Gönderilen cevap kutuda kalmaz: yanlışsa silmeden yenisi yazılır
+    clearText = () => {
+      input.value = state.text = '';
+      remember();
+      renderSugg();
+    };
     setTimeout(() => input.focus(), 50);
   }
 
@@ -353,6 +364,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     state.buttons[id] = down;
     arena?.button(id, down);
     btnEls.get(id)?.classList.toggle('down', down);
+    if (id === 'submit' && !down) clearText?.(); // cevap basışla gitti
     flush(); // basış hemen gitsin
   }
 
@@ -408,6 +420,12 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
   }
   const keepAlive = window.setInterval(flush, 400);
   paintSliders();
+  if (grid.querySelector('.answer-card')) {
+    fitCards(grid);
+    const ro = new ResizeObserver(() => fitCards(grid));
+    ro.observe(grid);
+    cleanups.push(() => ro.disconnect());
+  }
   requestAnimationFrame(() => paintSliders()); // önizleme ölçüleri yerleşimden sonra belli olur
   const onResize = () => paintSliders();
   window.addEventListener('resize', onResize);
@@ -429,6 +447,23 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
       arena?.push(data);
     },
   };
+}
+
+/** Cevap kartları (Dedikodu oylaması): yazı, bütün kartlara sığan en büyük puntoda; kısa cevap biraz daha iri olabilir */
+function fitCards(grid: HTMLElement) {
+  const cards = [...grid.querySelectorAll<HTMLElement>('.answer-card')];
+  const fits = (c: HTMLElement) => c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1;
+  let px = 32;
+  const all = (size: number) => {
+    for (const c of cards) c.style.fontSize = `${size}px`;
+    return cards.every(fits);
+  };
+  while (px > 14 && !all(px)) px--;
+  for (const c of cards) {
+    let own = Math.min(32, px + 6);
+    while (own > px && (c.style.fontSize = `${own}px`) && !fits(c)) own--;
+    c.style.fontSize = `${own}px`;
+  }
 }
 
 const round = (v: number) => Math.round(v * 100) / 100;
