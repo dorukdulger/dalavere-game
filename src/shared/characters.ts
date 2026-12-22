@@ -219,7 +219,8 @@ export class Character {
       }
       this.label = makeLabel(info.name, PLAYER_COLORS[info.colorIndex]?.hex ?? '#fff');
       this.label.position.y = this.labelY;
-      this.labelWidth = Math.max(1, info.name.length * 0.36);
+      this.labelWidth = Math.max(1, info.name.length * 0.39);
+      this.setLabelScale(this.labelScale);
       this.root.add(this.label);
     }
   }
@@ -235,8 +236,12 @@ export class Character {
   }
 
   setLabelScale(k: number) {
+    this.labelScale = k;
     this.label?.scale.set(4.2 * k, 1.05 * k, 1);
   }
+
+  /** Etiketin büyütme oranı (isim değişince de korunur) */
+  labelScale = 1;
 
   /** Etiketteki yazının yaklaşık genişliği (dünya birimi) */
   labelWidth = 2;
@@ -307,7 +312,7 @@ export function spreadLabels(chars: Iterable<Character>, camera: THREE.Perspecti
     PV.project(camera);
     // Dünya biriminin ekrandaki karşılığı (yükseklik = 2)
     const unit = 1 / (depth * Math.tan((camera.fov * Math.PI) / 360));
-    return { c, x: PV.x * camera.aspect, y: PV.y, w: c.labelWidth * unit * c.root.scale.x, h: 0.85 * unit * c.root.scale.y, unit: unit * c.root.scale.y };
+    return { c, x: PV.x * camera.aspect, y: PV.y, w: c.labelWidth * c.labelScale * unit * c.root.scale.x, h: 0.85 * c.labelScale * unit * c.root.scale.y, unit: unit * c.root.scale.y };
   });
   list.sort((a, b) => a.y - b.y);
   const placed: typeof list = [];

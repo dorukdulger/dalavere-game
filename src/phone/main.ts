@@ -389,7 +389,7 @@ function renderMessage(emoji: string, title: string, text: string, button?: stri
 }
 
 // ---------------- Lobi ----------------
-/** Hazırım dedikten sonra telefon kumanda olur: meydanda yürü, yönetici karelerin üstünde durarak oyunu seçer */
+/** Hazırım dedikten sonra telefon kumanda olur: meydanda yürü, yönetici tezgâhların önünde durarak oyunu seçer */
 function renderWalk() {
   const full = el('div', 'full walk');
   const head = el('div', 'head');
@@ -506,7 +506,7 @@ function updateLobby(): void {
     const boss = admin();
     walk.classList.toggle('boss', isAdmin());
     walk.querySelector('h1')!.textContent = isAdmin() ? 'Oyunu sen seç' : 'Meydandasın';
-    walk.querySelector('.head p')!.textContent = isAdmin() ? 'Karakterini bir karenin üstüne götür ve bekle.' : boss ? `Oyunu ${boss.name} seçiyor.` : '';
+    walk.querySelector('.head p')!.textContent = isAdmin() ? 'Karakterini bir tezgâhın önüne götür ve bekle.' : boss ? `Oyunu ${boss.name} seçiyor.` : '';
     return;
   }
   const input = document.getElementById('name') as HTMLInputElement | null;

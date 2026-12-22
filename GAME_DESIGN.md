@@ -30,7 +30,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
-| Lobi | serbest | QR, katılanlar, oyun kareleri | İsim, renk, "Hazırım"; sonra yürüme çubuğu (yönetici oyunu yürüyerek seçer) |
+| Lobi | serbest | QR, katılanlar, meydandaki tezgâhlar | İsim, renk, "Hazırım"; sonra yürüme çubuğu (yönetici oyunu yürüyerek seçer) |
 | Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (hazır olmayanın avatarı sönük) | Kural ve kontroller yazıyla + tek başına kocaman "Hazırım" (Aralık 22, kullanıcı isteği; kontroller oyun başlayınca görünür) |
 | Mini oyun | 60-90 sn | Oyun | Kontrol |
 | Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
@@ -43,7 +43,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 **Mini oyun sırası:** Açık oyunlar karıştırılıp sırayla oynanır, torba bitince yeniden karıştırılır. Torba sınırında aynı oyun art arda gelmez.
 
 **Yönetici ve bilgisayarsız oynama (Aralık 22, kullanıcı isteği: "oyunu oynarken sürekli bilgisayarı meşgul etmemek lazım"):**
-- Oyunlar, tur sayısı ve Başlat meydanda birer karedir. Yönetici karakteriyle bir karenin üstünde **1,5 sn** durunca seçilir (halka dolar). Fareyle tıklamak da çalışır. Yerleşim değişince ayağının altına gelen kare, üstünden inene kadar seçilmez.
+- Oyunlar meydanda **yılbaşı pazarı tezgâhlarıdır** (`lobby-stalls.ts`), alanlara ayrılır: girişte Sohbet, Hızlı Oyunlar, Karışık Gece, Aksiyon, Özel Seçim; bir alanın önünde durunca o alanın oyunları açılır. Tur sayısı, Başlat ve Geri iki direkli tabeladır. Yönetici önündeki yuvarlak halıda **1,5 sn** (alan ve ayarda 1, Başlat'ta 2) durunca seçilir, halının içi dolar. Fareyle tıklamak da çalışır. Yerleşim değişince ayağının altına gelen halı, çıkana kadar seçilmez; ekranda "Halıdan bir çık" yazar.
 - Yönetici: ilk giren gerçek oyuncu. TV'deki katılımcı listesinden ya da yöneticinin kendi telefonundan tek dokunuşla başkasına geçer. Kopunca geçici olarak sıradaki kişi olur, dönünce geri alır. Sahte telefon ancak bağlı hiç gerçek oyuncu yokken yöneticidir (test; yön tuşlarıyla yürür).
 - Yöneticinin telefonunda ayrıca: "Beklemeden başla" (tanıtım), "Geç" (sonuç, klip, tablo), "Tekrar oyna" / "Başka oyun seç" (gece sonu), Nadir Cevap'ta listede olmayan cevabı geçersiz sayma.
 - Bilgisayar yalnız en başta gerekir: tarayıcı ses için bir "Başlat" tıklaması ister.
@@ -387,7 +387,7 @@ Orta seviye laptopta 12 oyuncu ile 1080p'de 60 FPS. Telefon paketi 300 KB altın
 
 - **Pastel neon (Aralık 22, kullanıcı seçimi: "pastel neon karışımı"):** lacivert zemin, pembe = asıl düğme (Başlat, Hazırım, Gönder), mavi = ikinci seçenek ve seçili ayar, sarı = "şu an önemli olan" yazı (birinci, doğru cevap). Her oyunun bir pastel rengi var (`shared/theme.css` → `--oyun`): menü kartı, tanıtım başlığı ve süre çubuğu aynı rengi taşır, zemine de hafif tonu karışır. Renk Hafızası nötr gridir (renk algısı şaşmasın).
 - **Yazı:** her yerde Nunito, pakete gömülü (internet gerekmez). Shrikhand yalnız 3B dükkân tabelalarında.
-- **Lobi (Aralık 22, kullanıcı isteği: eski düzen):** solda QR ve ayarlar, ortada karlı meydan ve üstünde durularak seçilen oyun kareleri, sağda katılımcı listesi (hazır olan tikli, yönetici çerçeveli).
+- **Lobi (Aralık 22, kullanıcı isteği: eski düzen):** solda QR ve ayarlar, ortada ağacı ve apartmanlarıyla karlı meydan (kamera uzakta, önü yürümeye boş) ve oyun tezgâhları, sağda katılımcı listesi (hazır olan tikli, yönetici çerçeveli).
 - **Oyun ve sonuç ekranları sade (kullanıcı isteği: "daha minimalist"):** düz zemin, kutusuz büyük metin, süs emojisi yok. Oyuncular kısa oyunların altında yalnız avatarıyla durur: cevaplayan parlar.
 - 3B sahneler low-poly, gölgeli, parlak renkli; TV'den 3 metre uzaktan okunur. Göstergeler tek tip koyu cam.
 - Oyuncular özgün, basit, tombul karakterlerdir: yuvarlak gövde, büyük gözler, pembe yanaklar, göz kırpma. 3B'de ağız yok (gövdeye gömülünce burun deliği gibi duruyordu; Aralık 22). 12 ayırt edilebilir renk, ayrıca isim etiketi ve farklı bir şapka (yalnızca renge güvenilmez). Aynı renk ve şapka 2B avatar olarak listelerde de kullanılır (`shared/avatar.ts`).

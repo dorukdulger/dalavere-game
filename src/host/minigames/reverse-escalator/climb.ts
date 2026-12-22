@@ -127,7 +127,10 @@ export class Climber {
       const lift = this.t < 1 && this.swing === i ? hop * (s.sprint ? 0.5 : 0.4) : 0;
       let y = 0.12 + Math.max(0, f) * 0.2 + lift;
       let z = 0.1 + f * 0.36;
-      let rx = lift * 0.9 - Math.max(0, -f) * 0.35;
+      // Geride kalan ayağın topuğu kalkar: arkadan bakınca koştuğu görülsün
+      const heel = Math.max(0, -f) * s.rate;
+      y += heel * 0.16;
+      let rx = lift * 0.9 + heel * 0.9;
       if (air !== null) {
         // Havada: bacaklar karna çekilir, inişte öne uzanır
         const tuck = smooth(clamp01(up * 1.5));

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
-import { Character, sharedResources } from '../../../shared/characters';
+import { Character, sharedResources, spreadLabels } from '../../../shared/characters';
 import { makeRng, type Rng } from '../../../shared/rng';
 import { halo, Kit, sign } from '../../../shared/kit';
 import { disposeTree, withShadow } from '../../../shared/world';
@@ -103,6 +103,18 @@ const TRIM = new THREE.MeshLambertMaterial({ color: '#3a2a35' });
 const PITCH = 1.5;
 const HALL = { wall: '#8c2f3f', wall2: '#a83d4d', cream: '#ffe9c4', floor: '#d9b98a' };
 
+const PACKS = [['#e0203a', '#fff3d9'], ['#fff3d9', '#e0203a'], ['#ffc93c', '#8c2f3f'], ['#2f7a4e', '#ffc93c']] as const;
+/** Sırttaki hediye paketi: tırmanırken seyirci sırtları görür, hareket ve yön oradan okunur */
+function giftPack(i: number): THREE.Group {
+  const [box, ribbon] = PACKS[i % PACKS.length]!;
+  const kit = new Kit();
+  kit.mat('box', box, 0, 0, 0, 0.78, 0.7, 0.42).mat('box', ribbon, 0, 0, 0, 0.16, 0.72, 0.44).mat('box', ribbon, 0, 0, 0, 0.8, 0.14, 0.44);
+  for (const s of [-1, 1]) kit.mat('ball', ribbon, s * 0.15, 0.42, 0, 0.28, 0.17, 0.17, { rz: s * 0.5 });
+  const g = kit.build();
+  g.position.set(0, 0.86, -0.86);
+  return g;
+}
+
 export class ReverseEscalator implements MiniGame {
   id = META.id;
   title = META.title;
@@ -162,10 +174,11 @@ export class ReverseEscalator implements MiniGame {
     order.forEach((info, lane) => {
       const char = new Character(info);
       char.root.scale.setScalar(CHAR_SCALE);
-      // Yan yana isimler: tek/çift şeritler iki ayrı sırada, büyük yazıyla
+      char.body.add(giftPack(lane));
+      // Yan yana isimler çakışırsa spreadLabels birini yukarı kaldırır
       const crowded = ctx.players.length > 5;
       char.setLabelScale(crowded ? 0.82 : 0.95);
-      char.setLabelHeight(crowded && lane % 2 ? 3.9 : 3);
+      char.setLabelHeight(3);
       this.scene.add(char.root);
       const warn = new THREE.Sprite(this.warnMat);
       warn.scale.set(2.6, 2.6, 1);
@@ -457,7 +470,7 @@ export class ReverseEscalator implements MiniGame {
       const playing = this.phase === 'play' || this.phase === 'done';
       const resting = r.runRate < 0.04 && r.air <= 0 && r.stumble <= 0;
       const cheer = playing && alone && resting;
-      // Yüzler görünsün: şeridin iç yanına doğru dörtte üç döner; geri sayımda ve zaferde seyirciye bakar
+      // Tırmanırken merdivenin tepesine bakar (sırtı seyirciye); geri sayımda ve zaferde seyirciye döner
       const inward = this.laneX(r.lane) > 0 ? -1 : 1;
       r.climb.update(dt, {
         rate: r.runRate,
@@ -467,10 +480,11 @@ export class ReverseEscalator implements MiniGame {
         panic: playing ? Math.max(0, Math.min(1, (0.16 - r.p) / 0.12)) : 0,
         alert: threat,
         cheer,
-        yaw: inward * (!playing || cheer ? 0.15 : resting ? 1.2 : 2),
+        yaw: inward * (!playing || cheer ? 0.15 : Math.PI),
       });
       if (r.climb.landed && playing) this.bursts.emit(root.position.clone(), '#e8ecff', 10, 5);
     }
+    spreadLabels([...this.runners.values()].filter((r) => !r.out).map((r) => r.char), this.camera, dt, 3);
   }
 
   /** Olaylar: elektrik kesintisi, indirim çılgınlığı, valiz yağmuru */

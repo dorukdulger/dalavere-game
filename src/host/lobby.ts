@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { avatarSvg } from '../shared/avatar';
 import { DEFAULT_ROUNDS, MAX_PLAYERS, MIN_PLAYERS, ROUND_OPTIONS } from '../shared/constants';
-import { MINI_GAMES, gameById } from './minigames/registry';
+import { MINI_GAMES, gameById, type MiniGameEntry } from './minigames/registry';
 import type { NetAddress, PlayerInfo, PlayerInput } from '../shared/protocol';
 import { Character, spreadLabels } from '../shared/characters';
 import type { HostApp } from './app';
 import { THEMES, THEME_IDS, THEME_STORE_KEY, isThemeId } from '../shared/expensive-car/themes';
 import { nightScene, Snowfall } from '../shared/world';
 import { Mahalle } from './mahalle';
-import { TILE_COLS, TileBoard, type Tile } from './lobby-tiles';
+import { StallBoard, type Stall } from './lobby-stalls';
 
 interface Walker {
   char: Character;
@@ -26,8 +26,14 @@ interface Walker {
 export interface CustomItem { id: string; rounds: number }
 export type GameChoice = { kind: 'single'; id: string } | { kind: 'mixed' } | { kind: 'custom'; items: CustomItem[] };
 
-/** Menü sırası: sosyal, kısa, aksiyon */
-const MENU = (['social', 'quick', 'action'] as const).flatMap((kind) => MINI_GAMES.filter((g) => g.kind === kind));
+/** Meydanın oyun alanları: önce alan, sonra içindeki oyun seçilir */
+type AreaId = MiniGameEntry['kind'];
+const AREAS: Record<AreaId, { title: string; color: string }> = {
+  social: { title: 'Sohbet', color: '#c9b6ff' },
+  quick: { title: 'Hızlı Oyunlar', color: '#ffdc85' },
+  action: { title: 'Aksiyon', color: '#a9f3cf' },
+};
+const gamesOf = (area: AreaId) => MINI_GAMES.filter((g) => g.kind === area);
 
 /** Tek oyun için tur seçenekleri; karışık gece dokümandaki 10/20/30. */
 const SINGLE_ROUNDS = [1, 3, 5, 10] as const;
@@ -35,15 +41,17 @@ const DEFAULT_SINGLE_ROUNDS = 3;
 
 const minutes = (rounds: number) => Math.max(2, Math.round(rounds * 2.5));
 
-/** Yürüme alanı: karelerin tamamı ve önündeki boş şerit. Yeni gelenler şeride düşer, sahteler orada gezer. */
-const AREA = { x0: -13.4, x1: 13.4, z0: -9, z1: 19.6 };
-const STRIP = { x0: -11.5, x1: 11.5, z0: 16.4, z1: 19.2 };
+/** Yürüme alanı: tezgâhların önünden kameraya kadar bütün meydan */
+const AREA = { x0: -17, x1: 17, z0: -3.5, z1: 16.5 };
+/** Yeni gelenler buraya düşer, sahteler burada gezer */
+const OPEN = { x0: -14, x1: 14, z0: 3, z1: 15.5 };
+/** Arka sıra hafif yay çizer (uçlar öne gelir), ön sıradaki tabelalar bu derinlikte */
+const BACK_Z = -2.4;
+const FRONT_Z = 11;
 /** Kamera, iki panelin arasındaki boşluğu ortalar: sol panel sağdakinden geniş */
 const CAM_SHIFT = -1.5;
 /** Kar kameranın değil meydanın çevresinde yağar (kamera uzakta) */
 const SNOW_CENTER = new THREE.Vector3(0, 0, 8);
-/** Oyun kareleri üçerli dizilir */
-const PER_ROW = 3;
 
 const carTheme = () => {
   const t = store.get(THEME_STORE_KEY);
@@ -83,11 +91,11 @@ const store = {
 
 /**
  * Büyük ekran lobisi: solda QR ve ayarlar, ortada karlı meydan, sağda katılımcı listesi.
- * Oyunlar meydandaki karelerdir: yönetici üstünde durarak seçer, bilgisayara dokunmak gerekmez (fare de çalışır).
+ * Oyunlar meydandaki pazar tezgâhlarıdır, alanlara ayrılır: yönetici önünde durarak seçer, bilgisayara dokunmak gerekmez (fare de çalışır).
  */
 export class Lobby {
   readonly scene = nightScene();
-  readonly camera = new THREE.PerspectiveCamera(24, 16 / 9, 0.5, 400);
+  readonly camera = new THREE.PerspectiveCamera(28, 16 / 9, 0.5, 400);
   private walkers = new Map<string, Walker>();
   private snow = new Snowfall(1400, 45, 30);
   private mahalle = new Mahalle();
@@ -107,7 +115,9 @@ export class Lobby {
   private ip = store.get('yp_ip') ?? '';
   private roundsSingle = Number(store.get('yp_rounds_single')) || DEFAULT_SINGLE_ROUNDS;
   private roundsMixed = Number(store.get('yp_rounds')) || DEFAULT_ROUNDS;
-  private tiles = new TileBoard();
+  private stalls = new StallBoard();
+  /** Açık olan oyun alanı; null: meydanın girişi */
+  private area: AreaId | null = null;
   private ring: THREE.Mesh;
   /** Yön tuşları: odada yalnız sahteler varken yöneticiyi bilgisayardan yürütür (test) */
   private keys = new Set<string>();
@@ -115,14 +125,14 @@ export class Lobby {
   private stopTicker: (() => void) | null = null;
 
   constructor(private app: HostApp) {
-    this.camera.position.set(CAM_SHIFT, 45, 57);
-    this.camera.lookAt(CAM_SHIFT, 0, 3);
+    this.camera.position.set(CAM_SHIFT, 38, 66);
+    this.camera.lookAt(CAM_SHIFT, 5.4, -3);
     this.scene.fog = new THREE.Fog('#4a4377', 90, 260); // kamera uzakta: meydan sise girmesin
     this.ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.5, 40), new THREE.MeshBasicMaterial({ color: PEMBE, transparent: true, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.renderOrder = 2;
     this.ring.visible = false;
-    this.scene.add(this.mahalle.group, this.snow.points, this.tiles.group, this.ring);
+    this.scene.add(this.mahalle.group, this.snow.points, this.stalls.group, this.ring);
     this.root = document.createElement('div');
     this.root.className = 'lobby';
     this.root.innerHTML = `
@@ -154,68 +164,106 @@ export class Lobby {
     return this.app.players().find((p) => p.admin)?.id;
   }
 
-  // ------------------------------------------------------------ meydandaki kareler
-  private layTiles() {
+  // ------------------------------------------------------------ meydandaki tezgâhlar
+  private layStalls() {
     const w = this.walkers.get(this.bossId() ?? '');
-    this.tiles.set(this.customPicking ? this.customTiles() : this.choice ? this.settingTiles(this.choice) : this.menuTiles(), w ? { x: w.x, z: w.z } : null);
+    const c = this.choice;
+    const list = c && !this.customPicking ? this.settingStalls(c) : this.area ? this.areaStalls(this.area) : this.customPicking ? this.customStalls() : this.menuStalls();
+    this.stalls.set(list, w ? { x: w.x, z: w.z } : null);
     this.focusId = '-';
   }
 
-  private gameTiles(row: number, pick: (id: string) => void, sub?: (id: string) => string | undefined): Tile[] {
-    return MENU.map((g, i) => ({
-      id: g.id, title: g.title, icon: g.icon, sub: sub?.(g.id), color: COLOR_OF.get(g.id)!, row: row + Math.floor(i / PER_ROW), col: (i % PER_ROW) * 4, span: 4, pick: () => pick(g.id),
-    }));
+  /** Arka sıra: seçenekler ağacın önünde yan yana, uçlar öne doğru */
+  private row(items: Omit<Stall, 'x' | 'z' | 'w' | 'look'>[], look: Stall['look'] = 'stall'): Stall[] {
+    const n = items.length;
+    const step = Math.min(9.4, 36 / n);
+    return items.map((it, i) => {
+      const x = (i - (n - 1) / 2) * step;
+      return { ...it, look, x, z: BACK_Z + (x / 14) ** 2 * 2.2, w: step - 0.8 };
+    });
   }
 
-  /** Ana menü: karışık gece, özel seçim (varsa yarım kalan gece) ve bütün oyunlar */
-  private menuTiles(): Tile[] {
-    const saved = !!this.app.saved?.night;
-    const top: Tile[] = [
-      { id: 'mixed', title: 'Karışık Gece', sub: saved ? undefined : 'Bütün oyunlar, karışık sırayla', color: PEMBE, row: 0, col: 0, span: saved ? 4 : 6, pick: () => this.setChoice({ kind: 'mixed' }) },
-      { id: 'custom', title: 'Özel Seçim', sub: saved ? undefined : 'Oyunları ve sırayı sen kur', color: MAVI, ghost: true, row: 0, col: saved ? 4 : 6, span: saved ? 4 : 6, pick: () => this.startCustom() },
-    ];
-    if (saved) top.push({ id: 'resume', title: 'Kaldığın yerden devam et', color: MAVI, row: 0, col: 8, span: 4, hold: 2, pick: () => this.app.resumeNight() });
-    return [...top, ...this.gameTiles(1, (id) => this.setChoice({ kind: 'single', id }))];
+  private front(x: number, w: number, it: Omit<Stall, 'x' | 'z' | 'w' | 'look'>): Stall {
+    return { ...it, look: 'post', x, z: FRONT_Z, w };
   }
 
-  /** Oyun seçildi: tur sayısı, (yarışta) pist, başlat, geri */
-  private settingTiles(c: GameChoice): Tile[] {
-    const list: Tile[] = [];
+  private areaStall(id: AreaId) {
+    const games = gamesOf(id);
+    const { title, color } = AREAS[id];
+    return { id: `alan-${id}`, title, sub: `${games.length} oyun`, icons: games.map((g) => g.icon), color, hold: 1, tell: [title, games.map((g) => g.title).join(', ')] as [string, string], pick: () => this.openArea(id) };
+  }
+
+  private openArea(id: AreaId | null) {
+    this.area = id;
+    this.app.sfx.pickup();
+    this.renderChoice();
+  }
+
+  /** Meydanın girişi: üç oyun alanı, karışık gece, özel seçim (varsa yarım kalan gece) */
+  private menuStalls(): Stall[] {
+    const list = this.row([
+      this.areaStall('social'),
+      this.areaStall('quick'),
+      { id: 'mixed', title: 'Karışık Gece', sub: 'Hepsi, karışık', icons: ['🎲', '🎄', '🎲'], color: PEMBE, tell: ['Karışık Gece', 'Bütün oyunlar, karışık sırayla'], pick: () => this.setChoice({ kind: 'mixed' }) },
+      this.areaStall('action'),
+      { id: 'custom', title: 'Özel Seçim', sub: 'Sırayı sen kur', icons: ['📝'], color: MAVI, tell: ['Özel Seçim', 'Oyunları ve sırayı sen kur'], pick: () => this.startCustom() },
+    ]);
+    if (this.app.saved?.night) list.push(this.front(0, 11, { id: 'resume', title: 'Kaldığın yerden devam et', color: PEMBE, ghost: true, hold: 2, pick: () => this.app.resumeNight() }));
+    return list;
+  }
+
+  /** Bir alanın oyunları; özel seçimde oyun sıraya eklenir */
+  private areaStalls(area: AreaId): Stall[] {
+    const custom = this.customPicking;
+    const n = this.customItems.length;
+    const inOrder = (id: string) => this.customItems.filter((it) => it.id === id).reduce((sum, it) => sum + it.rounds, 0);
+    const list = this.row(gamesOf(area).map((g) => ({
+      id: g.id, title: g.title, icons: [g.icon], color: COLOR_OF.get(g.id)!, sub: custom && inOrder(g.id) ? `Sırada ×${inOrder(g.id)}` : undefined,
+      pick: () => (custom ? this.addCustom(g.id) : this.setChoice({ kind: 'single', id: g.id })),
+    })));
+    list.push(this.front(-11.5, 7.5, { id: 'back', title: '← Meydan', color: MAVI, ghost: true, hold: 1, tell: ['Meydana dön', 'Öteki alanlara bak'], pick: () => this.openArea(null) }));
+    if (custom && n) list.push(this.front(11.5, 7.5, { id: 'confirm', title: 'Onayla', sub: `${n} oyun`, color: PEMBE, pick: () => this.confirmCustom() }));
+    return list;
+  }
+
+  /** Oyun seçildi: arkada tur sayısı, önde başlat, geri ve (yarışta) pist */
+  private settingStalls(c: GameChoice): Stall[] {
+    const list: Stall[] = [];
     const color = c.kind === 'single' ? COLOR_OF.get(c.id)! : PEMBE;
-    let row = 0;
     if (c.kind !== 'custom') {
       const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : SINGLE_ROUNDS;
-      options.forEach((r, i) => list.push({ id: `r${r}`, title: `${r} tur`, sub: `~${minutes(r)} dk`, color, on: r === this.rounds, row, col: i * (TILE_COLS / options.length), span: TILE_COLS / options.length, pick: () => this.setRounds(r) }));
-      row++;
+      list.push(...this.row(options.map((r) => ({ id: `r${r}`, title: `${r} tur`, sub: `~${minutes(r)} dk`, color, ghost: r !== this.rounds, on: r === this.rounds, hold: 1, pick: () => this.setRounds(r) })), 'post'));
     }
     const can = this.canStart();
-    list.push({ id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} tur` : undefined, color: PEMBE, disabled: !can, hold: 2, row, col: 0, span: TILE_COLS, pick: () => this.start() });
-    row++;
-    list.push({ id: 'back', title: c.kind === 'custom' ? '← Sırayı düzenle' : '← Başka oyun', color: MAVI, ghost: true, row, col: 0, span: 6, pick: () => this.goBack() });
+    list.push(this.front(0, 11, { id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} tur` : undefined, color: PEMBE, disabled: !can, hold: 2, pick: () => this.start() }));
+    list.push(this.front(-11.5, 7.5, { id: 'back', title: c.kind === 'custom' ? '← Sırayı düzenle' : '← Geri', color: MAVI, ghost: true, hold: 1, pick: () => this.goBack() }));
     if (c.kind === 'single' && c.id === 'expensive-car') {
       const now = carTheme();
       const opts = ['rastgele', ...THEME_IDS];
-      list.push({
-        id: 'theme', title: `Pist: ${now === 'rastgele' ? 'Rastgele' : THEMES[now].name}`, sub: 'Değiştirmek için üstünde dur', color: MAVI, ghost: true, row, col: 6, span: 6, hold: 1,
+      list.push(this.front(11.5, 7.5, {
+        id: 'theme', title: now === 'rastgele' ? 'Rastgele' : THEMES[now].name, sub: 'Pisti değiştir', color: MAVI, ghost: true, hold: 1,
         pick: () => {
           store.set(THEME_STORE_KEY, opts[(opts.indexOf(now) + 1) % opts.length]!);
           this.app.sfx.pickup();
           this.renderChoice();
         },
-      });
+      }));
     }
     return list;
   }
 
-  /** Özel seçim: oyunun üstünde dur, sıraya eklensin */
-  private customTiles(): Tile[] {
+  /** Özel seçimin girişi: alanlar, onay, geri alma */
+  private customStalls(): Stall[] {
     const n = this.customItems.length;
-    const count = (id: string) => this.customItems.filter((it) => it.id === id).reduce((s, it) => s + it.rounds, 0);
     return [
-      { id: 'confirm', title: n ? 'Onayla' : 'Sırayla oyunları seç', sub: n ? `${n} oyun` : undefined, color: PEMBE, disabled: !n, row: 0, col: 0, span: 5, pick: () => this.confirmCustom() },
-      { id: 'undo', title: 'Sonuncuyu çıkar', color: MAVI, ghost: true, disabled: !n, row: 0, col: 5, span: 4, pick: () => this.removeCustom(n - 1) },
-      { id: 'cancel', title: 'Vazgeç', color: MAVI, ghost: true, row: 0, col: 9, span: 3, pick: () => this.cancelCustom() },
-      ...this.gameTiles(1, (id) => this.addCustom(id), (id) => (count(id) ? `Sırada ×${count(id)}` : undefined)),
+      ...this.row([
+        this.areaStall('social'),
+        this.areaStall('quick'),
+        this.areaStall('action'),
+        { id: 'confirm', title: n ? 'Onayla' : 'Önce oyun ekle', sub: n ? `${n} oyun` : undefined, icons: ['✅'], color: PEMBE, disabled: !n, pick: () => this.confirmCustom() },
+      ]),
+      this.front(-11.5, 7.5, { id: 'cancel', title: 'Vazgeç', color: MAVI, ghost: true, pick: () => this.cancelCustom() }),
+      ...(n ? [this.front(11.5, 7.5, { id: 'undo', title: 'Sonuncuyu çıkar', color: MAVI, ghost: true, pick: () => this.removeCustom(n - 1) })] : []),
     ];
   }
 
@@ -223,6 +271,7 @@ export class Lobby {
     this.customItems = [];
     this.editingIndex = null;
     this.customPicking = true;
+    this.area = null;
     this.app.sfx.pickup();
     this.renderChoice();
   }
@@ -242,6 +291,7 @@ export class Lobby {
 
   private cancelCustom() {
     this.customPicking = false;
+    this.area = null;
     this.editingIndex = null;
     if (this.choice?.kind !== 'custom') this.choice = null;
     this.renderChoice();
@@ -258,9 +308,14 @@ export class Lobby {
 
   private goBack() {
     const c = this.choice;
-    if (c?.kind !== 'custom') return this.setChoice(null);
+    if (c?.kind !== 'custom') {
+      // Tek oyundan oyunun alanına, karışık geceden meydana dönülür
+      this.choice = null;
+      return this.openArea(c?.kind === 'single' ? gameById(c.id)!.kind : null);
+    }
     this.customItems = c.items.map((it) => ({ ...it }));
     this.editingIndex = null;
+    this.area = null;
     this.customPicking = true;
     this.renderChoice();
   }
@@ -283,9 +338,9 @@ export class Lobby {
 
   /** Meydanın üstündeki tek satır: yönetici ne yapacak, ya da üstünde durduğu oyunun kuralı */
   private renderTell(force = false) {
-    const t = this.tiles.focus;
+    const t = this.stalls.focus;
     const boss = this.app.players().find((p) => p.admin);
-    const key = `${t?.id ?? ''}|${boss?.name ?? ''}|${boss?.fake ?? ''}|${this.customPicking}|${!!this.choice}`;
+    const key = `${t?.id ?? ''}|${boss?.name ?? ''}|${boss?.fake ?? ''}|${this.customPicking}|${this.area}|${!!this.choice}|${this.stalls.stuck}`;
     if (!force && key === this.focusId) return;
     this.focusId = key;
     const game = t && gameById(t.id);
@@ -293,10 +348,12 @@ export class Lobby {
     el.dataset.game = game?.id ?? '';
     el.innerHTML = '<b></b><span></span>';
     const [title, text] = game ? [game.title, game.rule]
+      : t?.tell ? t.tell
+      : this.stalls.stuck ? ['Halıdan bir çık', 'Sonra seçmek istediğinin önünde dur']
       : !boss ? ['Hoş geldiniz', 'QR kodu telefonunla okut']
-      : this.customPicking ? [`Sırayı ${boss.name} kuruyor`, 'Eklemek için oyunun üstünde dur']
-      : this.choice ? [`${boss.name} başlatacak`, 'Seçmek için karenin üstünde dur']
-      : [`Oyunu ${boss.name} seçiyor`, boss.fake ? 'Test: yön tuşlarıyla yürüt, karenin üstünde dur' : 'Bir karenin üstünde dur'];
+      : this.customPicking ? [`Sırayı ${boss.name} kuruyor`, 'Eklemek için oyunun önünde dur']
+      : this.choice ? [`${boss.name} başlatacak`, 'Tur sayısının, sonra Başlat’ın önünde dur']
+      : [`Oyunu ${boss.name} seçiyor`, boss.fake ? 'Test: yön tuşlarıyla yürüt, bir tezgâhın önünde dur' : 'Bir tezgâhın önünde dur'];
     el.querySelector('b')!.textContent = title;
     el.querySelector('span')!.textContent = text;
   }
@@ -304,7 +361,7 @@ export class Lobby {
   private onMouse = (e: MouseEvent) => {
     const canvas = this.app.stage.renderer.domElement;
     const on = e.target === canvas;
-    const tile = this.tiles.hover(on ? new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2) : null, this.camera);
+    const tile = this.stalls.hover(on ? new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2) : null, this.camera);
     canvas.style.cursor = tile ? 'pointer' : '';
     if (e.type === 'click') tile?.pick();
   };
@@ -319,6 +376,7 @@ export class Lobby {
   // ------------------------------------------------------------ oyun seçimi (sol panel)
   setChoice(choice: GameChoice | null) {
     this.choice = choice;
+    this.area = null;
     this.customPicking = false;
     this.app.sfx.pickup();
     this.renderChoice();
@@ -331,7 +389,7 @@ export class Lobby {
   }
 
   private renderChoice() {
-    this.layTiles();
+    this.layStalls();
     const c = this.choice;
     this.root.classList.toggle('picked', !!c || this.customPicking);
     if (this.customPicking) return this.renderCustomOrderPanel();
@@ -519,7 +577,7 @@ export class Lobby {
     this.stopTicker ??= this.app.stage.addTicker((dt) => this.update(dt));
     this.setPlayers(this.app.players());
     this.renderResume();
-    this.layTiles();
+    this.layStalls();
     for (const t of ['mousemove', 'click'] as const) window.addEventListener(t, this.onMouse);
     for (const t of ['keydown', 'keyup'] as const) window.addEventListener(t, this.onKey);
   }
@@ -528,7 +586,7 @@ export class Lobby {
   renderResume() {
     const box = this.root.querySelector<HTMLElement>('.resume')!;
     const s = this.app.saved?.night;
-    if (!this.choice && !this.customPicking) this.layTiles();
+    if (!this.choice && !this.customPicking) this.layStalls();
     box.hidden = !s;
     if (!s) return;
     const top = Object.entries(s.scores.totals).sort((a, b) => b[1] - a[1])[0];
@@ -582,7 +640,7 @@ export class Lobby {
   setPlayers(players: PlayerInfo[]) {
     if (this.wasStartable !== this.canStart()) {
       this.wasStartable = !this.wasStartable;
-      if (this.choice && !this.customPicking) this.layTiles();
+      if (this.choice && !this.customPicking) this.layStalls();
     }
     const onlyFakes = players.every((p) => p.fake);
     this.els.count.innerHTML = `<b>${players.length}/${MAX_PLAYERS}</b>oyuncu`;
@@ -630,7 +688,8 @@ export class Lobby {
       let w = this.walkers.get(p.id);
       if (!w) {
         const char = new Character(p);
-        const { x, z } = this.stripPoint();
+        const { x, z } = this.openPoint();
+        char.setLabelScale(1.35);
         w = { char, x, z, y: 14, vy: 0, face: 0, speed: 0, input: null, prevJump: false, wander: { x, z, t: 0 } };
         this.walkers.set(p.id, w);
         this.scene.add(char.root);
@@ -641,8 +700,8 @@ export class Lobby {
     }
   }
 
-  private stripPoint() {
-    return { x: STRIP.x0 + Math.random() * (STRIP.x1 - STRIP.x0), z: STRIP.z0 + Math.random() * (STRIP.z1 - STRIP.z0) };
+  private openPoint() {
+    return { x: OPEN.x0 + Math.random() * (OPEN.x1 - OPEN.x0), z: OPEN.z0 + Math.random() * (OPEN.z1 - OPEN.z0) };
   }
 
   onInput(id: string, input: PlayerInput) {
@@ -672,7 +731,7 @@ export class Lobby {
         // geliştirme: sahte oyuncular rastgele dolaşır
         w.wander.t -= dt;
         if (w.wander.t <= 0) {
-          w.wander = { ...this.stripPoint(), t: 2 + Math.random() * 4 };
+          w.wander = { ...this.openPoint(), t: 2 + Math.random() * 4 };
           jump = Math.random() < 0.3;
         }
         const dx = w.wander.x - w.x;
@@ -693,7 +752,7 @@ export class Lobby {
       // Alan daralınca dışarıda kalan ışınlanmaz, hızlıca içeri kayar
       const keep = (v: number, a: number, b: number) => (v < a ? Math.min(a, v + 14 * dt) : v > b ? Math.max(b, v - 14 * dt) : v);
       w.x = keep(w.x + mx * speed * dt, area.x0, area.x1);
-      w.z = keep(w.z + mz * speed * dt, area.z0, area.z1);
+      w.z = this.stalls.block(w.x, keep(w.z + mz * speed * dt, area.z0, area.z1));
       const mag = Math.min(1, Math.hypot(mx, mz));
       if (mag > 0.05) {
         const target = Math.atan2(mx, mz);
@@ -701,25 +760,24 @@ export class Lobby {
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         w.face += diff * Math.min(1, dt * 12);
       }
-      const floor = this.tiles.floor(w.x, w.z);
-      if (jump && w.y <= floor + 0.02) {
+      if (jump && w.y <= 0.02) {
         w.vy = 9;
         if (!info?.fake) this.app.sfx.jump();
       }
       w.vy -= 26 * dt;
-      w.y = Math.max(floor, w.y + w.vy * dt);
-      if (w.y === floor) w.vy = 0;
+      w.y = Math.max(0, w.y + w.vy * dt);
+      if (w.y === 0) w.vy = 0;
       w.char.root.position.set(w.x, w.y, w.z);
       w.char.root.rotation.y = w.face;
-      w.char.animate(dt, mag, w.y > floor + 0.05);
+      w.char.animate(dt, mag, w.y > 0.05);
     }
     const boss = this.walkers.get(bossId ?? '');
     this.ring.visible = !!boss;
     if (boss) {
-      this.ring.position.set(boss.x, this.tiles.floor(boss.x, boss.z) + 0.05, boss.z);
+      this.ring.position.set(boss.x, 0.08, boss.z);
       this.ring.scale.setScalar(1 + Math.sin(performance.now() / 260) * 0.06);
     }
-    this.tiles.update(dt, boss ? { x: boss.x, z: boss.z, grounded: boss.y <= this.tiles.floor(boss.x, boss.z) + 0.02 } : null);
+    this.stalls.update(dt, boss ? { x: boss.x, z: boss.z, grounded: boss.y <= 0.02 } : null);
     if (this.stopTicker) this.renderTell();
     spreadLabels([...this.walkers.values()].map((w) => w.char), this.camera, dt);
   }
