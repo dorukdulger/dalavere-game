@@ -13,9 +13,9 @@ interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<str
 
 /**
  * Anlık (köşe) memeler arası en az süre (sn).
- * Kullanıcı kararı (Aralık 20): klipler çoğalınca büyüsü kaçıyordu → 10'dan 45'e (oyun başına sınır: flow.ts).
+ * Kullanıcı kararı (Aralık 20): klipler çoğalınca büyüsü kaçıyordu → 10'dan 45'e; (Aralık 22) az geldi → 20 (oyun başına sınır: flow.ts).
  */
-const INSTANT_GAP = 45;
+const INSTANT_GAP = 20;
 /**
  * Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken bu kadar sonra tekrar çalar (sn).
  * Kullanıcı kararı (Aralık 18): 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu → 30.

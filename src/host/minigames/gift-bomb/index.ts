@@ -67,6 +67,7 @@ export class GiftBomb implements MiniGame {
   private salon!: Salon;
   private views = new Map<string, View>();
   private gifts = new Map<number, GiftView>();
+  private lateClip = false;
   private items = new Map<number, { item: Item; group: THREE.Group }>();
   private waves: Wave[] = [];
   private bursts = new Bursts(0.6, 16);
@@ -263,7 +264,14 @@ export class GiftBomb implements MiniGame {
     const a = this.rng.range(0, Math.PI * 2);
     v.fly = { t: 0, vx: Math.sin(a) * 6, vz: -4 - Math.abs(Math.cos(a)) * 5 };
     this.callout(e.late ? `${this.name(e.late)} son anda verdi, ${this.name(e.id)} patladı!` : `${this.name(e.id)} patladı!`);
-    if (e.late) this.ctx.emit('birini-dusurme', e.late, `${this.name(e.late)} son anda verdi, ${this.name(e.id)} patladı`);
+    // Son ikiye indiren patlamada son-iki klibi çalar; turu bitirende klip yok (ara tablo gelirken kesilirdi)
+    if (this.sim.alive().length > 2) {
+      // Son anda verme turda bir kez kendi klibini alır: patlamaların çoğu öyle, köşe hep onunla dolmasın
+      const late = this.lateClip ? null : e.late;
+      if (late) this.lateClip = true;
+      if (late) this.ctx.emit('birini-dusurme', late, `${this.name(late)} son anda verdi, ${this.name(e.id)} patladı`);
+      else this.ctx.emit('bomba-patladi', e.id, `Hediye elinde patladı: ${this.name(e.id)}`);
+    }
     this.ctx.markDone(e.id, `Patladın! ${this.sim.alive().length + 1}. oldun`);
   }
 

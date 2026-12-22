@@ -9,6 +9,7 @@ const INSTANT_TEXT: Record<string, (n: string) => string> = {
   kestirme: (n) => `${n} kestirmeyi buldu`,
   purna: (n) => `${n} geriden Purna kaptı`,
   'birini-dusurme': (n) => `${n} birini düşürdü`,
+  'bomba-patladi': (n) => `${n} elinde patlattı`,
   'bocek-isirdi': (n) => `${n} böceklere yem oldu`,
   kacin: () => 'Kaçın!',
   'kendi-izine': (n) => `${n} kendi izine çarptı`,

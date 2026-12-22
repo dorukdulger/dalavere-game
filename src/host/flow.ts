@@ -8,7 +8,7 @@ import type { NightSave } from '../shared/night';
 import type { HostApp } from './app';
 import { creditsRoll, type Credits } from './credits';
 import { FinalScene } from './final';
-import { gameById, makeGame } from './minigames/registry';
+import { gameById, innerRounds, makeGame } from './minigames/registry';
 import type { GameContext, MiniGame } from './minigames/types';
 import { makeRng } from '../shared/rng';
 import {
@@ -48,6 +48,7 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
   shortcut_found: 'kestirme',
   purna: 'purna',
   'birini-dusurme': 'birini-dusurme',
+  'bomba-patladi': 'bomba-patladi',
   'bocek-isirdi': 'bocek-isirdi',
   kacin: 'kacin',
   'kendi-izine': 'kendi-izine',
@@ -78,8 +79,8 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
 const OUTTAKES = { minRounds: 10, maxClips: 15, maxSeconds: 8, imageSeconds: 6, longImage: 12 };
 /** Köşe doluyken gelen anlık olay en fazla bu kadar bekler */
 const PENDING_INSTANT_SECONDS = 8;
-/** Bir oyunda köşede en fazla bu kadar klip (kullanıcı, Aralık 20: çoğalınca büyüsü kaçıyordu) */
-const MAX_CORNER_CLIPS_PER_GAME = 2;
+/** Bir oyunda köşede en fazla bu kadar klip; içinde birkaç tur olan oyunda tur başına (kullanıcı, Aralık 22: 2 azdı) */
+const CORNER_CLIPS = { game: 4, round: 2 };
 /** Kayan jenerik süresi: mutlu son klibiyle (en fazla 35 sn) aşağı yukarı aynı */
 const CREDITS_SECONDS = 34;
 
@@ -613,6 +614,7 @@ export class Flow {
     this.game = game;
     this.pendingInstant = null;
     this.cornerClips = 0;
+    this.cornerLimit = Math.max(CORNER_CLIPS.game, innerRounds(turn) * CORNER_CLIPS.round);
     this.done.clear();
     this.hints.clear();
     this.layouts.clear();
@@ -768,10 +770,11 @@ export class Flow {
   private pendingInstant: { sit: string; caption?: string; left: number } | null = null;
   /** Bu oyunda köşede çalan klip sayısı */
   private cornerClips = 0;
+  private cornerLimit = CORNER_CLIPS.game;
 
   /** Köşe klibi: oyun başına sınır dolmadıysa dener; çaldıysa sayar */
   private playInstant(sit: string, caption?: string): boolean {
-    if (this.cornerClips >= MAX_CORNER_CLIPS_PER_GAME || !this.app.memes.instant(sit, caption)) return false;
+    if (this.cornerClips >= this.cornerLimit || !this.app.memes.instant(sit, caption)) return false;
     this.cornerClips++;
     return true;
   }
@@ -780,7 +783,7 @@ export class Flow {
     const p = this.pendingInstant;
     if (!p) return;
     p.left -= dt;
-    if (p.left <= 0 || this.cornerClips >= MAX_CORNER_CLIPS_PER_GAME) this.pendingInstant = null;
+    if (p.left <= 0 || this.cornerClips >= this.cornerLimit) this.pendingInstant = null;
     else if (this.playInstant(p.sit, p.caption)) this.pendingInstant = null;
   }
 
@@ -795,7 +798,7 @@ export class Flow {
     const sit = INSTANT_FOR_EVENT[event];
     if (!sit || this.step !== 'play') return;
     const caption = instantCaption(sit, pid ? this.name(pid) : undefined, note);
-    if (this.cornerClips < MAX_CORNER_CLIPS_PER_GAME && !this.playInstant(sit, caption) && this.app.memes.hasKind(sit, 'video')) {
+    if (this.cornerClips < this.cornerLimit && !this.playInstant(sit, caption) && this.app.memes.hasKind(sit, 'video')) {
       this.pendingInstant = { sit, caption, left: PENDING_INSTANT_SECONDS };
     }
     // Okunması gereken foto köşeye sığmaz: tur sonunda ortada, tam ekran

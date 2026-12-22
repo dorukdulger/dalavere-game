@@ -52,6 +52,8 @@ export const MINI_GAMES: MiniGameEntry[] = [
 ];
 
 /** Gecenin sırasındaki bir oyun: "id" ya da iç tur sayısıyla "id*5" */
+/** Sıradaki oyunun içinde kaç tur var (sakin oyunlarda 1) */
+export const innerRounds = (turn: string) => Number(turn.split('*')[1]) || (gameById(turn)?.rounds ?? 1);
 export const turnOf = (id: string, rounds?: number) => (rounds ? `${id}*${rounds}` : id);
 
 /** Hem "id" hem "id*5" ile çalışır */
@@ -59,5 +61,5 @@ export const gameById = (turn: string) => MINI_GAMES.find((g) => g.id === turn.s
 
 export const makeGame = (turn: string) => {
   const g = gameById(turn)!;
-  return g.make(Number(turn.split('*')[1]) || (g.rounds ?? 1));
+  return g.make(innerRounds(turn));
 };

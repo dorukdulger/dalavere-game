@@ -64,7 +64,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar) | `B` → [gift-bomb/sim.ts](src/host/minigames/gift-bomb/sim.ts) |
 | Aksiyon oyunlarının iç tur sayısı | `rounds` → [registry.ts](src/host/minigames/registry.ts); ara tablo süresi → [series.ts](src/host/minigames/series.ts) |
 | Meme durum eşikleri (4.1) | [situations.ts](src/host/situations.ts) |
-| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (45 sn), köşe boyutu (`CORNER_SIZE`), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `MAX_CORNER_CLIPS_PER_GAME` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
+| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (20 sn), köşe boyutu (`CORNER_SIZE`), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
 
 `npm run dev` açıkken dosyayı kaydet, büyük ekran yenilenir; test panelinden hemen dene.
 

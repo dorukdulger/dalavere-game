@@ -66,6 +66,8 @@ tanitim-helicopter | ersoy-ulubey-helikopter | https://x.com/yugusugufarsiv/stat
 tanitim-bug-invasion | mahalle-kavgasi-cocuklar | https://x.com/yalcdb/status/2132579758613610891 | 0:20-0:35 | Mahalle kavgası
 tanitim-bug-invasion | kongo-bocek-sarkisi | https://x.com/aynenkanziarsiv/status/2074802521856430393 | 0:00-0:15 | Kongo böcek şarkısı
 tanitim-color-memory | batman-universitesi-resim-atolyesi | https://x.com/videocuefendi/status/2004942306286436785 | 0:00-0:15 | Batman Üniversitesi resim atölyesi
+tanitim-gift-bomb | kacin-kacin-mehmet-sef-osurdu | https://x.com/zombalaarsiv/status/2129978207508332557 | 0:03-0:08 | Kaçın! Mehmet Şef osurdu
+tanitim-gift-bomb | batuhanfurkan-panik-yap-her-sey-bitti | https://x.com/yalcdb/status/2086767418106376560 |  | Batuhan Furkan: panik yap, her şeyi sat
 tanitim-zoomies | motor-suren-etekli-kopek | https://x.com/yalcdb/status/1971240646494335139 | 0:00-0:15 | Motor süren etekli köpek
 tanitim-rare-answer | murat-4-yasak-guzelim-yasak | https://x.com/yalcdb/status/2129528705689215363 | 0:00-0:11 | IV. Murat: yasak güzelim yasak
 tanitim-quick-math | anadolu-ajansi-oylari-sayiyor | https://x.com/yalc362/status/1112415824453791744 | 0:00-0:13 | Anadolu Ajansı: oyları sayıyor
@@ -75,15 +77,21 @@ tanitim-trivia | gelin-promosyonu-baldiz | https://x.com/yalcdb/status/196536065
 kestirme | yahudi-akli-cozum | https://x.com/ahulanahu/status/2097391131596399071 |  | Yahudi aklı çözüm
 purna | abijim-purna-yollayin | https://x.com/Bounfedaisi/status/2116077133026021524 | 0:02-0:07 | Abicim purna yollayın
 kacin | kacin-kacin-mehmet-sef-osurdu | https://x.com/zombalaarsiv/status/2129978207508332557 | 0:03-0:08 | Kaçın! Mehmet Şef osurdu
+kacin | batuhanfurkan-panik-yap-her-sey-bitti | https://x.com/yalcdb/status/2086767418106376560 |  | Batuhan Furkan: panik yap, her şeyi sat
 birini-dusurme | wilson-lo-siento | https://x.com/yalcdb/status/2023726231435268574 | 0:00-0:12 | Wilson: lo siento
 birini-dusurme | gumball-ben-orospu-cocuguyum | https://x.com/yalcdb/status/2125937024985170063 |  | Gumball: ben o.ç.'yum
 birini-dusurme | sporcunun-zeki-cevik-ahlaksizi | https://x.com/yugusugufarsiv/status/2112284588525629731 |  | Sporcunun zeki, çevik ve ahlaksızı
+# Hediye Bomba: hediye birinin elinde patladı (son anda başkası verdiyse birini-dusurme)
+bomba-patladi | duktur-yok-mu | https://x.com/Proferx4os/status/2132151463535096178 | 0:00-0:03 | Düktür yok mu?
+bomba-patladi | bro-cookin-alevler-icinde | https://x.com/tanimazlarbro/status/2131152046946443509 |  | Bro cookin: alevler içinde yazı | %70
+bomba-patladi | serdar-yeter-aah-aah | https://x.com/arifgpt/status/2132540193244922244 | 0:50-0:57 | Serdar Yeter: aah aah
 bocek-isirdi | duktur-yok-mu | https://x.com/Proferx4os/status/2132151463535096178 | 0:00-0:03 | Düktür yok mu?
 bocek-isirdi | ali-bicim-akrep | LINK_YOK | 0:00-0:03 | Ali Biçim: akrep
 bocek-isirdi | serdar-yeter-aah-aah | https://x.com/arifgpt/status/2132540193244922244 | 0:50-0:57 | Serdar Yeter: aah aah
 # Zoomies: kendi izine çarpan · son iki motor kaldı · arena daralmaya başladı
 kendi-izine | messi-kendi-kendine-kuruluyor | https://x.com/yalcdb/status/2079144863342215489 |  | Messi kendi kendine kuruluyor
 son-iki | birbirlerine-supheyle-bakan-adamlar | https://x.com/yalcdb/status/2128488119510962683 |  | Birbirine şüpheyle bakan adamlar
+son-iki | mahalle-kavgasi-cocuklar | https://x.com/yalcdb/status/2132579758613610891 | 0:20-0:32 | Mahalle kavgası
 daralma | batuhanfurkan-panik-yap-her-sey-bitti | https://x.com/yalcdb/status/2086767418106376560 |  | Batuhan Furkan: panik yap, her şeyi sat
 # Çok yakın takip: Pahalı Araba'da rüzgârlık (yarışta 1 kez) · Zoomies'te iz dibi (tur başına 1 kez)
 yakin-takip | tampon-yapan-ticari-arac | https://x.com/yasayabiliyorum/status/1741141110582387144 |  | Tampon yapan ticari araç
@@ -96,6 +104,7 @@ roket-yedi | tolunay-oren-bu-roket-atiyo | https://x.com/yalcdb/status/169874439
 ters-yon | dursun-ozbek-baskan-nereye-gidiyor | https://x.com/yalcdb/status/1942569458712621333 |  | Dursun Özbek: başkan nereye gidiyor?
 zabita | kontravolta-fevzi-ceza-yaziyor | https://x.com/yalcdb/status/1782079663428276401 | 0:14-0:26 | Kontravolta Fevzi: polis ceza yazıyor
 nazar | htalks-masallahlari-alayim | https://x.com/BelalArsiv/status/2027072649898119554 | 0:03-0:09 | HTalks: maşallahları alayım, nazar değiyor sonra
+nazar | muslera-kurtarisi-bunu-nasil-cikariyosun | https://x.com/yalcdb/status/2125921912119239002 | 0:00-0:07 | Muslera'ya deliren Fenerbahçeli: bunu nasıl çıkarıyosun
 # Pahalı Araba sürüş anları (klip bekleniyor: linki gelince satır eklenir)
 #   mor-turbo   → mor seviye drift mini-turbosu
 #   roket-start → geri sayımda doğru anda GÜÇ ile roketle kalkış

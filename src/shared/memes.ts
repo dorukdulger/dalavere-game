@@ -24,12 +24,12 @@ export const RESULT_SITUATIONS = [
 /**
  * Oyun sürerken köşede çalan anlık klipler.
  * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
- * kendi-izine / son-iki / daralma: Zoomies · fuze / roket-yedi / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
+ * bomba-patladi: Hediye Bomba (kacin, son-iki, nazar, birini-dusurme de çalar) · kendi-izine / son-iki / daralma: Zoomies · fuze / roket-yedi / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
  * cevapsiz / son-saniye / seri-dogru: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Dedikodu ·
  * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi · zabita / nazar / metrobus: Pahalı Araba eşyaları
  */
 export const INSTANT_SITUATIONS = [
-  'kestirme', 'purna', 'birini-dusurme', 'bocek-isirdi', 'kacin',
+  'kestirme', 'purna', 'birini-dusurme', 'bomba-patladi', 'bocek-isirdi', 'kacin',
   'kendi-izine', 'son-iki', 'daralma', 'fuze', 'roket-yedi', 'yoldan-cikardi', 'mor-turbo', 'roket-start', 'ters-yon', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
   'seri-dogru', 'yakin-takip', 'zabita', 'nazar', 'metrobus',
 ] as const;

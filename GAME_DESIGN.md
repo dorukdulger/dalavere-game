@@ -210,7 +210,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 **Dikkat kuralları**
 
 - Tur başına **en fazla 1 sonuç klibi**.
-- Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 45 sn, bir oyunda en fazla 2 (Aralık 20: çoğalınca büyüsü kaçıyordu; önce 10 sn ve sınırsızdı). Köşe kutusu ekran yüksekliğinin %43'ü (genişlik en fazla %43; Aralık 21: %50 büyük geldi). Tur bitince köşedeki klip kapanır, sırada bekleyen de düşer: sonuç ekranına ve sonraki tura taşmaz. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
+- Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 20 sn, bir oyunda en fazla 4; aksiyon oyunlarında iç tur başına 2 (3 turda 6, Zoomies'te 10) (Aralık 22, kullanıcı isteği: arttırıldı; Aralık 20'de 45 sn ve oyun başına 2 idi, ondan önce 10 sn ve sınırsız). Köşe kutusu ekran yüksekliğinin %43'ü (genişlik en fazla %43; Aralık 21: %50 büyük geldi). Tur bitince köşedeki klip kapanır, sırada bekleyen de düşer: sonuç ekranına ve sonraki tura taşmaz. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
 - Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "Ayşe kendi izine çarptı", "Cem izine çarptırdı: Burak", "Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
 - Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Dedikodu'da `kart-kazandi` 3 kez; Zoomies'te tur başına 1 kez).
 - **Yazı şeridi (Aralık 22, kullanıcı isteği):** klip yazısı en altta kendi siyah şeridindedir; görüntü şeridin üstünde kalan alana sığar, yazı görüntünün üstüne binmez (tam ekran ve köşe).
@@ -252,6 +252,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `kestirme` | Pahalı Araba'da gizli kestirme bulununca (anlık) |
 | `purna` | Geridekine Purna çıkınca (anlık) |
 | `birini-dusurme` | Bir oyuncu başka birini elettirince; Hediye Bomba'da hediyeyi son anda geçirip patlatınca (anlık) |
+| `bomba-patladi` | Hediye Bomba'da hediye elde patlayınca (turun ilk son anda vermesi `birini-dusurme`, son ikiye indiren patlama `son-iki` çalar; turu bitirende klip yok) (anlık) |
 | `bocek-isirdi` | Böcek İstilası'nda son can gidince (anlık) |
 | `kacin` | Böcek İstilası'nda sürü gelince, Ters Merdiven'de elektrik kesilince, Hediye Bomba'da ışıklar sönünce (anlık) |
 | `kendi-izine` | Zoomies'te biri kendi izine çarpınca (anlık) |
@@ -260,7 +261,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 | `fuze` | Pahalı Araba'da güdümlü kartopu birini vurunca (anlık) |
 | `roket-yedi` | Pahalı Araba'da biri yarışta 2. kez güdümlü kartopu yiyince (yarış başına 1, anlık) |
 | `zabita` | Pahalı Araba'da Zabıta kullanılınca (anlık) |
-| `nazar` | Pahalı Araba'da Nazar Boncuğu takılınca (anlık) |
+| `nazar` | Pahalı Araba'da Nazar Boncuğu takılınca, Hediye Bomba'da nazar hediyeyi geri çevirince (anlık) |
 | `metrobus` | Pahalı Araba'da Metrobüs'e binilince (anlık, klip bekleniyor) |
 | `yoldan-cikardi` | Pahalı Araba'da tos ile rakip yoldan çıkarılınca (anlık) |
 | `mor-turbo` | Pahalı Araba'da mor seviye drift mini-turbosu (yarış başına 1, anlık) |
