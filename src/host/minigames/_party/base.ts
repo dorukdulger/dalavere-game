@@ -3,6 +3,7 @@
  * Bu dosya bir mini oyun DEĞİL, yardımcıdır: mini oyunlar birbirini değil bunu kullanır.
  * Büyük ekranda 3B sahne yerine okunaklı DOM kullanır; kamera sorunu yoktur, herkes hep ekrandadır.
  */
+import { avatarSvg } from '../../../shared/avatar';
 import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type ControlLayout, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
 import { makeRng, type Rng } from '../../../shared/rng';
@@ -79,6 +80,7 @@ export abstract class PartyGame implements MiniGame {
     ctx.stage.show(null);
     this.root = document.createElement('div');
     this.root.className = 'party';
+    this.root.dataset.game = this.id; // örtü rengi (shared/theme.css)
     this.root.innerHTML = '<div class="ptop"><span class="plabel"></span><div class="ptimer"><i></i></div></div><div class="pmain"></div><div class="pchips"></div>';
     this.label = this.root.querySelector('.plabel')!;
     this.timerBar = this.root.querySelector('.ptimer i')!;
@@ -180,7 +182,7 @@ export abstract class PartyGame implements MiniGame {
     this.chips.innerHTML = this.players
       .map((p) => {
         const st = status(p.id);
-        return `<div class="pchip${st ? ' on' : ''}"><span class="sw" style="background:${this.color(p.id)}"></span>${esc(p.name)}${st ? `<b>${esc(st)}</b>` : ''}</div>`;
+        return `<div class="pchip${st ? ' on' : ''}">${avatarSvg(p)}${esc(p.name)}${st ? `<b>${esc(st)}</b>` : ''}</div>`;
       })
       .join('');
   }
@@ -205,6 +207,11 @@ export abstract class PartyGame implements MiniGame {
     return this.players.find((p) => p.id === pid)?.name ?? '?';
   }
 
+  /** Oyuncunun küçük resmi (HTML) */
+  protected av(pid: string) {
+    return avatarSvg(this.players.find((p) => p.id === pid));
+  }
+
   protected color(pid: string) {
     const p = this.players.find((x) => x.id === pid);
     return PLAYER_COLORS[p?.colorIndex ?? 0]?.hex ?? '#fff';
@@ -214,7 +221,7 @@ export abstract class PartyGame implements MiniGame {
   protected miniBoard(extra?: (pid: string) => string): string {
     const rows = [...this.scores.entries()].sort((a, b) => b[1] - a[1]);
     return `<div class="pboard">${rows
-      .map(([id, sc]) => `<div><span class="sw" style="background:${this.color(id)}"></span><span>${esc(this.name(id))}</span><b>${extra ? extra(id) : Math.round(sc)}</b></div>`)
+      .map(([id, sc]) => `<div>${this.av(id)}<span>${esc(this.name(id))}</span><b>${extra ? extra(id) : Math.round(sc)}</b></div>`)
       .join('')}</div>`;
   }
 }

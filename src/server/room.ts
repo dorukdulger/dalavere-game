@@ -87,7 +87,7 @@ export class Room {
     return this.players.delete(id);
   }
 
-  setProfile(id: string, profile: { name?: unknown; colorIndex?: unknown }): boolean {
+  setProfile(id: string, profile: { name?: unknown; colorIndex?: unknown; hat?: unknown }): boolean {
     const p = this.players.get(id);
     if (!p) return false;
     let changed = false;
@@ -98,14 +98,15 @@ export class Room {
         changed = true;
       }
     }
-    const ci = profile.colorIndex;
-    if (typeof ci === 'number' && Number.isInteger(ci) && ci >= 0 && ci < PLAYER_COLORS.length && ci !== p.colorIndex) {
-      const taken = [...this.players.values()].some((o) => o.id !== id && o.colorIndex === ci);
-      if (!taken) {
-        p.colorIndex = ci;
-        changed = true;
-      }
-    }
+    // Renk ve şapka tek kişilik: iki oyuncu aynı renge de aynı şapkaya da giremez
+    const pick = (key: 'colorIndex' | 'hat', value: unknown, count: number) => {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= count || value === p[key]) return;
+      if ([...this.players.values()].some((o) => o.id !== id && o[key] === value)) return;
+      p[key] = value;
+      changed = true;
+    };
+    pick('colorIndex', profile.colorIndex, PLAYER_COLORS.length);
+    pick('hat', profile.hat, HAT_NAMES.length);
     return changed;
   }
 

@@ -5,16 +5,67 @@ import type { Rng } from './rng';
 
 export interface Disposable { dispose(): void }
 
-export function nightScene(): THREE.Scene {
+/** Gece göğü: ufukta sıcak ışık, tepede lacivert, yıldızlar ve hilal. Tek doku, bütün sahneler paylaşır. */
+let skyTex: THREE.CanvasTexture | null = null;
+export function nightSky(): THREE.Texture {
+  if (skyTex) return skyTex;
+  const c = document.createElement('canvas');
+  c.width = 2048;
+  c.height = 1024;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, 0, 1024);
+  [[0, '#0a1238'], [0.3, '#152458'], [0.43, '#3a3a7c'], [0.5, '#8a5580'], [0.53, '#5b4a78'], [1, '#2a2a55']].forEach(([k, col]) => grad.addColorStop(k as number, col as string));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 2048, 1024);
+  for (let i = 0; i < 700; i++) {
+    const y = Math.random() ** 1.4 * 430;
+    g.globalAlpha = (0.35 + Math.random() * 0.65) * (1 - y / 470);
+    g.fillStyle = Math.random() < 0.2 ? '#ffe9b8' : '#fff';
+    g.beginPath();
+    g.arc(Math.random() * 2048, y, Math.random() < 0.08 ? 2.4 : 1.1, 0, 7);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  // Hilal (sahnenin -z yönüne, ağacın sağ üstüne düşer)
+  g.fillStyle = '#fff3cf';
+  g.beginPath();
+  g.arc(655, 330, 24, 0, 7);
+  g.fill();
+  g.fillStyle = '#1b2a62';
+  g.beginPath();
+  g.arc(665, 324, 20, 0, 7);
+  g.fill();
+  skyTex = new THREE.CanvasTexture(c);
+  skyTex.colorSpace = THREE.SRGBColorSpace;
+  skyTex.mapping = THREE.EquirectangularReflectionMapping;
+  return skyTex;
+}
+
+/** Yönlü ışığa gölge ekler. radius: gölge düşecek alanın yarıçapı */
+export function withShadow(light: THREE.DirectionalLight, radius: number, size = 2048): THREE.DirectionalLight {
+  light.castShadow = true;
+  light.shadow.mapSize.set(size, size);
+  const cam = light.shadow.camera;
+  cam.left = cam.bottom = -radius;
+  cam.right = cam.top = radius;
+  cam.near = 1;
+  cam.far = 260;
+  light.shadow.bias = -0.0006;
+  light.shadow.normalBias = 0.04;
+  light.shadow.radius = 3;
+  return light;
+}
+
+export function nightScene(shadowRadius = 34): THREE.Scene {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#0a0f33');
-  scene.fog = new THREE.Fog('#0a0f33', 60, 260);
-  const hemi = new THREE.HemisphereLight('#8fb4ff', '#2a1a40', 1.3);
-  const moon = new THREE.DirectionalLight('#cfe0ff', 1.6);
-  moon.position.set(-40, 80, -30);
-  const pinkFill = new THREE.DirectionalLight('#ff5fb8', 0.6);
-  pinkFill.position.set(50, 20, 40);
-  scene.add(hemi, moon, pinkFill);
+  scene.background = nightSky();
+  scene.fog = new THREE.Fog('#4a4377', 55, 230);
+  const hemi = new THREE.HemisphereLight('#a9bcff', '#6a5a80', 1.5);
+  const moon = withShadow(new THREE.DirectionalLight('#dbe6ff', 1.9), shadowRadius);
+  moon.position.set(-34, 62, 30);
+  const warm = new THREE.DirectionalLight('#ffb37a', 1.1);
+  warm.position.set(40, 18, 30);
+  scene.add(hemi, moon, warm);
   return scene;
 }
 
@@ -116,11 +167,29 @@ export function ground(size: number, color = '#dfe8ff'): THREE.Mesh & Disposable
   geo.rotateX(-Math.PI / 2);
   const m = new THREE.MeshLambertMaterial({ color });
   const mesh = new THREE.Mesh(geo, m) as THREE.Mesh & Disposable;
+  mesh.receiveShadow = true;
   mesh.dispose = () => {
     geo.dispose();
     m.dispose();
   };
   return mesh;
+}
+
+let flakeTex: THREE.CanvasTexture | null = null;
+/** Yumuşak yuvarlak kar tanesi */
+export function flake(): THREE.Texture {
+  if (flakeTex) return flakeTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(16, 16, 2, 16, 16, 15);
+  r.addColorStop(0, '#fff');
+  r.addColorStop(0.5, '#ffffffd0');
+  r.addColorStop(1, '#ffffff00');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 32, 32);
+  flakeTex = new THREE.CanvasTexture(c);
+  return flakeTex;
 }
 
 /** Kamerayı izleyen yağan kar. */
@@ -139,7 +208,7 @@ export class Snowfall implements Disposable {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    const mat = new THREE.PointsMaterial({ color: '#ffffff', size: 0.35, transparent: true, opacity: 0.85, depthWrite: false });
+    const mat = new THREE.PointsMaterial({ color: '#ffffff', map: flake(), size: 0.45, transparent: true, opacity: 0.85, depthWrite: false });
     this.points = new THREE.Points(geo, mat);
     this.points.frustumCulled = false;
   }
@@ -161,7 +230,7 @@ export class Snowfall implements Disposable {
   }
   dispose() {
     this.points.geometry.dispose();
-    (this.points.material as THREE.Material).dispose();
+    (this.points.material as THREE.Material).dispose(); // doku (flake) paylaşılır, silinmez
   }
 }
 

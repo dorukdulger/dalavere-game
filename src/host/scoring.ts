@@ -8,7 +8,8 @@
 export type Ranking = string[][];
 
 export function multiplierFor(roundIndex: number, totalRounds: number): number {
-  return roundIndex >= totalRounds - 3 ? 2 : 1;
+  // 1-3 turluk oyunda "son 3 tur" gecenin tamamı olur: her turun 2 kat olması bir şey değiştirmez, yalnız kafa karıştırır
+  return totalRounds > 3 && roundIndex >= totalRounds - 3 ? 2 : 1;
 }
 
 /** Tura katılan herkes sıralamada olmalı; olmayanlar 0 alır (sonuçta hiç görünmez). */

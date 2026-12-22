@@ -52,12 +52,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     name: 'Karlı Şehir',
     icon: '❄️',
     sky: '#0a0f33',
-    fog: { color: '#0a0f33', near: 60, far: 260 },
-    hemi: { sky: '#8fb4ff', ground: '#2a1a40', intensity: 1.3 },
+    fog: { color: '#2b2f66', near: 60, far: 280 },
+    hemi: { sky: '#a9c4ff', ground: '#4a3a66', intensity: 1.7 },
     sun: { color: '#cfe0ff', intensity: 1.6, x: -40, y: 80, z: -30 },
     fill: { color: '#ff5fb8', intensity: 0.6 },
     ground: '#dfe8ff',
-    road: '#272c48',
+    road: '#454c70',
     line: '#ffffff',
     edgeL: '#23d5ff',
     edgeR: '#ff3fa4',
@@ -123,7 +123,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     sun: { color: '#b48cff', intensity: 1.1, x: 30, y: 70, z: 50 },
     fill: { color: '#ff3fa4', intensity: 0.9 },
     ground: '#0b0420',
-    road: '#1c1238',
+    road: '#33235e',
     line: '#ffd84a',
     edgeL: '#23d5ff',
     edgeR: '#ff3fa4',
@@ -147,10 +147,46 @@ export function pickTheme(seed: number, choice: ThemeChoice = 'rastgele'): Theme
   return THEME_IDS[(h >>> 13) % THEME_IDS.length]!;
 }
 
+const skies = new Map<ThemeId, THREE.Texture>();
+
+/** Ufukta sise karışan, tepede koyulaşan gök; gece temalarında yıldızlı (paylaşılır, temizlenmez) */
+function skyOf(t: Theme): THREE.Texture {
+  const old = skies.get(t.id);
+  if (old) return old;
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const g = c.getContext('2d')!;
+  const top = `#${new THREE.Color(t.sky).multiplyScalar(isNightTheme(t) ? 0.75 : 0.7).getHexString()}`;
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, top);
+  grad.addColorStop(0.38, t.sky);
+  grad.addColorStop(0.5, t.fog.color);
+  grad.addColorStop(1, t.fog.color);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 1024, 512);
+  if (isNightTheme(t)) {
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 420; i++) {
+      const y = ((i * 0.61803) % 1) ** 1.3 * 225;
+      g.globalAlpha = (0.3 + ((i * 0.377) % 1) * 0.7) * (1 - y / 240);
+      g.beginPath();
+      g.arc((i * 397.13) % 1024, y, i % 11 ? 0.7 : 1.3, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  skies.set(t.id, tex);
+  return tex;
+}
+
 /** Temanın gök, sis ve ışıklarıyla boş sahne (TV ve telefon aynı) */
 export function themeScene(t: Theme): THREE.Scene {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(t.sky);
+  scene.background = skyOf(t);
   scene.fog = new THREE.Fog(t.fog.color, t.fog.near, t.fog.far);
   const hemi = new THREE.HemisphereLight(t.hemi.sky, t.hemi.ground, t.hemi.intensity);
   const sun = new THREE.DirectionalLight(t.sun.color, t.sun.intensity);

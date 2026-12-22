@@ -5,6 +5,24 @@ export interface SceneView {
   camera: THREE.PerspectiveCamera;
 }
 
+/**
+ * Ton eğrisi: koyular ve orta tonlar olduğu gibi kalır, yalnız 0,8 üstü yumuşakça bükülür (parlak kar ve ışıklar patlamaz).
+ * Hazır eğriler koyuları kırpıp asfaltı ve geceyi aşırı doygun yapıyordu.
+ */
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  `vec3 CustomToneMapping( vec3 color ) {
+    color *= toneMappingExposure;
+    float peak = max( color.r, max( color.g, color.b ) );
+    if ( peak < 0.8 ) return color;
+    float d = 0.2;
+    float newPeak = 1.0 - d * d / ( peak + d - 0.8 );
+    color *= newPeak / peak;
+    float g = 1.0 - 1.0 / ( 0.15 * ( peak - newPeak ) + 1.0 );
+    return mix( color, vec3( newPeak ), g );
+  }`,
+);
+
 /** Tek WebGL renderer; o an hangi sahne gösterilecekse onu çizer. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -14,13 +32,20 @@ export class Stage {
   fps = 60;
   private frames = 0;
   private fpsTime = 0;
+  private ratio = Math.min(window.devicePixelRatio, 1.5);
+  /** 0 tam · 1 düşük çözünürlük · 2 ayrıca gölgesiz */
+  quality = 0;
+  private slow = 0;
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    // Oyuncu renkleri TV'de avatardakiyle aynı kalır
+    this.renderer.toneMapping = THREE.CustomToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     container.append(this.renderer.domElement);
     const resize = () => {
       this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -39,12 +64,35 @@ export class Stage {
     if (view) {
       view.camera.aspect = window.innerWidth / window.innerHeight;
       view.camera.updateProjectionMatrix();
+      this.slow = -4; // sahne kurulurken takılması sayılmasın
+      this.applyQuality();
     }
   }
 
   addTicker(fn: (dt: number) => void): () => void {
     this.tickers.add(fn);
     return () => this.tickers.delete(fn);
+  }
+
+  /** Yavaş bilgisayar: 3 sn boyunca 45 fps altında kalırsa kaliteyi bir kademe düşür (gece boyunca öyle kalır) */
+  private adapt() {
+    if (!this.view || document.hidden || this.quality >= 2) return;
+    this.slow = this.fps < 45 ? this.slow + 1 : 0;
+    if (this.slow < 6) return;
+    this.slow = 0;
+    this.quality++;
+    console.info(`[sahne] ${this.fps} fps: kalite ${this.quality}. kademeye indi`);
+    this.ratio = Math.min(this.ratio, 1) * (this.quality === 1 ? 0.85 : 0.7);
+    this.renderer.setPixelRatio(this.ratio);
+    this.applyQuality();
+  }
+
+  /** Gölge kapanınca ışıkların gölge bayrağı da iner: malzemeler gölgesiz derlenir */
+  private applyQuality() {
+    if (this.quality < 2) return;
+    this.view?.scene.traverse((o) => {
+      if (o instanceof THREE.DirectionalLight) o.castShadow = false;
+    });
   }
 
   private frame() {
@@ -57,6 +105,7 @@ export class Stage {
       this.fps = Math.round(this.frames / this.fpsTime);
       this.frames = 0;
       this.fpsTime = 0;
+      this.adapt();
     }
     for (const t of [...this.tickers]) {
       try {

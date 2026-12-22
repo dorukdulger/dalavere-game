@@ -3,9 +3,22 @@ import { PLAYER_COLORS } from './constants';
 import { bodyMaterial, bodyMaterials } from './player-material';
 import type { PlayerInfo } from './protocol';
 
+/** Armut gövde: altı geniş, tepesi dar (düz küre yerine) */
+function bodyGeometry() {
+  const g = new THREE.SphereGeometry(0.8, 28, 20);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const k = 1 - p.getY(i) * 0.16;
+    p.setX(i, p.getX(i) * k);
+    p.setZ(i, p.getZ(i) * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 // Paylaşılan geometri ve malzemeler: karakter silinince bunlar silinmez.
 const G = {
-  body: new THREE.IcosahedronGeometry(0.8, 2),
+  body: bodyGeometry(),
   eyeWhite: new THREE.SphereGeometry(0.17, 12, 8),
   pupil: new THREE.SphereGeometry(0.09, 10, 6),
   cheek: new THREE.SphereGeometry(0.1, 8, 6),
@@ -16,7 +29,9 @@ const G = {
   ball: new THREE.SphereGeometry(0.5, 12, 8),
   torus: new THREE.TorusGeometry(0.5, 0.12, 8, 24),
   box: new THREE.BoxGeometry(1, 1, 1),
-  halfBall: new THREE.SphereGeometry(0.5, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+  halfBall: new THREE.SphereGeometry(0.5, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+  mouth: new THREE.TorusGeometry(0.13, 0.032, 6, 14, Math.PI),
+  glint: new THREE.SphereGeometry(0.03, 6, 4),
 };
 const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, ...extra });
@@ -27,6 +42,7 @@ const M = {
   gold: mat('#ffcc33', { metalness: 0.6, roughness: 0.3, emissive: '#5a3a00' }),
   brown: mat('#6b3d1c'),
   cheek: mat('#ff7fa8'),
+  shine: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
   foot: mat('#2a2238'),
   pink: mat('#ff5fb8'),
   blue: mat('#3a6bff'),
@@ -138,11 +154,12 @@ export function makeLabel(name: string, color: string): THREE.Sprite {
   c.width = 512;
   c.height = 128;
   const g = c.getContext('2d')!;
-  g.font = '900 64px system-ui, sans-serif';
+  g.font = '900 64px Rubik, system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.lineWidth = 14;
-  g.strokeStyle = '#0b1030';
+  g.lineWidth = 16;
+  g.lineJoin = 'round';
+  g.strokeStyle = '#231530';
   g.strokeText(name, 256, 64);
   g.fillStyle = color;
   g.fillText(name, 256, 64);
@@ -162,22 +179,38 @@ export class Character {
   private hat: THREE.Group | null = null;
   private skin: THREE.Mesh;
   private feet: THREE.Mesh[] = [];
+  private hands: THREE.Mesh[] = [];
+  private eyes: THREE.Group[] = [];
+  private mouth: THREE.Mesh;
+  private blink = 1 + Math.random() * 3;
+  /** Kollar havada, sevinçli (tur kazanan, final) */
+  cheer = false;
   private t = Math.random() * 10;
   private key = '';
+  private labelY = 3.3;
 
   constructor(info: PlayerInfo, private showLabel = true) {
     this.root.add(this.body);
     this.skin = mesh(G.body, bodyMaterial(info.colorIndex), 0, 0.85, 0, 1, 0.95, 1);
     this.body.add(this.skin);
     for (const s of [-1, 1]) {
-      this.body.add(mesh(G.eyeWhite, M.white, s * 0.26, 1.05, 0.66));
-      this.body.add(mesh(G.pupil, M.black, s * 0.26, 1.05, 0.8));
-      this.body.add(mesh(G.cheek, M.cheek, s * 0.45, 0.85, 0.6, 1, 0.6, 0.6));
-      this.body.add(mesh(G.hand, bodyMaterial(info.colorIndex), s * 0.82, 0.7, 0.1));
+      const eye = new THREE.Group();
+      eye.position.set(s * 0.25, 1.06, 0.6);
+      eye.add(mesh(G.eyeWhite, M.white, 0, 0, 0, 1, 1.18, 0.8), mesh(G.pupil, M.black, -s * 0.02, 0, 0.1, 1, 1.15, 0.7), mesh(G.glint, M.shine, -s * 0.02 + 0.03, 0.05, 0.165));
+      this.eyes.push(eye);
+      this.body.add(eye);
+      this.body.add(mesh(G.cheek, M.cheek, s * 0.47, 0.84, 0.6, 1, 0.6, 0.5));
+      const hand = mesh(G.hand, bodyMaterial(info.colorIndex), s * 0.9, 0.7, 0.1);
+      this.hands.push(hand);
+      this.body.add(hand);
       const f = mesh(G.foot, M.foot, s * 0.3, 0.12, 0.1, 1, 0.7, 1.3);
       this.feet.push(f);
       this.root.add(f);
     }
+    this.mouth = mesh(G.mouth, M.black, 0, 0.84, 0.76);
+    this.mouth.rotation.z = Math.PI;
+    this.mouth.castShadow = false;
+    this.body.add(this.mouth);
     this.setInfo(info);
   }
 
@@ -186,9 +219,7 @@ export class Character {
     if (key === this.key) return;
     this.key = key;
     this.skin.material = bodyMaterial(info.colorIndex);
-    this.body.children.forEach((c) => {
-      if (c instanceof THREE.Mesh && c.geometry === G.hand) c.material = bodyMaterial(info.colorIndex);
-    });
+    this.hands.forEach((h) => (h.material = bodyMaterial(info.colorIndex)));
     if (this.hat) this.body.remove(this.hat);
     this.hat = makeHat(info.hat);
     this.hat.position.y += 1.55;
@@ -200,14 +231,28 @@ export class Character {
         this.label.material.dispose();
       }
       this.label = makeLabel(info.name, PLAYER_COLORS[info.colorIndex]?.hex ?? '#fff');
-      this.label.position.y = 3.3;
+      this.label.position.y = this.labelY;
+      this.labelWidth = Math.max(1, info.name.length * 0.36);
       this.root.add(this.label);
     }
   }
 
   /** İsim etiketinin yüksekliği (yan yana duranların isimleri üst üste binmesin diye) */
   setLabelHeight(y: number) {
+    this.labelY = y;
     if (this.label) this.label.position.y = y;
+  }
+
+  setLabelScale(k: number) {
+    this.label?.scale.set(4.2 * k, 1.05 * k, 1);
+  }
+
+  /** Etiketteki yazının yaklaşık genişliği (dünya birimi) */
+  labelWidth = 2;
+
+  /** spreadLabels: hedef yüksekliğe yumuşakça git */
+  liftLabel(y: number, dt: number) {
+    if (this.label) this.label.position.y += (y - this.label.position.y) * Math.min(1, dt * 10);
   }
 
   setConnected(connected: boolean) {
@@ -224,6 +269,19 @@ export class Character {
     this.feet.forEach((f, i) => {
       f.position.z = 0.1 + (airborne ? 0 : Math.sin(this.t + i * Math.PI) * 0.25 * speed);
     });
+    // Kollar: yürürken sallanır, havada ve sevinçte yukarı
+    const up = airborne || this.cheer;
+    this.hands.forEach((h, i) => {
+      const s = i ? 1 : -1;
+      const swing = Math.sin(this.t + i * Math.PI) * speed;
+      const ty = up ? 1.35 + (this.cheer ? Math.sin(this.t * 1.6 + i) * 0.12 : 0) : 0.7 - Math.abs(swing) * 0.08;
+      h.position.y += (ty - h.position.y) * Math.min(1, dt * 14);
+      h.position.z = 0.1 - swing * 0.32;
+      h.position.x = s * (up ? 0.95 : 0.9);
+    });
+    this.blink -= dt;
+    if (this.blink < -0.12) this.blink = 1.5 + Math.random() * 4;
+    this.eyes.forEach((e) => (e.scale.y = this.blink < 0 ? 0.1 : 1));
     const prop = this.hat?.getObjectByName('propeller');
     if (prop) prop.rotation.y += dt * (6 + speed * 20);
     const halo = this.hat?.getObjectByName('halo');
@@ -236,6 +294,35 @@ export class Character {
       this.label.material.dispose();
     }
     this.root.removeFromParent();
+  }
+}
+
+const PV = new THREE.Vector3();
+/**
+ * Kalabalıkta isimler üst üste binmesin: ekranda çakışan etiketler kademe kademe yükselir.
+ * Her karede çağrılır; 12 oyuncuda maliyeti yok denecek kadar az.
+ */
+export function spreadLabels(chars: Iterable<Character>, camera: THREE.PerspectiveCamera, dt: number, base = 3.3) {
+  const list = [...chars].filter((c) => c.root.visible).map((c) => {
+    PV.copy(c.root.position);
+    PV.y += base * c.root.scale.y;
+    const depth = PV.distanceTo(camera.position);
+    PV.project(camera);
+    // Dünya biriminin ekrandaki karşılığı (yükseklik = 2)
+    const unit = 1 / (depth * Math.tan((camera.fov * Math.PI) / 360));
+    return { c, x: PV.x * camera.aspect, y: PV.y, w: c.labelWidth * unit * c.root.scale.x, h: 0.85 * unit * c.root.scale.y, unit: unit * c.root.scale.y };
+  });
+  list.sort((a, b) => a.y - b.y);
+  const placed: typeof list = [];
+  for (const l of list) {
+    const y0 = l.y;
+    for (let guard = 0; guard < 12; guard++) {
+      const hit = placed.find((o) => Math.abs(o.x - l.x) < (o.w + l.w) / 2 && Math.abs(o.y - l.y) < (o.h + l.h) / 2);
+      if (!hit) break;
+      l.y = hit.y + (hit.h + l.h) / 2 + 1e-4;
+    }
+    placed.push(l);
+    l.c.liftLabel(base + (l.y - y0) / l.unit, dt);
   }
 }
 

@@ -40,7 +40,7 @@ export class RareAnswer extends PartyGame {
     return {
       key: `rare-${round}`,
       text: { placeholder: suggestions.length ? 'Yaz ve listeden seç…' : 'Cevabını yaz…', maxLength: 40, suggestions },
-      buttons: [{ id: 'submit', label: '📨 GÖNDER', side: 'right', color: '#ff3fa4' }],
+      buttons: [{ id: 'submit', label: '📨 GÖNDER', side: 'right', color: '#ffc93c' }],
     };
   }
 
@@ -117,7 +117,7 @@ export class RareAnswer extends PartyGame {
     const card = (g: AnswerGroup) => {
       const pts = this.invalid.has(g.key) ? 0 : pointsFor(g.players.length);
       const cls = (this.invalid.has(g.key) ? 'bad' : g.players.length === 1 ? 'gem' : g.players.length === 2 ? 'pair' : 'crowd') + (g.listed ? '' : ' unlisted');
-      const who = g.players.map((pid) => `<i style="background:${this.color(pid)}">${esc(this.name(pid))}</i>`).join('');
+      const who = g.players.map((pid) => `<i>${this.av(pid)} ${esc(this.name(pid))}</i>`).join('');
       return `<button class="rcard ${cls}" data-key="${esc(g.key)}"><b>${esc(g.display)}</b><em>${this.invalid.has(g.key) ? '❌ geçersiz' : `+${pts}`}</em>${g.listed ? '' : '<small>✍️ listede yok · kontrol et</small>'}<span>${who}</span></button>`;
     };
     this.setMain(`<div class="rprompt small"><span>${esc(p.emoji ?? '💎')}</span>${esc(p.prompt)}</div><div class="rcards">${this.groups.map(card).join('') || '<div class="psub">Kimse yazmadı 😶</div>'}</div>`);

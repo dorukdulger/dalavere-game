@@ -1,0 +1,39 @@
+/* Ortak kimlik: tombala masası. TV ve telefon aynı fontu ve renkleri kullanır.
+   Fontlar pakete gömülü (parti sırasında internet yok); yalnızca latin + latin-ext (Türkçe) dosyaları. */
+@font-face { font-family: 'Shrikhand'; font-weight: 400; font-display: swap; src: url('@fontsource/shrikhand/files/shrikhand-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: 'Shrikhand'; font-weight: 400; font-display: swap; src: url('@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('@fontsource-variable/rubik/files/rubik-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: 'Rubik'; font-weight: 300 900; font-display: swap; src: url('@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+
+:root {
+  /* masa ve kâğıt */
+  --masa-1: #17705a; --masa-2: #0a3529; --kagit: #fff3d9; --kagit-2: #f7e0b0; --murekkep: #231530; --murekkep-2: #6f5a63;
+  /* vurgular */
+  --nar: #d81e3a; --nar-koyu: #8f0f24; --mandalina: #ff8a1f; --altin: #ffc93c; --buz: #cfeaff; --nane: #35c07f;
+  /* koyu zemin üstünde yazı */
+  --text: #fff6e2; --muted: #c5d8cb;
+  --baslik: 'Shrikhand', 'Rubik', Georgia, serif;
+  --yazi: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Çuha dokusu: ince dokuma çizgisi + lamba ışığı. --masa-1/2 oyuna göre değişir. */
+  --cuha: repeating-linear-gradient(45deg, #ffffff07 0 2px, #0000 2px 5px), repeating-linear-gradient(-45deg, #0000000d 0 2px, #0000 2px 5px),
+    radial-gradient(ellipse at 50% 32%, var(--masa-1), var(--masa-2) 82%);
+}
+/* Her oyunun kendi örtüsü var: ekranlar birbirine karışmasın */
+[data-game="quick-math"] { --masa-1: #1b6d8f; --masa-2: #092b3c; }
+[data-game="color-memory"] { --masa-1: #5a5662; --masa-2: #26242b; }
+[data-game="film-frame"] { --masa-1: #8f1d34; --masa-2: #33060f; }
+[data-game="trivia"] { --masa-1: #3049a8; --masa-2: #0f1740; }
+[data-game="rare-answer"] { --masa-1: #7a358f; --masa-2: #280f33; }
+[data-game="year-wrapped"] { --masa-1: #b4481a; --masa-2: #451504; }
+[data-game="gossip"] { --masa-1: #a92a62; --masa-2: #3b0a20; }
+[data-game="midnight"] { --masa-1: #2b3a86; --masa-2: #0a0f2c; }
+[data-game="expensive-car"] { --masa-1: #b06f12; --masa-2: #3f2403; }
+[data-game="reverse-escalator"] { --masa-1: #14797c; --masa-2: #062f33; }
+[data-game="bug-invasion"] { --masa-1: #61781d; --masa-2: #232d08; }
+[data-game="zoomies"] { --masa-1: #6a35a5; --masa-2: #230e3d; }
+
+.av { width: 1.7em; height: 1.92em; flex: none; display: inline-block; vertical-align: -.45em; overflow: visible; }

@@ -65,7 +65,7 @@ export class ColorMemory extends PartyGame {
         { id: 's', label: 'Doygunluk', value: 0.85 },
         { id: 'l', label: 'Açıklık', value: 0.6 },
       ],
-      buttons: [{ id: 'submit', label: '✅ BU RENK', side: 'right', color: '#5dff8a' }],
+      buttons: [{ id: 'submit', label: '✅ BU RENK', side: 'right', color: '#ffc93c' }],
     };
   }
 
@@ -137,7 +137,7 @@ export class ColorMemory extends PartyGame {
       <div class="creveal">
         <div class="cswatch target" style="background:${css(target)}"><span>Hedef</span></div>
         <div class="cgrid">${rows
-          .map((r) => `<div class="cguess"><div class="cswatch small" style="background:${r.c ? css(r.c) : '#222'}"></div><span><i class="pdot" style="background:${this.color(r.pid)}"></i>${esc(this.name(r.pid))}</span><b>${r.sc.toFixed(1)}</b></div>`)
+          .map((r) => `<div class="cguess"><div class="cswatch small" style="background:${r.c ? css(r.c) : '#222'}"></div><span>${this.av(r.pid)} ${esc(this.name(r.pid))} <b>${r.sc.toFixed(1)}</b></span></div>`)
           .join('')}</div>
       </div>`);
     this.renderChips((pid) => (this.scores.get(pid) ?? 0).toFixed(1));

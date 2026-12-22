@@ -1,9 +1,11 @@
+import { avatarSvg } from '../../../shared/avatar';
 import * as THREE from 'three';
-import { PLAYER_COLORS } from '../../../shared/constants';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { emptyInput, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
-import { Character, sharedResources } from '../../../shared/characters';
+import { Character, sharedResources, spreadLabels } from '../../../shared/characters';
+import { halo, Kit, sign } from '../../../shared/kit';
 import { makeRng, type Rng } from '../../../shared/rng';
-import { buildings, disposeTree, ground, nightScene, Snowfall, trees } from '../../../shared/world';
+import { disposeTree, withShadow } from '../../../shared/world';
 import { Bursts, HintThrottle, Shake, emojiSprite } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 
@@ -79,12 +81,33 @@ interface Player {
 interface Bug { mesh: THREE.Group; x: number; z: number; vx: number; vz: number; homing: boolean; speed: number }
 interface Bot { wx: number; wz: number; t: number }
 
+/** TV'den okunsun: karakterler çarpışma yarıçapından biraz büyük çizilir */
+const CHAR_SCALE = 1.3;
+
+/** Parçaları köşe renkli TEK geometride birleştirir: her böcek 2 çizim (gövde + bacaklar) */
+function colored(parts: [THREE.BufferGeometry, string, number, number, number, number, number, number, number?, number?][]): THREE.BufferGeometry {
+  return mergeGeometries(parts.map(([geo, color, x, y, z, sx, sy, sz, rx = 0, rz = 0]) => {
+    const g = geo.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, sy, sz)));
+    const c = new THREE.Color(color);
+    const col = new Float32Array(g.attributes.position!.count * 3);
+    for (let i = 0; i < col.length; i += 3) col.set([c.r, c.g, c.b], i);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return g;
+  }));
+}
+const BALL = new THREE.SphereGeometry(0.5, 14, 10);
+const STICK = new THREE.CylinderGeometry(0.5, 0.5, 1, 6);
 const G = {
-  body: new THREE.SphereGeometry(0.75, 12, 8),
-  head: new THREE.SphereGeometry(0.42, 10, 8),
-  eye: new THREE.SphereGeometry(0.13, 8, 6),
-  leg: new THREE.BoxGeometry(1.9, 0.08, 0.1),
-  ant: new THREE.CylinderGeometry(0.03, 0.03, 0.7, 4),
+  legs: colored([-0.45, 0.05, 0.55].flatMap((z) => [-1, 1].map((s) => [STICK, '#2a1c24', s * 0.72, -0.05, z, 0.11, 1, 0.11, 0, s * 1.15] as [THREE.BufferGeometry, string, number, number, number, number, number, number, number, number]))),
+  /** Uğur böceği, yeşil kabuklu, mor, turuncu çizgili */
+  bugs: [['#e3263f', '#231530'], ['#4fae3a', '#1f5a24'], ['#8a4dd6', '#ffd84a'], ['#ff8a1f', '#5a2408']].map(([shell, spot]) => colored([
+    [BALL, shell!, 0, 0.12, -0.1, 1.5, 1.05, 1.9],
+    [BALL, '#231530', 0, 0.12, -0.1, 0.12, 1.09, 1.94],
+    [BALL, spot!, 0.42, 0.42, 0.15, 0.36, 0.3, 0.4], [BALL, spot!, -0.42, 0.42, 0.15, 0.36, 0.3, 0.4], [BALL, spot!, 0.45, 0.38, -0.5, 0.36, 0.3, 0.4], [BALL, spot!, -0.45, 0.38, -0.5, 0.36, 0.3, 0.4],
+    [BALL, '#33242e', 0, 0.12, 0.95, 0.95, 0.75, 0.75],
+    [BALL, '#ffffff', 0.24, 0.38, 1.16, 0.36, 0.4, 0.3], [BALL, '#ffffff', -0.24, 0.38, 1.16, 0.36, 0.4, 0.3], [BALL, '#d81e3a', 0.22, 0.4, 1.29, 0.17, 0.2, 0.13], [BALL, '#d81e3a', -0.22, 0.4, 1.29, 0.17, 0.2, 0.13],
+    [STICK, '#231530', 0.24, 0.75, 1.15, 0.07, 0.7, 0.07, 0.5, -0.4], [STICK, '#231530', -0.24, 0.75, 1.15, 0.07, 0.7, 0.07, 0.5, 0.4],
+  ])),
 };
 
 export class BugInvasion implements MiniGame {
@@ -99,17 +122,13 @@ export class BugInvasion implements MiniGame {
 
   private ctx!: GameContext;
   private rng!: Rng;
-  private scene = nightScene();
+  private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(50, 16 / 9, 1, 500);
   private players = new Map<string, Player>();
   private bugs: Bug[] = [];
-  private bugMats: THREE.Material[] = [];
-  private eyeMat = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
-  private legMat = new THREE.MeshBasicMaterial({ color: '#111111' });
+  private bugMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   private ring!: THREE.Mesh;
   private danger!: THREE.Mesh;
-  private snow = new Snowfall(1000, 40, 30);
-  private disposables: { dispose(): void }[] = [];
   private bots = new Map<string, Bot>();
   private time = 0;
   private spawnAcc = 0;
@@ -134,6 +153,7 @@ export class BugInvasion implements MiniGame {
     ctx.players.forEach((info, i) => {
       const a = (i / n) * Math.PI * 2;
       const char = new Character(info);
+      char.root.scale.setScalar(CHAR_SCALE);
       this.scene.add(char.root);
       this.players.set(info.id, {
         info, char, x: Math.sin(a) * 6, z: Math.cos(a) * 6, vx: 0, vz: 0, face: a + Math.PI,
@@ -143,6 +163,8 @@ export class BugInvasion implements MiniGame {
     });
     this.camera.position.set(0, 33, 24);
     this.camera.lookAt(0, 0, 1.5);
+    // Soldaki can listesi masanın üstüne binmesin: görüntüyü biraz sağa kaydır (en-boy oranını sahne ayarlar)
+    this.camera.setViewOffset(1, 1, -0.06, 0, 1, 1);
     this.camBase.copy(this.camera.position);
     this.buildHud();
     this.place(0);
@@ -164,7 +186,6 @@ export class BugInvasion implements MiniGame {
   }
 
   update(dt: number) {
-    this.snow.update(dt, this.camera.position);
     if (this.phase === 'countdown') {
       this.countdown -= dt;
       const n = Math.ceil(this.countdown);
@@ -247,13 +268,9 @@ export class BugInvasion implements MiniGame {
     }
     this.popTex?.dispose();
     const keep = sharedResources();
-    Object.values(G).forEach((g) => keep.add(g));
-    this.disposables.forEach((d) => d.dispose());
+    [G.legs, ...G.bugs].forEach((g) => keep.add(g));
     disposeTree(this.scene, keep);
-    this.bugMats.forEach((m) => m.dispose());
-    this.eyeMat.dispose();
-    this.legMat.dispose();
-    this.snow.dispose();
+    this.bugMat.dispose();
     this.bursts.dispose();
     if (this.spray) this.spray.sprite.material.dispose();
     this.scene.clear();
@@ -427,7 +444,7 @@ export class BugInvasion implements MiniGame {
       }
       b.x += b.vx * dt;
       b.z += b.vz * dt;
-      b.mesh.position.set(b.x, 0.35, b.z);
+      b.mesh.position.set(b.x, 0.62, b.z);
       b.mesh.rotation.y = Math.atan2(b.vx, b.vz);
       b.mesh.children[0]!.rotation.z = Math.sin(this.time * 30 + k) * 0.25; // bacak kıpırtısı
       for (const p of alive) {
@@ -475,14 +492,14 @@ export class BugInvasion implements MiniGame {
       const root = p.char.root;
       if (p.popT > 0) {
         p.popT -= dt;
-        p.pop.position.set(p.x, 3.6 + (1.2 - p.popT) * 1.5, p.z);
+        p.pop.position.set(p.x, 4.4 + (1.2 - p.popT) * 1.5, p.z);
         p.pop.material.opacity = Math.min(1, p.popT * 2);
         if (p.popT <= 0) p.pop.visible = false;
       }
       if (p.out) {
         const t = this.time - p.outTime;
         root.position.set(p.x, 0, p.z);
-        root.scale.set(1 + t * 0.4, Math.max(0.15, 1 - t * 1.5), 1 + t * 0.4);
+        root.scale.set(1 + t * 0.4, Math.max(0.15, 1 - t * 1.5), 1 + t * 0.4).multiplyScalar(CHAR_SCALE);
         root.visible = t < 2.5;
         continue;
       }
@@ -492,6 +509,7 @@ export class BugInvasion implements MiniGame {
       root.visible = p.spin > 0 || p.invuln <= 0 || Math.floor(p.invuln * 10) % 2 === 0;
       p.char.animate(dt, p.mag);
     }
+    spreadLabels([...this.players.values()].filter((p) => !p.out).map((p) => p.char), this.camera, dt, 3);
   }
 
   private popTex: THREE.CanvasTexture | null = null;
@@ -501,7 +519,7 @@ export class BugInvasion implements MiniGame {
       c.width = 256;
       c.height = 128;
       const g = c.getContext('2d')!;
-      g.font = '900 72px system-ui, "Segoe UI Emoji", sans-serif';
+      g.font = '900 72px Rubik, "Segoe UI Emoji", sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.lineWidth = 10;
@@ -547,7 +565,7 @@ export class BugInvasion implements MiniGame {
           }
         }
         this.bursts.emit(new THREE.Vector3(taker.x, 1, taker.z), '#ffffff', 50, 12);
-        this.callout(`🧯 ${taker.info.name} ilaçladı! (${killed} böcek)`);
+        this.callout(killed ? `🧯 ${taker.info.name}: ${killed} böcek!` : `🧯 ${taker.info.name} boşa sıktı`);
         this.ctx.sfx.whoosh();
       }
       if (taker || sp.t <= 0) {
@@ -609,76 +627,94 @@ export class BugInvasion implements MiniGame {
 
   private makeBug(): THREE.Group {
     const g = new THREE.Group();
-    const legs = new THREE.Group();
-    for (const z of [-0.35, 0, 0.35]) {
-      const l = new THREE.Mesh(G.leg, this.legMat);
-      l.position.z = z;
-      legs.add(l);
-    }
-    g.add(legs);
-    const mat = this.rng.pick(this.bugMats);
-    const body = new THREE.Mesh(G.body, mat);
-    body.scale.set(0.9, 0.55, 1.25);
-    const head = new THREE.Mesh(G.head, mat);
-    head.position.set(0, 0.1, 0.95);
-    g.add(body, head);
-    for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(G.eye, this.eyeMat);
-      e.position.set(s * 0.2, 0.3, 1.25);
-      const a = new THREE.Mesh(G.ant, mat);
-      a.position.set(s * 0.18, 0.55, 1.15);
-      a.rotation.set(0.7, 0, s * 0.4);
-      g.add(e, a);
-    }
-    g.scale.setScalar(1.1);
+    const body = new THREE.Mesh(this.rng.pick(G.bugs), this.bugMat);
+    body.castShadow = true;
+    g.add(new THREE.Mesh(G.legs, this.bugMat), body);
+    g.scale.setScalar(1.15);
     return g;
   }
 
+  /** Yılbaşı sofrası: oyuncular masa örtüsünün üstünde, etrafta dev tabaklar. Böcekler sofraya üşüşür. */
   private buildScene() {
     const s = this.scene;
-    const rng = this.rng;
-    s.fog = new THREE.Fog('#0a0f33', 50, 140);
-    s.add(this.snow.points);
+    s.background = new THREE.Color('#2b121c');
     s.add(this.bursts.points);
-    s.add(ground(300, '#cfdaf5'));
-    // Buz pisti
-    const rink = new THREE.Mesh(new THREE.CylinderGeometry(T.arenaStart, T.arenaStart, 0.3, 64), new THREE.MeshStandardMaterial({ color: '#9fd8ff', roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.9 }));
-    rink.position.y = 0.0;
-    s.add(rink);
-    // Küçülen neon sınır ve dışında kırmızı tehlike halkası
-    this.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 8, 96), new THREE.MeshBasicMaterial({ color: '#ff3fa4' }));
+    s.add(new THREE.HemisphereLight('#fff0dc', '#8a5a50', 1.9));
+    const lamp = withShadow(new THREE.DirectionalLight('#fff1d6', 2.3), 32);
+    lamp.position.set(-18, 44, 16);
+    s.add(lamp);
+
+    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 1, 72), [new THREE.MeshLambertMaterial({ color: '#b5142d' }), new THREE.MeshLambertMaterial({ map: clothTexture() }), new THREE.MeshLambertMaterial({ color: '#5a3020' })]);
+    cloth.position.y = -0.5;
+    cloth.receiveShadow = true;
+    s.add(cloth);
+    // Küçülen sınır ve dışında kalan bölge
+    this.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.018, 8, 96), new THREE.MeshBasicMaterial({ color: '#ffc93c' }));
     this.ring.rotation.x = Math.PI / 2;
-    this.ring.position.y = 0.3;
+    this.ring.position.y = 0.2;
     this.ring.scale.setScalar(this.radius);
     s.add(this.ring);
-    // Küçülen alanın dışında kalan buz: kırmızı
-    this.danger = new THREE.Mesh(new THREE.RingGeometry(T.arenaStart, T.arenaStart + 0.01, 64), new THREE.MeshBasicMaterial({ color: '#ff2040', transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+    this.danger = new THREE.Mesh(new THREE.RingGeometry(T.arenaStart, T.arenaStart + 0.01, 64), new THREE.MeshBasicMaterial({ color: '#6b0a1c', transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
     this.danger.rotation.x = -Math.PI / 2;
-    this.danger.position.y = 0.17;
+    this.danger.position.y = 0.05;
     s.add(this.danger);
-    // Çevre
-    const specs = [];
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
-      const d = rng.range(45, 60);
-      specs.push({ x: Math.sin(a) * d, z: Math.cos(a) * d, w: rng.range(8, 14), d: rng.range(8, 14), h: rng.range(12, 40), rot: a });
+
+    const kit = new Kit();
+    const spot = (deg: number, r: number) => {
+      const a = (deg * Math.PI) / 180;
+      kit.at(Math.sin(a) * r, 0, -Math.cos(a) * r, -a);
+      return new THREE.Vector3(Math.sin(a) * r, 0, -Math.cos(a) * r);
+    };
+    const plate = (r: number, color = '#fffaf0') => kit.mat('cyl', color, 0, 0.18, 0, r * 2, 0.36, r * 2).mat('cyl', '#f0dfc2', 0, 0.38, 0, r * 1.45, 0.08, r * 1.45);
+    // Hindi (arkada, ortada)
+    spot(0, 23.5);
+    plate(5.2);
+    kit.mat('ball', '#b8662a', 0, 2.3, 0, 7, 4.6, 5.4).mat('ball', '#c97833', 0, 3.2, 0.4, 5, 3.4, 4.2);
+    for (const x of [-1, 1]) kit.mat('ball', '#b8662a', x * 3.2, 1.8, 1.2, 2.6, 2.4, 3.4).mat('cyl', '#fff3d9', x * 4.6, 2.2, 2.4, 0.5, 2.4, 0.5, { rz: -x * 1.1 }).mat('ball', '#fff3d9', x * 5.6, 2.7, 2.4, 0.95);
+    for (let k = 0; k < 9; k++) kit.mat('ball', k % 2 ? '#7fae3a' : '#d8432f', Math.cos(k * 0.35 + 0.17) * 4.7, 0.75, Math.sin(k * 0.35 + 0.17) * 4.7, 1);
+    // Mandalina kâsesi
+    spot(38, 24);
+    kit.mat('cyl', '#3a6bff', 0, 0.9, 0, 6.4, 1.8, 6.4).mat('cyl', '#fffaf0', 0, 1.75, 0, 6.8, 0.3, 6.8);
+    ([[0, 2.6, 0], [1.7, 2.4, 0.5], [-1.7, 2.4, 0.3], [0.5, 2.4, 1.8], [-0.7, 2.4, -1.6], [0.9, 2.4, -1.4], [0.1, 3.9, 0.2]] as const).forEach(([x, y, z]) => kit.mat('ball', '#ff8a1f', x, y, z, 2.1, 1.85, 2.1).mat('ball', '#3f7a2a', x, y + 0.92, z, 0.4, 0.2, 0.4));
+    // Pasta 2027
+    const cake = spot(-38, 24);
+    plate(4.3);
+    kit.mat('cyl', '#7a3f22', 0, 1.7, 0, 6.6, 2.6, 6.6).mat('cyl', '#fff3f3', 0, 3.05, 0, 6.9, 0.5, 6.9).mat('cyl', '#7a3f22', 0, 4, 0, 4.4, 1.6, 4.4).mat('cyl', '#fff3f3', 0, 4.95, 0, 4.7, 0.4, 4.7);
+    for (let k = 0; k < 10; k++) kit.mat('ball', '#d81e3a', Math.sin(k * 0.628) * 2.85, 3.5, Math.cos(k * 0.628) * 2.85, 0.75);
+    for (const x of [-1.2, 0, 1.2]) kit.mat('cyl', '#ffc93c', x, 5.9, 0, 0.3, 1.7, 0.3).glow('cone', '#ffdf6a', x, 7.05, 0, 0.42, 0.8, 0.42);
+    const flame = halo('#ffb347', 7);
+    flame.position.set(cake.x, 7, cake.z);
+    s.add(flame, sign('2027', '#7a3f22', '#ffc93c', 4.2, 1.5, cake.x + Math.sin((38 * Math.PI) / 180) * 3.45, 1.7, cake.z + Math.cos((38 * Math.PI) / 180) * 3.45, (38 * Math.PI) / 180));
+    // İnce belli çaylar
+    for (const deg of [68, 292, 128, 232]) {
+      spot(deg, 23);
+      kit.mat('cyl', '#fffaf0', 0, 0.15, 0, 5, 0.3, 5).mat('cyl', '#d81e3a', 0, 0.32, 0, 4.2, 0.06, 4.2).mat('cyl', '#9c2a12', 0, 1.2, 0, 2, 1.9, 2).mat('cyl', '#b5391a', 0, 2.4, 0, 1.65, 0.8, 1.65).mat('cyl', '#c4491f', 0, 3.2, 0, 2.1, 1, 2.1).mat('cyl', '#f4e2d6', 0, 3.85, 0, 2.3, 0.3, 2.3);
+      kit.mat('box', '#d9dde8', 1.9, 0.45, 0.4, 0.4, 0.14, 3.2, { ry: 0.5 }).mat('box', '#ffffff', -1.7, 0.7, 0.6, 0.8);
     }
-    const b = buildings(specs, rng);
-    const tspecs = [];
-    for (let i = 0; i < 40; i++) {
-      const a = rng.range(0, Math.PI * 2);
-      const d = rng.range(22, 34);
-      tspecs.push({ x: Math.sin(a) * d, z: Math.cos(a) * d, s: rng.range(0.8, 1.5) });
+    // Baklava tepsisi
+    spot(98, 24);
+    kit.mat('box', '#c7ccd8', 0, 0.3, 0, 8, 0.6, 5.6);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) kit.mat('box', '#d99a3a', -2.7 + i * 1.8, 0.95, -1.7 + k * 1.7, 1.45, 0.9, 1.3).mat('ball', '#7fae3a', -2.7 + i * 1.8, 1.45, -1.7 + k * 1.7, 0.6, 0.3, 0.6);
+    // Kuruyemiş
+    spot(262, 24);
+    kit.mat('cyl', '#1f7a5c', 0, 0.8, 0, 6.2, 1.6, 6.2).mat('cyl', '#fffaf0', 0, 1.55, 0, 6.5, 0.25, 6.5);
+    for (let k = 0; k < 26; k++) kit.mat('ball', ['#c98a4a', '#a8662f', '#e0c08a', '#8f9a4a'][k % 4]!, Math.sin(k * 2.4) * Math.sqrt(k) * 0.52, 1.9 + (26 - k) * 0.03, Math.cos(k * 2.4) * Math.sqrt(k) * 0.52, 0.95, 0.75, 1.1);
+    // Tombala kartları ve pullar (öndeler: alçak)
+    for (const [deg, r, tilt] of [[160, 23, 0.3], [198, 23.4, -0.25]] as const) {
+      spot(deg, r);
+      kit.mat('box', deg === 160 ? '#ffc93c' : '#7fe0ff', 0, 0.1, 0, 7.4, 0.2, 3.8, { ry: tilt });
+      for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) if ((i * 2 + k * 5) % 9 < 5) kit.mat('box', '#fffaf0', (i - 4) * 0.74 * Math.cos(tilt) + (k - 1) * 1.05 * Math.sin(tilt), 0.23, (k - 1) * 1.05 * Math.cos(tilt) - (i - 4) * 0.74 * Math.sin(tilt), 0.62, 0.05, 0.9, { ry: tilt });
     }
-    const tr = trees(tspecs);
-    s.add(b, tr);
-    this.disposables.push(b, tr);
-    this.bugMats = ['#3d8a2a', '#6a2a8a', '#8a3a1a', '#1a5a6a'].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.4 }));
+    for (let k = 0; k < 5; k++) {
+      spot(172 + k * 4, 21 + (k % 2) * 1.6);
+      kit.mat('cyl', ['#d81e3a', '#1f7a5c', '#ff8a1f'][k % 3]!, 0, 0.2, 0, 1.3, 0.35, 1.3);
+    }
+    s.add(kit.build());
   }
 
   private buildHud() {
     const root = document.createElement('div');
-    root.className = 'race-hud';
+    root.className = 'race-hud bug-hud';
     root.innerHTML = '<div class="timer"></div><div class="pos"></div><div class="count"></div><div class="callout"></div>';
     this.ctx.hud.append(root);
     this.hud = {
@@ -709,11 +745,65 @@ export class BugInvasion implements MiniGame {
     const rows = [...this.players.values()]
       .sort((a, b) => Number(a.out) - Number(b.out) || b.lives - a.lives || b.outTime - a.outTime)
       .map((p) => {
-        const color = PLAYER_COLORS[p.info.colorIndex]?.hex ?? '#fff';
         const hearts = p.out ? '💀' : '❤️'.repeat(p.lives);
         const name = p.info.name.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-        return `<div class="${p.out ? 'gone' : ''}"><span class="sw" style="background:${color}"></span><span>${name}</span><span class="it">${hearts}</span></div>`;
+        return `<div class="${p.out ? 'gone' : ''}">${avatarSvg(p.info)}<span>${name}</span><span class="it">${hearts}</span></div>`;
       });
     this.hud.list.innerHTML = rows.join('');
   }
+}
+
+/** Pötikare masa örtüsü, ortada dantel */
+function clothTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1536;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff3df';
+  g.fillRect(0, 0, 1536, 1536);
+  const N = 32;
+  const w = 1536 / N;
+  for (let i = 0; i < N; i++) {
+    g.fillStyle = '#d2364a80';
+    if (i % 2) {
+      g.fillRect(i * w, 0, w, 1536);
+      g.fillRect(0, i * w, 1536, w);
+    }
+  }
+  // Oyun alanı: açık renkli yuvarlak dantel (karakterler ve böcekler üstünde rahat seçilsin)
+  const R = (T.arenaStart / 30) * 768;
+  g.fillStyle = '#fff8ea';
+  g.beginPath();
+  g.arc(768, 768, R, 0, 7);
+  g.fill();
+  for (let k = 0; k < 60; k++) {
+    const a = (k / 60) * Math.PI * 2;
+    g.beginPath();
+    g.arc(768 + Math.cos(a) * R, 768 + Math.sin(a) * R, 24, 0, 7);
+    g.fill();
+  }
+  g.strokeStyle = '#ecd2ae';
+  g.lineWidth = 5;
+  for (const r of [0.94, 0.72, 0.5, 0.28]) {
+    g.beginPath();
+    for (let k = 0; k <= 240; k++) {
+      const a = (k / 240) * Math.PI * 2;
+      const q = R * r + Math.sin(a * 24) * 9;
+      g.lineTo(768 + Math.cos(a) * q, 768 + Math.sin(a) * q);
+    }
+    g.stroke();
+  }
+  g.fillStyle = '#ecd2ae';
+  for (let ring = 0; ring < 3; ring++) {
+    for (let k = 0; k < 24; k++) {
+      const a = ((k + (ring % 2) / 2) / 24) * Math.PI * 2;
+      const q = R * (0.83 - ring * 0.22);
+      g.beginPath();
+      g.arc(768 + Math.cos(a) * q, 768 + Math.sin(a) * q, 11, 0, 7);
+      g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }

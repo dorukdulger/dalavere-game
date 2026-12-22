@@ -58,7 +58,7 @@ export abstract class TypedQuizGame extends PartyGame {
 
   layout: ControlLayout = {
     text: { placeholder: 'Cevabını yaz…', maxLength: MAX_ANSWER },
-    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
+    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
   };
 
   protected abstract makeQuestions(): TypedQuestion[];
@@ -110,7 +110,7 @@ export abstract class TypedQuizGame extends PartyGame {
     const layout: ControlLayout = {
       key: `${this.id}-q${i}`,
       text: { placeholder: q.numeric ? 'Sayı…' : 'Cevabını yaz…', maxLength: MAX_ANSWER, numeric: q.numeric, suggestions: q.suggestions },
-      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
+      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ffc93c' }],
     };
     this.controlsAll(layout, q.numeric ? 'Sayıyı yaz, GÖNDER' : 'Yaz, listeden doğru olanı seç, GÖNDER');
     this.ctx.sfx.beep();
@@ -145,7 +145,7 @@ export abstract class TypedQuizGame extends PartyGame {
       ${q.frames ? `<img class="frame-end" alt="" src="${q.frames[q.frames.length - 1]}">` : q.style === 'huge' ? `<div class="qprompt huge" style="font-size:4.5rem">${esc(q.prompt)}</div>` : `<div class="qsub">${esc(q.prompt.length > 70 ? q.prompt.slice(0, 70) + '…' : q.prompt)}</div>`}
       <div class="qanswer${(q.shown ?? q.answer).length > 34 ? ' long' : ''}">${esc(q.shown ?? q.answer)}</div>
       <div class="qlist">${rows
-        .map((r) => `<div class="${r.a?.ok ? 'ok' : r.a?.partial ? 'part' : r.a ? 'bad' : 'none'}"><span class="sw" style="background:${this.color(r.pid)}"></span><span class="nm">${esc(this.name(r.pid))}</span><span class="tx">${r.a ? esc(r.a.text) : '—'}</span><b>${r.pts ? `${r.a?.partial ? '≈' : ''}+${r.pts}` : r.a ? '✗' : ''}</b></div>`)
+        .map((r) => `<div class="${r.a?.ok ? 'ok' : r.a?.partial ? 'part' : r.a ? 'bad' : 'none'}">${this.av(r.pid)}<span class="nm">${esc(this.name(r.pid))}</span><span class="tx">${r.a ? esc(r.a.text) : '—'}</span><b>${r.pts ? `${r.a?.partial ? '≈' : ''}+${r.pts}` : r.a ? '✗' : ''}</b></div>`)
         .join('')}</div>`);
     this.renderChips((pid) => (gained.has(pid) ? `+${gained.get(pid)}` : this.answers.has(pid) ? '✗' : '—'));
     for (const p of this.players) {

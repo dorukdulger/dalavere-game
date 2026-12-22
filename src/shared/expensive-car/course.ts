@@ -487,9 +487,9 @@ function finishLine(t: Track, color: string, text: string): THREE.Group {
   const sg = sign.getContext('2d')!;
   sg.fillStyle = '#0b1030';
   sg.fillRect(0, 0, 512, 96);
-  sg.font = '900 72px system-ui, sans-serif';
+  sg.font = '900 72px Rubik, system-ui, sans-serif';
   const tw = sg.measureText(text).width;
-  if (tw > 480) sg.font = `900 ${Math.floor((72 * 480) / tw)}px system-ui, sans-serif`;
+  if (tw > 480) sg.font = `900 ${Math.floor((72 * 480) / tw)}px Rubik, system-ui, sans-serif`;
   sg.textAlign = 'center';
   sg.textBaseline = 'middle';
   sg.fillStyle = color;
@@ -535,7 +535,7 @@ function questionTexture(): THREE.CanvasTexture {
   shine.addColorStop(0.36, '#ffffff00');
   g.fillStyle = shine;
   g.fillRect(0, 0, 256, 256);
-  g.font = '900 176px system-ui, sans-serif';
+  g.font = '900 176px Rubik, system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = '#2c234299';

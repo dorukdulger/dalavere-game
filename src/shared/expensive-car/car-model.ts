@@ -106,7 +106,7 @@ function signMaterial(): THREE.MeshBasicMaterial {
   c.width = 256;
   c.height = 72;
   const g = c.getContext('2d')!;
-  g.font = '900 54px system-ui, sans-serif';
+  g.font = '900 54px Rubik, system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineWidth = 8;

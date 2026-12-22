@@ -4,6 +4,7 @@
  * Telefon: herkes kendi motorunu kendi ekranında yönetir (gidiş yönü yukarı, SOL/SAĞ 90° döner).
  * Turlar arası güç seçimi; arena bir süre sonra daralır.
  */
+import { avatarSvg } from '../../../shared/avatar';
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type ControlLayout, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
@@ -599,7 +600,7 @@ export class Zoomies implements MiniGame {
         const dead = this.phase === 'play' && sr && !sr.alive;
         const perks = PERK_IDS.filter((p) => r.perks[p] > 0).map((p) => PERKS[p].icon + (r.perks[p] > 1 ? r.perks[p] : '')).join('');
         const gain = this.phase === 'over' && r.lastPts ? ` <em>+${r.lastPts}</em>` : '';
-        return `<div class="${dead ? 'gone' : ''}"><span class="sw" style="background:${r.color}"></span><span>${esc(r.info.name)}</span><b>${r.score}</b>${gain}<span class="it">${dead ? '💥' : ''}${perks}</span></div>`;
+        return `<div class="${dead ? 'gone' : ''}">${avatarSvg(r.info)}<span>${esc(r.info.name)}</span><b>${r.score}</b>${gain}<span class="it">${dead ? '💥' : ''}${perks}</span></div>`;
       });
     this.hud.list.innerHTML = rows.join('');
     this.hudRight = this.hud.list.getBoundingClientRect().right;
@@ -612,7 +613,7 @@ export class Zoomies implements MiniGame {
       return;
     }
     const left = Math.max(0, Math.ceil(T.perkTime - this.phaseT));
-    const rows = [...this.riders.values()].map((r) => `<div class="${r.picked ? 'ok' : ''}"><span class="sw" style="background:${r.color}"></span><span>${esc(r.info.name)}</span><b>${r.picked ? `${PERKS[r.picked].icon} ${PERKS[r.picked].name}` : '🤔'}</b></div>`);
+    const rows = [...this.riders.values()].map((r) => `<div class="${r.picked ? 'ok' : ''}">${avatarSvg(r.info)}<span>${esc(r.info.name)}</span><b>${r.picked ? `${PERKS[r.picked].icon} ${PERKS[r.picked].name}` : '🤔'}</b></div>`);
     const html = `<h2>⚡ Güç seç! <small>${left}</small></h2><p>Telefonundan bir güç seç: bir sonraki turlarda seninle.</p><div class="zrows">${rows.join('')}</div>`;
     if (onlyIfChanged && html === this.panelKey) return;
     this.panelKey = html;

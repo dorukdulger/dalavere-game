@@ -1,3 +1,4 @@
+import { avatarSvg } from '../../../shared/avatar';
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type ControlLayout, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
@@ -8,6 +9,7 @@ import { themeParticles } from '../../../shared/expensive-car/decor';
 import { SKID_GEO, SkidMarks } from '../../../shared/expensive-car/skid';
 import { THEMES, THEME_STORE_KEY, isNightTheme, isThemeId, pickTheme, themeScene, type ThemeChoice, type ThemeId } from '../../../shared/expensive-car/themes';
 import { Bursts, HintThrottle, Shake } from '../../fx';
+import { SunShadow, markShadows } from '../../sun-shadow';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 import { animateCar, animateItemFx, applyItemFx, carSharedResources, makeCarModel, type CarModel } from '../../../shared/expensive-car/car-model';
 import { PROP_GEO, animateCourse, createCourse, makeBallMaterial, makeIceMaterial, makeZabitaMesh, type Course } from '../../../shared/expensive-car/course';
@@ -169,6 +171,7 @@ export class ExpensiveCar implements MiniGame {
   private hud!: { root: HTMLElement; timer: HTMLElement; lap: HTMLElement; pos: HTMLElement; count: HTMLElement; callout: HTMLElement };
   /** Liderin son tura girdiği duyuruldu mu */
   private finalLapCalled = false;
+  private sun!: SunShadow;
   private minimap: { canvas: HTMLCanvasElement; base: HTMLCanvasElement; map: (x: number, z: number) => [number, number]; dpr: number } | null = null;
   private hudTimer = 0;
   private calloutT = 0;
@@ -203,6 +206,9 @@ export class ExpensiveCar implements MiniGame {
     this.buildCars();
     this.buildHud();
     this.drawMinimap();
+    // Gölgeler yalnız TV'de: telefon kendi arabasını gölgesiz çizer
+    markShadows(this.scene);
+    this.sun = new SunShadow(this.scene, 75);
     this.snow = themeParticles(theme, 1500, 70, 40);
     if (this.snow) this.scene.add(this.snow.points);
     this.scene.add(this.bursts.points);
@@ -216,6 +222,7 @@ export class ExpensiveCar implements MiniGame {
       const j = this.track.index(this.previewS + 60);
       this.camera.position.set(this.track.px[i]! - 25, 32, this.track.pz[i]! - 10);
       this.camera.lookAt(this.track.px[j]!, 0, this.track.pz[j]!);
+      this.sun.follow(this.camLook.set(this.track.px[j]!, 0, this.track.pz[j]!));
       this.snow?.update(dt, this.camera.position);
       animateCourse(this.course, dt);
     });
@@ -444,9 +451,9 @@ export class ExpensiveCar implements MiniGame {
       const label = makeLabel(info.name, PLAYER_COLORS[info.colorIndex]?.hex ?? '#fff');
       label.position.set(0, 4, 0);
       // Ekranda sabit boy (kullanıcı isteği, Aralık 20): kameraya yaklaşan arabanın adı büyüyüp ekranı kaplamasın.
-      // sizeAttenuation kapalıyken ölçek görüş açısına göredir: yükseklik ekranın ~%3,2'si.
+      // sizeAttenuation kapalıyken ölçek görüş açısına göredir: yükseklik ekranın ~%4'ü.
       label.material.sizeAttenuation = false;
-      const lh = 0.032 * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+      const lh = 0.04 * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       label.scale.set(lh * 4, lh, 1);
       model.group.add(label);
       this.scene.add(model.group);
@@ -467,7 +474,7 @@ export class ExpensiveCar implements MiniGame {
 
   private buildHud() {
     const root = document.createElement('div');
-    root.className = 'race-hud';
+    root.className = 'race-hud car-hud';
     root.innerHTML = '<div class="timer"></div><div class="lap"></div><div class="pos"></div><div class="count"></div><div class="callout"></div>';
     this.ctx.hud.append(root);
     this.hud = {
@@ -1228,6 +1235,7 @@ export class ExpensiveCar implements MiniGame {
     this.camLook.lerp(look, k);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camLook);
+    this.sun.follow(this.camLook);
   }
 
   /** Liderlik değişince duyur */
@@ -1293,11 +1301,10 @@ export class ExpensiveCar implements MiniGame {
     const lead = this.liveOrder()[0];
     this.hud.lap.textContent = `TUR ${lead ? Math.min(T.laps, Math.max(1, lead.lap + 1)) : 1}/${T.laps}`;
     const rows = this.liveOrder().map((c, k) => {
-      const color = PLAYER_COLORS[c.info.colorIndex]?.hex ?? '#fff';
       const cls = c.finished ? 'done' : this.isActive(c) ? '' : 'gone';
       const icon = c.rollT > 0 ? this.rouletteIcon() : c.item ? itemIconHtml(c.item) : '';
       const tail = c.finished ? '🏁' : `${c.wwT >= T.wrongWayAfter ? '↩️' : ''}${c.coins ? `<b class="cn">${c.coins}</b>` : ''}${icon}`;
-      return `<div class="${cls}"><span>${k + 1}.</span><span class="sw" style="background:${color}"></span><span>${escapeHtml(c.info.name)}</span><span class="it">${tail}</span></div>`;
+      return `<div class="${cls}"><span>${k + 1}.</span>${avatarSvg(c.info)}<span>${escapeHtml(c.info.name)}</span><span class="it">${tail}</span></div>`;
     });
     this.hud.pos.innerHTML = rows.join('');
   }

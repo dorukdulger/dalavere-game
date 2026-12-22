@@ -1,5 +1,6 @@
 /** Parçacık patlaması (TV ve telefon ortak). */
 import * as THREE from 'three';
+import { flake } from './world';
 
 const MAX = 600;
 
@@ -19,7 +20,7 @@ export class Bursts {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
-    this.points = new THREE.Points(g, new THREE.PointsMaterial({ size, vertexColors: true, transparent: true, depthWrite: false }));
+    this.points = new THREE.Points(g, new THREE.PointsMaterial({ size: size * 1.3, map: flake(), vertexColors: true, transparent: true, depthWrite: false }));
     this.points.frustumCulled = false;
     this.pos.fill(-9999);
   }

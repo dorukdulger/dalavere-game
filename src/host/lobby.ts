@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { DEFAULT_ROUNDS, HAT_NAMES, MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS, ROUND_OPTIONS } from '../shared/constants';
+import { avatarSvg } from '../shared/avatar';
+import { DEFAULT_ROUNDS, MAX_PLAYERS, MIN_PLAYERS, ROUND_OPTIONS } from '../shared/constants';
 import { MINI_GAMES, gameById } from './minigames/registry';
 import type { NetAddress, PlayerInfo, PlayerInput } from '../shared/protocol';
-import { Character } from '../shared/characters';
-import { makeRng } from '../shared/rng';
+import { Character, spreadLabels } from '../shared/characters';
 import type { HostApp } from './app';
 import { THEMES, THEME_IDS, THEME_STORE_KEY, isThemeId } from '../shared/expensive-car/themes';
-import { buildings, ground, nightScene, Snowfall, trees } from '../shared/world';
+import { nightScene, Snowfall } from '../shared/world';
+import { Mahalle } from './mahalle';
 
 interface Walker {
   char: Character;
@@ -55,8 +56,7 @@ export class Lobby {
   readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 400);
   private walkers = new Map<string, Walker>();
   private snow = new Snowfall(1400, 45, 30);
-  private bulbs!: THREE.InstancedMesh;
-  private twinkle = 0;
+  private mahalle = new Mahalle();
   private root: HTMLElement;
   private els: {
     qr: HTMLImageElement; addr: HTMLElement; ip: HTMLSelectElement; choice: HTMLElement;
@@ -78,13 +78,14 @@ export class Lobby {
   constructor(private app: HostApp) {
     this.camera.position.set(0, 13, 25);
     this.camera.lookAt(0, 2, -1);
-    this.buildScene();
+    this.scene.add(this.mahalle.group, this.snow.points);
     this.root = document.createElement('div');
     this.root.className = 'lobby';
     this.root.innerHTML = `
       <div class="panel">
-        <h1>Yılbaşı<br><span>Partisi</span> 🎄</h1>
-        <p class="sub">Telefonunla QR'ı okut, kumandan o.</p>
+        <h1>Yılbaşı Partisi</h1>
+        <p class="sub">QR'ı telefonunla okut, kumandan o olsun.</p>
+        <div class="resume" hidden></div>
         <div class="qr"><img alt="QR"></div>
         <div class="addr"></div>
         <div class="row"><label>Telefonlar bağlanamıyorsa başka adres dene:</label><select class="ip"></select></div>
@@ -129,7 +130,9 @@ export class Lobby {
       const title = document.createElement('h2');
       title.textContent = 'Ne oynuyoruz?';
       this.els.hub.append(title);
-      const mixed = this.card('🎲', 'Karışık Gece', `${MINI_GAMES.length} oyun karışık sırayla, puanlar birikir. Asıl parti modu.`, ['10 · 20 · 30 tur'], () => this.setChoice({ kind: 'mixed' }));
+      const big = document.createElement('div');
+      big.className = 'cards iki';
+      const mixed = this.card('🎲', 'Karışık Gece', `${MINI_GAMES.length} oyunun hepsi, karışık sırayla.`, ['10 · 20 · 30 tur'], () => this.setChoice({ kind: 'mixed' }));
       mixed.classList.add('wide');
       const custom = this.card('🧩', 'Özel Seçim', 'Hangi oyunların oynanacağını ve sırasını sen belirle.', ['Kendi sıran'], () => {
         this.customItems = [];
@@ -139,8 +142,9 @@ export class Lobby {
         this.renderChoice();
       });
       custom.classList.add('wide');
-      this.els.hub.append(mixed, custom);
-      const groups: [string, 'action' | 'quick' | 'social'][] = [['🎁 Sosyal', 'social'], ['⚡ Kısa oyunlar', 'quick'], ['🏃 Aksiyon', 'action']];
+      big.append(mixed, custom);
+      this.els.hub.append(big);
+      const groups: [string, 'action' | 'quick' | 'social'][] = [['Sosyal', 'social'], ['Kısa oyunlar', 'quick'], ['Aksiyon', 'action']];
       for (const [label, kind] of groups) {
         const h = document.createElement('div');
         h.className = 'cgroup';
@@ -148,7 +152,7 @@ export class Lobby {
         const grid = document.createElement('div');
         grid.className = 'cards';
         for (const g of MINI_GAMES.filter((x) => x.kind === kind)) {
-          grid.append(this.card(g.icon, g.title, g.rule, g.tags, () => this.setChoice({ kind: 'single', id: g.id })));
+          grid.append(this.card(g.icon, g.title, g.rule, g.tags, () => this.setChoice({ kind: 'single', id: g.id }), g.id));
         }
         this.els.hub.append(h, grid);
       }
@@ -157,7 +161,7 @@ export class Lobby {
     const box = this.els.choice;
     box.innerHTML = '';
     if (!c) {
-      box.innerHTML = '<div class="pick-hint">👉 Ortadan bir oyun seç</div>';
+      box.innerHTML = '<div class="pick-hint">Ortadan bir oyun seç →</div>';
       return;
     }
     const meta = c.kind === 'single' ? gameById(c.id) : null;
@@ -253,7 +257,7 @@ export class Lobby {
         this.editingIndex = this.customItems.length - 1;
         this.app.sfx.pickup();
         this.renderChoice();
-      }));
+      }, g.id));
     }
     this.els.hub.append(grid);
   }
@@ -268,7 +272,10 @@ export class Lobby {
     head.querySelector('b')!.textContent = `${i + 1}. ${g?.title ?? item.id}`;
     head.querySelector('small')!.textContent = g?.rule ?? '';
     head.style.margin = '0 0 1rem';
-    this.els.hub.append(head);
+    const box = document.createElement('div');
+    box.className = 'duzen';
+    this.els.hub.append(box);
+    box.append(head);
     const row = document.createElement('div');
     row.className = 'row';
     row.innerHTML = '<label>Bu oyun kaç tur oynansın?</label>';
@@ -285,8 +292,8 @@ export class Lobby {
       seg.append(b);
     }
     row.append(seg);
-    this.els.hub.append(row);
-    if (item.id === 'expensive-car') this.els.hub.append(this.carThemeRow(() => this.renderChoice(), true));
+    box.append(row);
+    if (item.id === 'expensive-car') box.append(this.carThemeRow(() => this.renderChoice(), true));
     const exit = document.createElement('button');
     exit.className = 'back';
     exit.textContent = '← Çıkış (listeye dön)';
@@ -294,7 +301,7 @@ export class Lobby {
       this.editingIndex = null;
       this.renderChoice();
     };
-    this.els.hub.append(exit);
+    box.append(exit);
   }
 
   /**
@@ -333,7 +340,7 @@ export class Lobby {
     head.style.margin = '0 0 .6rem';
     box.append(head);
     if (!this.customItems.length) {
-      box.innerHTML += '<div class="pick-hint" style="font-size:.9rem">👉 Ortadan oyun ekle</div>';
+      box.innerHTML += '<div class="pick-hint">Ortadan oyun ekle →</div>';
     } else {
       const list = document.createElement('div');
       list.className = 'custom-order';
@@ -391,7 +398,7 @@ export class Lobby {
     const go = document.createElement('button');
     go.className = 'startbtn';
     go.disabled = !this.customItems.length;
-    go.textContent = this.customItems.length ? `✓ Onayla (${this.customItems.length} oyun)` : 'En az 1 oyun ekle';
+    go.textContent = this.customItems.length ? `Onayla (${this.customItems.length} oyun)` : 'En az 1 oyun ekle';
     go.onclick = () => {
       if (!this.customItems.length) return;
       this.choice = { kind: 'custom', items: this.customItems.map((it) => ({ ...it })) };
@@ -403,9 +410,10 @@ export class Lobby {
     box.append(back, go);
   }
 
-  private card(icon: string, title: string, rule: string, tags: string[], onClick: () => void): HTMLElement {
+  private card(icon: string, title: string, rule: string, tags: string[], onClick: () => void, gameId = ''): HTMLElement {
     const el = document.createElement('button');
     el.className = 'gcard';
+    if (gameId) el.dataset.game = gameId;
     el.innerHTML = '<span class="ic"></span><b></b><small></small><span class="tags"></span>';
     el.querySelector('.ic')!.textContent = icon;
     el.querySelector('b')!.textContent = title;
@@ -429,7 +437,7 @@ export class Lobby {
     const connected = this.app.players().filter((p) => p.connected).length;
     const can = connected >= MIN_PLAYERS;
     btn.disabled = !can;
-    btn.textContent = can ? `▶ Başlat (${this.rounds} tur)` : `En az ${MIN_PLAYERS} kişi gerekli (${connected}/${MIN_PLAYERS})`;
+    btn.textContent = can ? `Başlat (${this.rounds} tur)` : `En az ${MIN_PLAYERS} kişi gerekli (${connected}/${MIN_PLAYERS})`;
   }
 
   show() {
@@ -476,25 +484,22 @@ export class Lobby {
     this.els.list.innerHTML = '';
     if (!players.length) {
       const li = document.createElement('li');
-      li.style.cssText = 'opacity:.5;font-weight:600';
-      li.textContent = 'Henüz kimse yok. QR\'ı okutun!';
+      li.className = 'bos';
+      li.textContent = 'Henüz kimse yok. İlk gelen sen ol!';
       this.els.list.append(li);
     }
     for (const p of players) {
       const li = document.createElement('li');
       li.className = p.connected ? '' : 'off';
-      const color = PLAYER_COLORS[p.colorIndex]?.hex ?? '#888';
-      const sw = document.createElement('span');
-      sw.className = 'sw';
-      sw.style.background = color;
-      sw.style.color = color;
       const nm = document.createElement('span');
       nm.className = 'nm';
       nm.textContent = p.name;
       const tag = document.createElement('span');
       tag.className = 'tag';
-      tag.textContent = !p.connected ? 'bağlantı yok' : p.ready ? '✅ hazır' : HAT_NAMES[p.hat] ?? '';
-      li.append(sw, nm, tag);
+      tag.textContent = !p.connected ? 'bağlantı yok' : p.ready ? 'hazır' : '';
+      tag.classList.toggle('ok', p.connected && p.ready);
+      li.innerHTML = avatarSvg(p);
+      li.append(nm, tag);
       this.els.list.append(li);
     }
 
@@ -530,16 +535,7 @@ export class Lobby {
 
   update(dt: number) {
     this.snow.update(dt, this.camera.position);
-    this.twinkle -= dt;
-    if (this.twinkle <= 0 && this.bulbs) {
-      this.twinkle = 0.35;
-      const c = new THREE.Color();
-      const colors = ['#ff3fa4', '#23d5ff', '#ffd84a', '#5dff8a', '#ffffff'];
-      for (let i = 0; i < this.bulbs.count; i++) {
-        if (Math.random() < 0.3) this.bulbs.setColorAt(i, c.set(colors[Math.floor(Math.random() * colors.length)]!));
-      }
-      if (this.bulbs.instanceColor) this.bulbs.instanceColor.needsUpdate = true;
-    }
+    this.mahalle.update(dt);
     const players = new Map(this.app.players().map((p) => [p.id, p]));
     for (const [id, w] of this.walkers) {
       const info = players.get(id);
@@ -588,51 +584,6 @@ export class Lobby {
       w.char.root.rotation.y = w.face;
       w.char.animate(dt, mag, w.y > 0.01);
     }
-  }
-
-  private buildScene() {
-    const rng = makeRng(2026);
-    this.scene.add(ground(400));
-    this.scene.add(this.snow.points);
-    // Noel ağacı
-    const tree = new THREE.Group();
-    const green = new THREE.MeshLambertMaterial({ color: '#17603f', flatShading: true });
-    [[6, 6, 3], [4.8, 5, 6.2], [3.4, 4, 9]].forEach(([r, h, y]) => {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), green);
-      c.position.y = y!;
-      tree.add(c);
-    });
-    const star = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: '#ffd84a' }));
-    star.position.y = 11.6;
-    tree.add(star);
-    const bulbGeo = new THREE.SphereGeometry(0.25, 8, 6);
-    this.bulbs = new THREE.InstancedMesh(bulbGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' }), 60);
-    const m = new THREE.Matrix4();
-    for (let i = 0; i < 60; i++) {
-      const y = 1 + Math.random() * 9.5;
-      const r = (11 - y) * 0.55 + 0.3;
-      const a = Math.random() * Math.PI * 2;
-      m.makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r);
-      this.bulbs.setMatrixAt(i, m);
-      this.bulbs.setColorAt(i, new THREE.Color('#ffd84a'));
-    }
-    tree.add(this.bulbs);
-    tree.position.set(0, 0, -16);
-    this.scene.add(tree);
-    // Çevredeki binalar
-    const specs = [];
-    for (let i = 0; i < 26; i++) {
-      const a = Math.PI * (0.9 + (i / 25) * 1.2);
-      const d = rng.range(42, 60);
-      specs.push({ x: Math.cos(a) * d, z: Math.sin(a) * d + 6, w: rng.range(8, 14), d: rng.range(8, 14), h: rng.range(12, 40), rot: -a });
-    }
-    this.scene.add(buildings(specs, rng));
-    const tspecs = [];
-    for (let i = 0; i < 30; i++) {
-      const a = Math.PI * (0.85 + Math.random() * 1.3);
-      const d = rng.range(26, 36);
-      tspecs.push({ x: Math.cos(a) * d, z: Math.sin(a) * d + 6, s: rng.range(0.8, 1.6) });
-    }
-    this.scene.add(trees(tspecs));
+    spreadLabels([...this.walkers.values()].map((w) => w.char), this.camera, dt);
   }
 }

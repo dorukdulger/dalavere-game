@@ -3,7 +3,8 @@ import { PLAYER_COLORS } from '../../../shared/constants';
 import { emptyInput, type PlayerInfo, type PlayerInput } from '../../../shared/protocol';
 import { Character, sharedResources } from '../../../shared/characters';
 import { makeRng, type Rng } from '../../../shared/rng';
-import { disposeTree } from '../../../shared/world';
+import { halo, Kit, sign } from '../../../shared/kit';
+import { disposeTree, withShadow } from '../../../shared/world';
 import { Bursts, HintThrottle, Shake, emojiSprite } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 
@@ -84,10 +85,19 @@ interface Runner {
   sprint: number;
 }
 
-interface Suitcase { mesh: THREE.Mesh; lane: number; p: number }
+const WARN_UP = new THREE.Vector3(0, 6.6, 0);
+
+interface Suitcase { mesh: THREE.Object3D; lane: number; p: number }
 interface Bot { next: number; rate: number; foot: 'l' | 'r'; release: boolean; jumped: Set<Suitcase> }
 
-const SUIT_GEO = new THREE.BoxGeometry(2.0, 1.4, 0.9);
+const SUIT_GEO = new THREE.BoxGeometry(2.3, 1.6, 1.1);
+const STRAP_GEO = new THREE.BoxGeometry(0.22, 1.68, 1.18);
+const HANDLE_GEO = new THREE.TorusGeometry(0.36, 0.09, 6, 12, Math.PI);
+const TRIM = new THREE.MeshLambertMaterial({ color: '#3a2a35' });
+
+/** Bir basamağın eğim boyunca boyu */
+const PITCH = 1.5;
+const HALL = { wall: '#8c2f3f', wall2: '#a83d4d', cream: '#ffe9c4', floor: '#d9b98a' };
 
 export class ReverseEscalator implements MiniGame {
   id = META.id;
@@ -99,7 +109,7 @@ export class ReverseEscalator implements MiniGame {
     buttons: [
       { id: 'l', label: '👟 SOL', side: 'left' as const, color: '#2f6bff' },
       { id: 'jump', label: '⬆️ ZIPLA', side: 'center' as const, color: '#ffb020' },
-      { id: 'r', label: 'SAĞ 👟', side: 'right' as const, color: '#ff3fa4' },
+      { id: 'r', label: 'SAĞ 👟', side: 'right' as const, color: '#d81e3a' },
     ],
   };
 
@@ -111,7 +121,9 @@ export class ReverseEscalator implements MiniGame {
   private suitcases: Suitcase[] = [];
   private laneTimers: number[] = [];
   private lanes = 0;
-  private stepTex: THREE.CanvasTexture | null = null;
+  /** Bütün basamaklar tek grup: grup eğim boyunca bir basamak boyu kayıp başa döner */
+  private steps = new THREE.Group();
+  private scroll = 0;
   private suitMats: THREE.Material[] = [];
   private warnMat = new THREE.SpriteMaterial({ map: emojiTexture('⚠️'), depthTest: false });
   private bots = new Map<string, Bot>();
@@ -146,6 +158,10 @@ export class ReverseEscalator implements MiniGame {
     order.forEach((info, lane) => {
       const char = new Character(info);
       char.root.scale.setScalar(CHAR_SCALE);
+      // Yan yana isimler: tek/çift şeritler iki ayrı sırada, büyük yazıyla
+      const crowded = ctx.players.length > 5;
+      char.setLabelScale(crowded ? 0.95 : 1.1);
+      char.setLabelHeight(crowded && lane % 2 ? 4.15 : 3.05);
       this.scene.add(char.root);
       const warn = new THREE.Sprite(this.warnMat);
       warn.scale.set(2.6, 2.6, 1);
@@ -229,7 +245,8 @@ export class ReverseEscalator implements MiniGame {
     this.updateEvents(dt);
     const mult = this.event?.kind === 'blackout' ? 0 : this.event?.kind === 'sale' ? T.saleSpeed : 1;
     const speed = (T.speedStart + T.speedGain * this.time) * mult;
-    if (this.stepTex) this.stepTex.offset.y -= speed * dt * 12;
+    this.scroll = (this.scroll + speed * dt * LEN) % PITCH;
+    this.steps.position.copy(U).multiplyScalar(-this.scroll);
 
     for (const r of this.runners.values()) {
       if (r.out) continue;
@@ -286,7 +303,7 @@ export class ReverseEscalator implements MiniGame {
     window.removeEventListener('resize', this.onResize);
     for (const r of this.runners.values()) r.char.dispose();
     const keep = sharedResources();
-    keep.add(SUIT_GEO);
+    [SUIT_GEO, STRAP_GEO, HANDLE_GEO, TRIM].forEach((k) => keep.add(k));
     disposeTree(this.scene, keep);
     this.suitMats.forEach((m) => m.dispose());
     this.bursts.dispose();
@@ -357,7 +374,7 @@ export class ReverseEscalator implements MiniGame {
       if (this.laneTimers[lane]! <= 0) {
         const hurry = Math.max(0.5, 1 - this.time / 120);
         this.laneTimers[lane] = this.rng.range(T.suitcaseEvery[0], T.suitcaseEvery[1]) * hurry;
-        const mesh = new THREE.Mesh(SUIT_GEO, this.rng.pick(this.suitMats));
+        const mesh = this.makeSuitcase();
         this.scene.add(mesh);
         this.suitcases.push({ mesh, lane, p: 1.0 });
       }
@@ -365,7 +382,7 @@ export class ReverseEscalator implements MiniGame {
     for (let k = this.suitcases.length - 1; k >= 0; k--) {
       const s = this.suitcases[k]!;
       s.p -= (speed + T.suitcaseExtraSpeed) * dt;
-      const pos = this.surface(s.p, s.lane).addScaledVector(N, 0.7);
+      const pos = this.surface(s.p, s.lane).addScaledVector(N, 0.95);
       s.mesh.position.copy(pos);
       s.mesh.rotation.set(-ANGLE + Math.sin(this.time * 8 + k) * 0.15, 0, Math.sin(this.time * 5 + k) * 0.1);
       const r = [...this.runners.values()].find((x) => x.lane === s.lane && !x.out);
@@ -398,7 +415,7 @@ export class ReverseEscalator implements MiniGame {
         v.y -= r.fall * r.fall * 12;
         root.position.copy(v);
         root.rotation.x = r.fall * 6;
-        root.visible = r.fall < 2;
+        root.visible = r.fall < 0.75;
         r.warn.visible = false;
         root.scale.setScalar(CHAR_SCALE);
         continue;
@@ -417,8 +434,9 @@ export class ReverseEscalator implements MiniGame {
       }
       this.surface(r.p, r.lane, v);
       const jump = r.air > 0 ? Math.sin((1 - r.air / T.jumpTime) * Math.PI) * T.jumpHeight : 0;
-      root.position.copy(v).addScaledVector(N, 0.2 + jump);
-      r.warn.position.copy(root.position).addScaledVector(N, 5.6);
+      root.position.copy(v).addScaledVector(N, jump);
+      root.position.y += 0.42;
+      r.warn.position.copy(root.position).add(WARN_UP);
       root.rotation.set(0, Math.PI * 0.82, r.stumble > 0 ? Math.sin(r.stumble * 30) * 0.35 : 0);
       r.char.animate(dt, r.stumble > 0 ? 0.1 : Math.max(0.15, r.runRate), r.air > 0);
     }
@@ -442,7 +460,7 @@ export class ReverseEscalator implements MiniGame {
     if (kind === 'rain') {
       for (const r of this.runners.values()) {
         if (r.out) continue;
-        const mesh = new THREE.Mesh(SUIT_GEO, this.rng.pick(this.suitMats));
+        const mesh = this.makeSuitcase();
         this.scene.add(mesh);
         this.suitcases.push({ mesh, lane: r.lane, p: 1.0 });
       }
@@ -481,85 +499,154 @@ export class ReverseEscalator implements MiniGame {
     }
   }
 
+  /** Kamera merdivenin önünde, biraz yukarıda. Bütün şeritler dipten tepeye ekrana sığana kadar geri çekilir. */
   private fitCamera() {
-    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    const half = THREE.MathUtils.degToRad(this.camera.fov / 2);
-    const w = Math.max(this.lanes, 4) * LANE_W + 8;
-    const h = LEN + 8;
-    const dist = Math.max(h / 2 / Math.tan(half), w / 2 / (Math.tan(half) * aspect));
-    const center = this.surface(0.5, (this.lanes - 1) / 2).setX(0);
-    this.camera.up.copy(U);
-    // biraz aşağıdan bak: merdiven 3B görünsün
-    this.camera.position.copy(center).addScaledVector(N, dist * 0.92).addScaledVector(U, -dist * 0.38);
-    this.camera.lookAt(center.clone().addScaledVector(U, 1));
-    this.camBase.copy(this.camera.position);
+    const cam = this.camera;
+    cam.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    cam.updateProjectionMatrix();
+    const half = (Math.max(this.lanes, 5) * LANE_W) / 2 + 1.2;
+    const center = new THREE.Vector3().addScaledVector(U, LEN * 0.47).setY(LEN * 0.47 * U.y + 1.5);
+    const corners = [-half, half].flatMap((x) => [new THREE.Vector3(x, -1.5, 1), new THREE.Vector3(x, 0, 0).addScaledVector(U, LEN * T.maxP + 5).add(new THREE.Vector3(0, 4.5, 0))]);
+    const dir = new THREE.Vector3(0, 0.5, 1).normalize();
+    const v = new THREE.Vector3();
+    for (let dist = 26; dist < 160; dist += 1) {
+      cam.position.copy(center).addScaledVector(dir, dist);
+      cam.lookAt(center);
+      cam.updateMatrixWorld();
+      if (corners.every((c) => {
+        v.copy(c).project(cam);
+        return Math.abs(v.x) < 0.95 && v.y > -0.97 && v.y < 0.9;
+      })) break;
+    }
+    this.camBase.copy(cam.position);
   }
 
+  private makeSuitcase(): THREE.Object3D {
+    const g = new THREE.Group();
+    const box = new THREE.Mesh(SUIT_GEO, this.rng.pick(this.suitMats));
+    const handle = new THREE.Mesh(HANDLE_GEO, TRIM);
+    handle.position.y = 0.8;
+    g.add(box, handle);
+    for (const x of [-0.65, 0.65]) {
+      const strap = new THREE.Mesh(STRAP_GEO, TRIM);
+      strap.position.x = x;
+      g.add(strap);
+    }
+    g.traverse((o) => (o.castShadow = true));
+    return g;
+  }
+
+  /** Yılbaşı alışverişindeki AVM: aşağıda hediye yığını, yukarıda çıkış katı, iki yanda vitrinler */
   private buildScene() {
     const s = this.scene;
-    s.background = new THREE.Color('#160a2e');
-    s.add(new THREE.HemisphereLight('#c8b8ff', '#20102a', 1.4));
-    const sun = new THREE.DirectionalLight('#ffffff', 1.4);
-    sun.position.copy(N).multiplyScalar(30).add(new THREE.Vector3(10, 10, 0));
-    s.add(sun);
+    s.background = new THREE.Color('#4a1624');
+    s.fog = new THREE.Fog('#4a1624', 70, 210);
+    s.add(new THREE.HemisphereLight('#fff0dc', '#7a4a58', 2.1));
+    const lamp = withShadow(new THREE.DirectionalLight('#fff3df', 2.1), 42);
+    lamp.position.set(-22, 52, 34);
+    lamp.target.position.set(0, 7, -12);
+    s.add(lamp, lamp.target);
 
-    // Kayan basamak dokusu
-    const c = document.createElement('canvas');
-    c.width = 64;
-    c.height = 64;
-    const g = c.getContext('2d')!;
-    g.fillStyle = '#3a3f5c';
-    g.fillRect(0, 0, 64, 64);
-    g.fillStyle = '#272a40';
-    for (let y = 0; y < 64; y += 16) g.fillRect(0, y, 64, 5);
-    g.fillStyle = '#5a6088';
-    for (let x = 2; x < 64; x += 6) g.fillRect(x, 0, 2, 64);
-    this.stepTex = new THREE.CanvasTexture(c);
-    this.stepTex.wrapS = this.stepTex.wrapT = THREE.RepeatWrapping;
-    this.stepTex.repeat.set(1, LEN / 2.2);
-    const stepMat = new THREE.MeshStandardMaterial({ map: this.stepTex, metalness: 0.5, roughness: 0.5 });
-    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), N);
-    const laneGeo = new THREE.BoxGeometry(LANE_W - 0.5, 0.3, LEN);
-    const railGeo = new THREE.BoxGeometry(0.35, 0.9, LEN + 1);
-    const neon = ['#ff3fa4', '#23d5ff'];
+    const halfW = (this.lanes * LANE_W) / 2;
+    const topY = LEN * U.y;
+    const topZ = LEN * U.z;
+
+    // ---- Basamaklar
+    const stepKit = new Kit();
+    const rise = PITCH * U.y;
+    const run = -PITCH * U.z;
+    const n = Math.ceil(LEN / PITCH) + 2;
     for (let lane = 0; lane < this.lanes; lane++) {
-      const m = new THREE.Mesh(laneGeo, stepMat);
-      m.quaternion.copy(quat);
-      m.position.copy(this.surface(0.5, lane)).addScaledVector(N, -0.15);
-      s.add(m);
+      const x = this.laneX(lane);
+      for (let i = 0; i < n; i++) {
+        const y = i * rise;
+        const z = -i * run;
+        stepKit.mat('box', i % 2 ? '#6d7391' : '#777e9e', x, y - rise / 2 + 0.3, z, LANE_W - 0.55, rise, run);
+        for (let k = 0; k < 5; k++) stepKit.mat('box', '#4d5270', x + (k - 2) * 0.68, y + 0.31, z, 0.12, 0.04, run * 0.92);
+        stepKit.mat('box', '#ffc93c', x, y + 0.3, z + run / 2 - 0.04, LANE_W - 0.55, 0.1, 0.14);
+      }
     }
+    this.steps.add(stepKit.build());
+    s.add(this.steps);
+
+    // ---- Küpeşteler: cam yan, siyah kauçuk bant
+    const kit = new Kit();
+    const mid = new THREE.Vector3().addScaledVector(U, LEN / 2);
     for (let k = 0; k <= this.lanes; k++) {
-      const rail = new THREE.Mesh(railGeo, new THREE.MeshBasicMaterial({ color: neon[k % 2] }));
-      rail.quaternion.copy(quat);
-      rail.position.copy(this.surface(0.5, k - 0.5)).addScaledVector(N, 0.3);
-      s.add(rail);
+      const x = this.laneX(k - 0.5);
+      kit.mat('box', '#c9cede', x, mid.y + 0.15, mid.z, 0.42, 0.9, LEN + 1.5, { rx: ANGLE });
+      kit.mat('box', '#2d2536', x, mid.y + 1.95, mid.z, 0.42, 0.24, LEN + 1.8, { rx: ANGLE });
+      kit.mat('ball', '#2d2536', x, 1.75, 0.95, 0.75).mat('ball', '#2d2536', x, topY + 2.1, topZ - 0.8, 0.75);
     }
-    // Tepe: ÇIKIŞ
-    const top = this.surface(1, (this.lanes - 1) / 2).setX(0);
-    const landing = new THREE.Mesh(new THREE.BoxGeometry(this.lanes * LANE_W + 6, 0.6, 8), new THREE.MeshStandardMaterial({ color: '#2b2f4a' }));
-    landing.position.copy(top).add(new THREE.Vector3(0, -0.3, -4));
-    s.add(landing);
-    s.add(signMesh('ÇIKIŞ ⬆', '#5dff8a', 16, 3.2, top.clone().add(new THREE.Vector3(0, 6, -6))));
-    // Dip: tehlike
-    const pit = new THREE.Mesh(new THREE.BoxGeometry(this.lanes * LANE_W + 6, 0.5, 10), new THREE.MeshBasicMaterial({ color: '#ff2040' }));
-    pit.position.set(0, -6, 6);
-    s.add(pit);
-    s.add(signMesh('⚠ DÜŞME ⚠', '#ff2040', 14, 2.6, new THREE.Vector3(0, -2.5, 5)));
-    // AVM duvarı ve neon tabelalar
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshLambertMaterial({ color: '#1d1238' }));
-    wall.position.copy(this.surface(0.5, 0).setX(0)).addScaledVector(N, -25);
-    wall.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), N));
-    s.add(wall);
-    const signs: [string, string][] = [['İNDİRİM %90', '#ffd84a'], ['YILBAŞI AVM', '#ff3fa4'], ['SON GÜN!', '#23d5ff'], ['KASA ➜', '#5dff8a']];
-    signs.forEach(([t, col], i) => {
-      const side = i % 2 ? 1 : -1;
-      const p = this.surface(0.25 + (i >> 1) * 0.45, 0).setX(side * (this.lanes * LANE_W / 2 + 12)).addScaledVector(N, -2);
-      const m = signMesh(t, col, 14, 3, p);
-      m.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), N));
-      m.up.copy(U);
-      s.add(m);
+    const glass = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 1.5, LEN), new THREE.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.28, depthWrite: false }), this.lanes + 1);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ANGLE);
+    for (let k = 0; k <= this.lanes; k++) glass.setMatrixAt(k, new THREE.Matrix4().compose(new THREE.Vector3(this.laneX(k - 0.5), mid.y + 1.1, mid.z), q, new THREE.Vector3(1, 1, 1)));
+    s.add(glass);
+    // Merdivenin gövdesi (altı)
+    kit.mat('box', '#8f95ad', 0, mid.y - 1.6, mid.z, halfW * 2 + 0.8, 1.9, LEN + 1, { rx: ANGLE });
+
+    // ---- Alt kat: zemin ve hediye yığını (düşen buraya düşer)
+    kit.mat('box', HALL.floor, 0, -5.4, 4, 200, 1, 60);
+    const rng = this.rng;
+    const gifts = ['#d81e3a', '#ffc93c', '#1f7a5c', '#3a6bff', '#ff8a1f', '#fff3d9', '#a92a62'];
+    for (let i = 0; i < 24 + this.lanes * 7; i++) {
+      const gx = rng.range(-halfW - 2, halfW + 2);
+      const gz = rng.range(1.5, 7);
+      const size = rng.range(1.3, 2.6);
+      const gy = -4.9 + size / 2 + rng.range(0, 2.2) * (1 - Math.abs(gz - 4) / 4);
+      const ry = rng.range(0, 3);
+      const c = rng.pick(gifts);
+      kit.mat('box', c, gx, gy, gz, size, size, size, { ry });
+      kit.mat('box', c === '#fff3d9' ? '#d81e3a' : '#fff3d9', gx, gy, gz, size * 1.03, size * 1.03, size * 0.18, { ry }).mat('box', c === '#fff3d9' ? '#d81e3a' : '#fff3d9', gx, gy, gz, size * 0.18, size * 1.03, size * 1.03, { ry });
+    }
+
+    // ---- Üst kat: çıkış
+    kit.mat('box', HALL.cream, 0, topY - 0.6, topZ - 9, 200, 1.2, 17);
+    kit.mat('box', '#c98a3a', 0, topY - 0.75, topZ - 0.42, 200, 1.5, 0.2);
+    kit.mat('box', HALL.wall, 0, topY + 10, topZ - 17.5, 200, 40, 1);
+    const shops: [string, string][] = [['Oyuncak', '#3049a8'], ['Kasa', '#1f7a5c'], ['Çıkış', '#1f7a5c'], ['Pastane', '#a92a62'], ['Terlik', '#b06f12']];
+    shops.forEach(([name, color], i) => {
+      const x = (i - 2) * 17;
+      const z = topZ - 16.9;
+      kit.mat('box', HALL.cream, x, topY + 4.2, z, 14.6, 8.6, 0.6).glow('box', i === 2 ? '#d8ffe6' : '#ffdf9e', x, topY + 3, z + 0.35, 12.6, 5.6, 0.2);
+      for (let k = 0; k < 9; k++) kit.mat('box', k % 2 ? '#fff3d9' : color, x - 6.4 + k * 1.6, topY + 6.3, z + 1.3, 1.6, 0.18, 2.4, { rx: 0.4 });
+      s.add(sign(name, color, '#fff3d9', 12.4, 2.4, x, topY + 9.1, z + 0.5));
+      if (i !== 2) for (let k = 0; k < 4; k++) kit.mat(k % 2 ? 'ball' : 'box', gifts[(i + k) % gifts.length]!, x - 4.2 + k * 2.8, topY + 1.4, z + 0.9, 1.9);
     });
-    this.suitMats = ['#ff8c1a', '#8a4dff', '#ffd600', '#00c48c'].map((col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 }));
+
+    // ---- Yanlar: çok katlı vitrinler, flamalar, ağaçlar
+    const signs: [string, string, string][] = [['İndirim %90', '#ffc93c', '#231530'], ['Son gün!', '#fff3d9', '#d81e3a']];
+    for (const side of [-1, 1]) {
+      kit.mat('box', HALL.wall2, side * (halfW + 27), 12, -20, 18, 60, 70);
+      for (let f = 0; f < 3; f++) {
+        const y = -4.9 + f * 10.6;
+        kit.mat('box', HALL.cream, side * (halfW + 17.6), y + 10, -14, 1.6, 0.7, 60);
+        for (let k = 0; k < 4; k++) kit.glow('box', ['#ffe0a0', '#ffd08a', '#ffeac0'][(f + k) % 3]!, side * (halfW + 17.9), y + 4.4, -34 + k * 13, 0.3, 6.4, 9).mat('box', gifts[(f * 2 + k) % 5]!, side * (halfW + 17), y + 8.4, -34 + k * 13, 2.2, 0.25, 10.4, { rz: side * 0.35 });
+      }
+      const [text, bg, fg] = signs[side < 0 ? 0 : 1]!;
+      const banner = sign(text, bg, fg, 11, 4.4, side * (halfW + 7.2), topY + 3.5, topZ * 0.62, -side * 0.35);
+      s.add(banner);
+      // Ağaç
+      const tx = side * (halfW + 8);
+      kit.mat('cyl', '#5a3820', tx, -4, 3, 1.2, 2, 1.2);
+      for (let k = 0; k < 4; k++) kit.mat('cone', k % 2 ? '#1f7a50' : '#1a6b46', tx, -1.6 + k * 2.1, 3, 7.4 - k * 1.5, 3.6, 7.4 - k * 1.5);
+      for (let k = 0; k < 16; k++) {
+        const r = 3.3 - k * 0.17;
+        kit.glow('ball', ['#ffc93c', '#ff5a6e', '#7fe0ff'][k % 3]!, tx + Math.sin(k * 1.9) * r, -2.6 + k * 0.5, 3 + Math.cos(k * 1.9) * r, 0.5);
+      }
+      kit.glow('ball', '#ffd84a', tx, 6.8, 3, 1.1);
+      const glow = halo('#ffd84a', 6, 0.7);
+      glow.position.set(tx, 6.8, 3);
+      s.add(glow);
+    }
+    // Tavandan sarkan süsler
+    for (let k = 0; k < 13; k++) {
+      const x = (k - 6) * ((halfW * 2 + 26) / 12);
+      const y = topY + 13.5 + (k % 3) * 1.6;
+      kit.mat('ball', gifts[k % 5]!, x, y, topZ + 1, 2.1).mat('cyl', '#ffe9c4', x, y + 11, topZ + 1, 0.08, 20, 0.08);
+    }
+    s.add(kit.build());
+    this.suitMats = ['#ff8c1a', '#8a4dff', '#2fb5d8', '#e0486a'].map((col) => new THREE.MeshLambertMaterial({ color: col }));
   }
 
   private buildHud() {
@@ -592,32 +679,7 @@ export class ReverseEscalator implements MiniGame {
     this.hud.timer.classList.toggle('warn', left <= 10);
     const alive = [...this.runners.values()].filter((r) => !r.out).length;
     this.hud.speed.innerHTML = `<div>⚡ Hız ×${(speed / T.speedStart).toFixed(1)}</div><div>🧍 Ayakta: ${alive}/${this.runners.size}</div>`;
-    void PLAYER_COLORS;
   }
-}
-
-function signMesh(text: string, color: string, w: number, h: number, pos: THREE.Vector3): THREE.Mesh {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = Math.round((512 * h) / w);
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#0b0620';
-  g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = color;
-  g.lineWidth = 8;
-  g.strokeRect(6, 6, c.width - 12, c.height - 12);
-  g.font = `900 ${Math.round(c.height * 0.55)}px system-ui, sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = color;
-  g.shadowColor = color;
-  g.shadowBlur = 20;
-  g.fillText(text, c.width / 2, c.height / 2 + 4);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
-  m.position.copy(pos);
-  return m;
 }
 
 function emojiTexture(emoji: string): THREE.CanvasTexture {

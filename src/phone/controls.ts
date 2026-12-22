@@ -256,7 +256,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     if (layout.stick && !column) {
       stickZone = document.createElement('div');
       stickZone.className = 'stick-zone';
-      stickZone.innerHTML = '<div class="label">Parmağını sürükle</div>';
+      stickZone.innerHTML = '<div class="label"><i></i>Parmağını sürükle</div>';
       base = document.createElement('div');
       base.className = 'stick-base';
       knob = document.createElement('div');
@@ -292,7 +292,14 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
         orb.firstElementChild!.textContent = icon ?? '';
         orb.lastElementChild!.textContent = rest.join(' ');
         el.append(orb);
-      } else el.textContent = b.label;
+      } else if (column) el.textContent = b.label;
+      else {
+        // Dokunma alanı bütün sütun, görünen düğme altta (başparmağın durduğu yer)
+        const cap = document.createElement('span');
+        cap.className = 'cap';
+        cap.textContent = b.label;
+        el.append(cap);
+      }
       if (b.color) el.style.setProperty('--c', b.color);
       if (b.variant === 'card') el.classList.add('answer-card');
       else if (b.label.length > 14) el.classList.add('long');

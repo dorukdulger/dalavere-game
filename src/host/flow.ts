@@ -1,3 +1,4 @@
+import { avatarSvg } from '../shared/avatar';
 import { MIN_PLAYERS, PLAYER_COLORS } from '../shared/constants';
 import { MAX_INTRO_SECONDS, PHOTO_SHOW_MUSIC, RESULT_SITUATIONS } from '../shared/memes';
 import { PHOTO_MAX_PER_PLAYER, PHOTO_STEP_SECONDS, type PhotoInfo } from '../shared/photos';
@@ -440,7 +441,7 @@ export class Flow {
         const p = this.everyone.get(id);
         const n = this.app.photoCounts.get(id) ?? 0;
         const ok = this.photosDone.has(id) || !!p?.fake || !p?.connected;
-        return `<span class="chip${ok ? ' ok' : ''}">${ok ? '✅' : '⏳'} ${escapeHtml(p?.name ?? '?')}${n ? ` · <b>${n} 📸</b>` : ''}</span>`;
+        return `<span class="chip${ok ? ' ok' : ''}">${avatarSvg(p)} ${escapeHtml(p?.name ?? '?')}${n ? ` · <b>${n} 📸</b>` : ''}</span>`;
       })
       .join('');
     const total = [...this.app.photoCounts.values()].reduce((a, b) => a + b, 0);
@@ -482,7 +483,7 @@ export class Flow {
       this.announcedLast3 = true;
       this.app.emit('son-3-tur');
       this.app.sfx.fanfare();
-      this.setScreen('<div class="banner dim"><h1>🔥 SON 3 TUR 🔥</h1><p>Puanlar artık <b style="color:#ffd84a">2 KAT!</b></p></div>');
+      this.setScreen('<div class="banner dim"><h1>Son 3 tur!</h1><p>Puanlar artık 2 kat 🔥</p></div>');
       this.app.viewAll({ screen: 'watch' });
       const played = this.playClips([{ id: 'son-3-tur', caption: '🔥 SON 3 TUR · Puanlar 2 kat!' }], () => this.prepareGame());
       if (!played) {
@@ -496,7 +497,7 @@ export class Flow {
       this.announcedLast = true;
       this.app.emit('son-tur');
       this.app.sfx.fanfare();
-      this.setScreen('<div class="banner dim"><h1>🏁 SON TUR 🏁</h1><p>Her şey bu turda belli olacak</p></div>');
+      this.setScreen('<div class="banner dim"><h1>Son tur!</h1><p>Her şey bu turda belli olacak 🏁</p></div>');
       if (this.playClips([{ id: 'son-tur', caption: '🏁 SON TUR' }], () => this.prepareGame())) return;
     }
     this.prepareGame();
@@ -615,12 +616,16 @@ export class Flow {
     const mult = multiplierFor(this.round, this.totalRounds);
     const legend = game.controlsLegend.map((c) => `<div>${escapeHtml(c)}</div>`).join('');
     this.setScreen(`
-      <div class="intro">
-        <div class="num">TUR ${this.round + 1} / ${this.totalRounds}</div>
-        <h1>${escapeHtml(game.title)}</h1>
-        <div class="rule">${escapeHtml(game.rule)}</div>
-        <div class="ctrl">${legend}</div>
-        ${mult > 1 ? '<div class="double">🔥 PUANLAR 2 KAT 🔥</div>' : ''}
+      <div class="intro" data-game="${game.id}">
+        <div class="bilet">
+          <div class="kocan"><span class="ic">${gameById(game.id)?.icon ?? '🎮'}</span><span class="num">Tur ${this.round + 1} / ${this.totalRounds}</span></div>
+          <div class="govde">
+            <h1>${escapeHtml(game.title)}</h1>
+            <div class="rule">${escapeHtml(game.rule)}</div>
+            <div class="ctrl">${legend}</div>
+            ${mult > 1 ? '<div class="double">🔥 Bu turda puanlar 2 kat</div>' : ''}
+          </div>
+        </div>
         <div class="ready-box"></div>
       </div>`);
     for (const pid of this.known) {
@@ -660,12 +665,12 @@ export class Flow {
       .map((pid) => {
         const p = this.everyone.get(pid);
         const ok = this.isReady(pid);
-        return `<span class="chip${ok ? ' ok' : ''}">${ok ? '✅' : '⏳'} ${escapeHtml(p?.name ?? '?')}</span>`;
+        return `<span class="chip${ok ? ' ok' : ''}">${avatarSvg(p)}<span>${escapeHtml(p?.name ?? '?')}</span></span>`;
       })
       .join('');
     const status = this.introGo
-      ? '<div class="go">Herkes hazır! 🚀</div>'
-      : `<div class="wait"><b>${n}/${this.participants.length} hazır</b> · Telefondan <b>✅ Hazırım</b> deyin</div>`;
+      ? '<div class="go">Herkes hazır!</div>'
+      : `<div class="wait"><b>${n}/${this.participants.length} hazır</b> · Telefondan <b>Hazırım</b> deyin</div>`;
     box.innerHTML = `<div class="chips">${chips}</div>${status}`;
   }
 
@@ -794,9 +799,9 @@ export class Flow {
     this.app.sfx.fanfare();
     const rows = ranking.flatMap((group) => group.map((id) => ({ id, place: places[id]!, gain: pts[id] ?? 0 })));
     this.setScreen(`
-      <div class="board"><h2>Tur Sonucu${mult > 1 ? '<small>🔥 2 kat puan</small>' : ''}${block.rounds > 1 || !this.blockEnds ? `<small>${block.icon} ${escapeHtml(block.title)} · ${block.rounds}. tur</small>` : ''}</h2>
+      <div class="board"><h2>Tur Sonucu<small>${block.icon} ${escapeHtml(block.title)}${block.rounds > 1 || !this.blockEnds ? ` · ${block.rounds}. tur` : ''}${mult > 1 ? ' · 🔥 2 kat puan' : ''}</small></h2>
       <div class="rows" style="${rowsStyle(rows.length)}">
-        ${rows.map((r, i) => this.rowHtml(r.id, r.place, `+${r.gain}`, String(this.scores.totals[r.id] ?? 0), i, r.place === 1, this.barPct(this.scores.totals[r.id] ?? 0))).join('')}
+        ${rows.map((r, i) => this.rowHtml(r.id, r.place, `+${r.gain}`, String(this.scores.totals[r.id] ?? 0), i, r.place === 1, Math.max(2, Math.round((r.gain / Math.max(1, ...rows.map((o) => o.gain))) * 100)))).join('')}
       </div></div>`);
     for (const id of this.known) {
       const total = this.scores.totals[id] ?? 0;
@@ -883,7 +888,7 @@ export class Flow {
     const color = PLAYER_COLORS[p?.colorIndex ?? 0]?.hex ?? '#fff';
     return `<div class="r${first ? ' first' : ''}" style="transform:translateY(calc(var(--rh) * ${index}))">
       <i class="bar" style="width:${bar}%;background:${color}"></i>
-      <span class="pl">${place}.</span><span class="sw" style="background:${color}"></span>
+      <span class="pl">${place}</span>${avatarSvg(p)}
       <span class="nm">${escapeHtml(p?.name ?? '?')}${p && !p.connected ? ' 📴' : ''}</span>
       <span class="arrow">${arrow}</span>
       <span class="gain">${gain}</span><span class="tot">${total}</span></div>`;
@@ -1080,8 +1085,9 @@ export class Flow {
     this.finalScene = new FinalScene(this.app, table.map((r) => ({ info: this.everyone.get(r.id)!, place: r.place, total: r.total })));
     this.setScreen(`
       <div class="final">
-        <h1>👑 ${escapeHtml(champs.join(' & '))} 👑</h1>
-        <div class="mini">${table.map((r) => `<div><span>${r.place}. ${escapeHtml(this.name(r.id))}</span><b>${r.total}</b></div>`).join('')}</div>
+        <div class="sampiyon">👑 Gecenin şampiyonu</div>
+        <h1>${escapeHtml(champs.join(' & '))}</h1>
+        <div class="mini">${table.map((r) => `<div><b>${r.place}.</b>${avatarSvg(this.everyone.get(r.id))}<span>${escapeHtml(this.name(r.id))}</span><b>${r.total}</b></div>`).join('')}</div>
         <div class="final-btns"><button class="again">🔁 Tekrar oyna</button><button class="menu">🏠 Ana menü</button></div>
       </div>`);
     this.screen.querySelector<HTMLButtonElement>('.again')!.onclick = () => this.app.toLobby(true);
@@ -1156,7 +1162,7 @@ function captionFor(id: string, name: string, name2 = ''): string {
 
 /** Satır yüksekliği oyuncu sayısına ve ekran yüksekliğine göre küçülür. */
 function rowsStyle(count: number) {
-  return `--rh: min(3.9rem, calc((100vh - 10rem) / ${Math.max(1, count)})); height: calc(var(--rh) * ${count})`;
+  return `--rh: min(3.9rem, calc((100vh - 13rem) / ${Math.max(1, count)})); height: calc(var(--rh) * ${count})`;
 }
 
 function countUp(el: HTMLElement, from: number, to: number) {

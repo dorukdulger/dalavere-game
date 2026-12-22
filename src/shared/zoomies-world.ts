@@ -141,7 +141,7 @@ function labelSprite(name: string, color: string, fixed: boolean): THREE.Sprite 
   c.width = 256;
   c.height = 64;
   const g = c.getContext('2d')!;
-  g.font = '900 38px system-ui, sans-serif';
+  g.font = '900 38px Rubik, system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineJoin = 'round';

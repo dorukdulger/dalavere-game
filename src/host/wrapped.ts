@@ -142,7 +142,7 @@ export function playSlides(container: HTMLElement, slides: Slide[], onDone: () =
     }
     const s = slides[i]!;
     const list = s.list
-      ? `<div class="wlist">${s.list.map((r, k) => `<div style="animation-delay:${0.25 + k * 0.12}s"><span>${esc(r.left)}</span><b style="${r.color ? `color:${r.color}` : ''}">${esc(r.right)}</b></div>`).join('')}</div>`
+      ? `<div class="wlist">${s.list.map((r, k) => `<div style="animation-delay:${0.25 + k * 0.12}s"><span>${esc(r.left)}</span><b>${esc(r.right)}</b></div>`).join('')}</div>`
       : '';
     container.innerHTML = `<div class="wslides"><div class="wrapped w${s.theme}"><div class="wblobs"><i></i><i></i><i></i></div>
       <div class="wk">${esc(s.kicker)}</div><div class="wbig">${esc(s.big)}</div>${s.sub ? `<div class="wsub">${esc(s.sub)}</div>` : ''}${list}

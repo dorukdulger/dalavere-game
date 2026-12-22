@@ -85,6 +85,6 @@ describe('meme listesi ve oyunlar', () => {
     const odd = [{ name: 'ayak yalarım', color: '' }, { name: 'kanye west', color: '' }];
     expect(renderPrompt('{1}, {2:in} ____ hareketinden nefret ediyor.', odd, { html: false })).toBe("Ayak yalarım, kanye west'in ____ hareketinden nefret ediyor.");
     const html = renderPrompt('{1} ____', [{ name: '<b>', color: '#f00' }], { html: true, answer: 'a&b' });
-    expect(html).toBe('<span class="gossip-who" style="color:#f00">&#60;b&#62;</span> <b class="fill">a&#38;b</b>');
+    expect(html).toBe('<span class="gossip-who" style="--c:#f00">&#60;b&#62;</span> <b class="fill">a&#38;b</b>');
   });
 });

@@ -117,7 +117,7 @@ export interface NetAddress { name: string; ip: string; recommended: boolean }
 
 export type PhoneToServer =
   | { type: 'hello'; playerId?: string; fake?: boolean }
-  | { type: 'profile'; name?: string; colorIndex?: number }
+  | { type: 'profile'; name?: string; colorIndex?: number; hat?: number }
   | { type: 'ready'; ready: boolean }
   | { type: 'input'; seq: number; state: PlayerInput }
   | { type: 'emoji'; emoji: string }
