@@ -19,6 +19,12 @@ export interface TypedQuestion extends Gradable {
   related?: string[];
   /** Şıklar: verilirse yazı yerine dört düğme çıkar (biri answer ile aynı) */
   options?: string[];
+  /** Şaka sorusu: hangi şık seçilirse seçilsin doğru */
+  allRight?: boolean;
+  /** Sonuçta şıkların altında çıkan espri ya da bilgi */
+  note?: string;
+  /** Sonucun ekranda kalma süresi (verilmezse oyununki) */
+  reveal?: number;
   /** Kelime sorusu: harf sayısı kutularla verilir, harfler bu sırayla açılır; yanlış yazan yeniden deneyebilir */
   letterOrder?: number[];
   /** Bu sorunun süresi (verilmezse oyununki) */
@@ -91,7 +97,7 @@ export abstract class TypedQuizGame extends PartyGame {
     const steps: PartyStep[] = [];
     this.questions.forEach((q, i) => {
       steps.push({ duration: this.timeOf(q), timer: true, enter: () => this.ask(i), tick: (_dt, t) => (q.letterOrder ? this.tickLetters(q, t) : this.tickFrames(q, t)), done: () => this.answers.size >= this.players.length });
-      steps.push({ duration: this.revealTime, enter: () => this.reveal(q) });
+      steps.push({ duration: q.reveal ?? this.revealTime, enter: () => this.reveal(q) });
     });
     return steps;
   }
@@ -113,6 +119,12 @@ export abstract class TypedQuizGame extends PartyGame {
       el.className = 'on';
     });
     this.ctx.sfx.tick();
+  }
+
+  /** Soru yazısı: uzun soru küçük puntoyla, şıklar ve espri satırı ekrana sığsın */
+  private promptText(q: TypedQuestion): string {
+    const n = q.prompt.length;
+    return `<div class="qprompt ${q.style}${n > 110 ? ' cok-uzun' : n > 55 ? ' uzun' : ''}">${esc(q.prompt)}</div>`;
   }
 
   private boxes(q: TypedQuestion): string {
@@ -157,7 +169,7 @@ export abstract class TypedQuizGame extends PartyGame {
     this.framesOpen = 0;
     const prompt = q.frames
       ? `<div class="frame-stage"><img class="frame-big" alt=""><div class="frame-strip">${'<i>?</i>'.repeat(q.frames.length)}</div></div>`
-      : `<div class="qprompt ${q.style}">${esc(q.prompt)}</div>`;
+      : this.promptText(q);
     const answerArea = q.options ? this.optionCards(q) : q.letterOrder ? `<div class="wboxes">${this.boxes(q)}</div>` : '';
     const how = q.options ? 'Telefonundan seç' : q.letterOrder ? 'Harfler zamanla açılır, yanlışta tekrar dene' : q.numeric ? 'Sayıyı yaz' : 'Yaz ya da listeden seç';
     this.setMain(`${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${prompt}${answerArea}<div class="psub">${how} · hızlı olan fazla puan alır</div>`);
@@ -186,7 +198,7 @@ export abstract class TypedQuizGame extends PartyGame {
     if (q.options ? !button.startsWith('opt-') : button !== 'submit') return;
     const text = q.options ? (q.options[Number(button.slice(4))] ?? '') : (input.text ?? '').trim();
     if (!text) return;
-    const ok = q.options ? text === q.answer : isCorrect(q, text);
+    const ok = q.options ? !!q.allRight || text === q.answer : isCorrect(q, text);
     if (q.letterOrder && !ok) {
       // Kelime sorusunda yanlış cevap kilitlemez: yazı kutusu açık kalır, ipucu satırı söyler
       this.tries.set(pid, text);
@@ -217,10 +229,10 @@ export abstract class TypedQuizGame extends PartyGame {
       .sort((x, y) => y.pts - x.pts || (x.a ? 0 : 1) - (y.a ? 0 : 1));
     if (q.options) {
       // Şıklı soruda liste yerine şıklar kalır: doğru parlar, her şıkkın altında onu seçenler
-      this.setMain(`<div class="qprompt text">${esc(q.prompt)}</div>${this.optionCards(q, (o) => ({
-        cls: o === q.answer ? 'right' : 'off',
+      this.setMain(`${this.promptText(q)}${this.optionCards(q, (o) => ({
+        cls: q.allRight || o === q.answer ? 'right' : 'off',
         html: `<em>${rows.filter((r) => r.a?.text === o).map((r) => this.av(r.pid)).join('')}</em>`,
-      }))}`);
+      }))}${q.note ? `<div class="qnote">${esc(q.note)}</div>` : ''}`);
     } else this.setMain(`
       ${q.frames ? `<img class="frame-end" alt="" src="${q.frames[q.frames.length - 1]}">` : q.style === 'huge' ? `<div class="qprompt huge" style="font-size:4.5rem">${esc(q.prompt)}</div>` : `<div class="qsub">${esc(q.prompt.length > 70 ? q.prompt.slice(0, 70) + '…' : q.prompt)}</div>`}
       <div class="qanswer${(q.shown ?? q.answer).length > 34 ? ' long' : ''}">${esc(q.shown ?? q.answer)}</div>
@@ -231,7 +243,7 @@ export abstract class TypedQuizGame extends PartyGame {
     for (const p of this.players) {
       const g = gained.get(p.id);
       const a = this.answers.get(p.id);
-      const right = q.shown ?? q.answer;
+      const right = q.allRight ? 'hepsi' : (q.shown ?? q.answer);
       this.lock(p.id, a?.ok ? `Doğru! +${g}` : a?.partial ? `Seri doğru, film yanlış +${g}\nSen: ${a.text}\nDoğrusu: ${right}` : a ? `Yanlış\nSen: ${a.text}\nDoğrusu: ${right}` : `Süre doldu\nDoğrusu: ${right}`);
     }
     if (gained.size) this.ctx.sfx.pickup();

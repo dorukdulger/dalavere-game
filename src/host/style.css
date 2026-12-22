@@ -303,6 +303,8 @@ body:has(.meme-full, .meme-corner) .settings { opacity: 0; pointer-events: none;
 .qprompt { text-align: center; max-width: 82vw; animation: belir .3s ease-out; }
 .qprompt.huge { font-size: 11rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .qprompt.text { font-size: 4.4rem; font-weight: 700; line-height: 1.22; text-wrap: balance; }
+.qprompt.text.uzun { font-size: 3.4rem; }
+.qprompt.text.cok-uzun { font-size: 2.6rem; }
 /* Şıklı soru: 2x2 kart; sonuçta doğru parlar, altta seçenler */
 .qopts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1.6rem; width: min(78rem, 88vw); }
 .qopts > div { display: flex; align-items: center; gap: 1.2rem; min-height: 6rem; padding: .6rem 1.6rem .6rem .8rem; border-radius: 1.6rem; background: var(--yuzey-2); font-size: 2.3rem; font-weight: 700; line-height: 1.12; }
@@ -313,6 +315,9 @@ body:has(.meme-full, .meme-corner) .settings { opacity: 0; pointer-events: none;
 .qopts em .av { font-size: 1.15rem; }
 .qopts .off { opacity: .5; }
 .qopts .right { background: var(--c); color: var(--murekkep); }
+.pmain:has(.qopts) { gap: 1.1rem; }
+.pmain:has(.qnote) .qprompt.text:not(.cok-uzun) { font-size: 3.2rem; }
+.qnote { max-width: 86vw; font-size: 2rem; font-weight: 700; line-height: 1.25; text-align: center; color: var(--altin); animation: belir .3s ease-out .6s both; }
 .qopts .right b { background: var(--murekkep); color: var(--c); }
 /* Kelime sorusu: harf kutuları */
 .wboxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem 3rem; }

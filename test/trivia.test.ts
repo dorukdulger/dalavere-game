@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isCorrect } from '../src/host/minigames/_party/grade';
 import { letterCount, openLetters, wordCells } from '../src/host/minigames/_party/word';
@@ -49,6 +49,20 @@ describe('Bilgi Yarışması içeriği', () => {
 
   it('gelin promosyonu gecenin ilk kelime sorusu', () => {
     expect(words.filter((w) => w.first)).toMatchObject([{ q: 'Gelin promosyonu', a: 'çeyiz' }]);
+  });
+
+  it('ters köşe: dört farklı şık, kısa espri, şıklılarla aynı soru yok (varsa özel dosya dahil)', () => {
+    type Twist = { q: string; a: string; wrong: string[]; note?: string; all?: boolean };
+    const twists = read<Twist[]>('trivia-ters');
+    expect(twists.length).toBeGreaterThanOrEqual(40);
+    const all = [...twists, ...(existsSync('content/trivia-ozel.json') ? read<Twist[]>('trivia-ozel') : [])];
+    expect(new Set([...all, ...choices].map((t) => t.q)).size).toBe(all.length + choices.length);
+    for (const t of all) {
+      expect(new Set([t.a, ...t.wrong]).size, t.q).toBe(4);
+      expect(Math.max(...[t.a, ...t.wrong].map((o) => o.length)), t.q).toBeLessThanOrEqual(36);
+      expect(t.q.length, t.q).toBeLessThanOrEqual(200);
+      expect((t.note ?? '').length, t.q).toBeLessThanOrEqual(90);
+    }
   });
 
   it('şıklı sorular: dört farklı şık, tek doğru, her zorluktan yeterli', () => {

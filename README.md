@@ -73,6 +73,8 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | `content/films.json` | Film/dizi veritabanı: `{ "tr", "year", "en"?, "aka"?, "series"?, "tv"? }` — Türkçe ve İngilizce ad ve `aka` içindekiler doğru sayılır; aynı `series` kısmi puan alır |
 | `content/emoji-films.json` | Kareler inmemişse Film Karesi'nin yedek emoji soruları: `{ "emoji", "answer", "hint"? }` — `answer` films.json'daki Türkçe ad olmalı; `hint` TV'de 💡 satırı |
 | `content/trivia-choice.json` | Bilgi Yarışması'nın şıklı soruları: `{ "q", "a", "wrong": [3 şık], "level": 1-3 }` |
+| `content/trivia-ters.json` | Bilgi Yarışması'nın ters köşe soruları: `{ "q", "a", "wrong": [3 şık], "note"?: "sonuçta çıkan espri", "all"?: true }` (`all`: her şık doğru) |
+| `content/trivia-ozel.json` | İsteğe bağlı, aynı biçim. Git'e girmez: yalnız bu bilgisayarda kalacak sorular için |
 | `content/trivia-words.json` | Bilgi Yarışması'nın kelime soruları: `{ "q": "ipucu", "a": "cevap", "accept"? }` (3-12 harf) |
 | `content/trivia.json` | Bilgi Yarışması'nın yazmalı soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
 | `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |

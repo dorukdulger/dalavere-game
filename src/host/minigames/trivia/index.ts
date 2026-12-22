@@ -17,12 +17,17 @@ export const META = {
 interface Entry { q: string; a: string; kind: string; accept?: string[]; tol?: number }
 /** Şıklı soru; level: 1 kolay, 3 zor */
 interface Choice { q: string; a: string; wrong: string[]; level: number }
+/** Ters köşe sorusu. note: sonuçta çıkan espri ya da bilgi; all: şaka sorusu, her şık doğru */
+interface Twist { q: string; a: string; wrong: string[]; note?: string; all?: boolean }
 /** Kelime sorusu: esprili ipucu, tek kelimelik cevap. first: gecenin ilk kelime sorusu (tanıtım klibindeki espri) */
 interface Word { q: string; a: string; accept?: string[]; first?: boolean }
 
-/** Oyunun akışı: c = şıklı (kolaydan zora), k = kelime, y = yazmalı */
-const PLAN = ['c1', 'k', 'y', 'c2', 'k', 'y', 'c2', 'k', 'y', 'c3'] as const;
+/** Oyunun akışı: c = şıklı (kolaydan zora), t = ters köşe, k = kelime, y = yazmalı */
+const PLAN = ['c1', 't', 'k', 'y', 't', 'c2', 'k', 'y', 'c3', 't'] as const;
 const CHOICE_TIME = 16;
+/** Ters köşede şıklar okunur, sonuçta da espri okunur */
+const TWIST_TIME = 20;
+const TWIST_REVEAL = 7;
 const WORD_TIME = 26;
 /** Bu gece sorulanlar: oyun ikinci kez açılırsa aynı sorular gelmesin */
 const asked = new Set<string>();
@@ -40,16 +45,19 @@ export class Trivia extends TypedQuizGame {
   protected revealTime = 4.5;
   private entries: Entry[] = [];
   private choices: Choice[] = [];
+  private twists: Twist[] = [];
   private words: Word[] = [];
   private bank: Record<string, string[]> = {};
   private films: Film[] = [];
 
   async init(ctx: GameContext) {
-    const [entries, choices, words, bank, films] = await Promise.all([loadContent<Entry[]>('trivia'), loadContent<Choice[]>('trivia-choice'), loadContent<Word[]>('trivia-words'), loadContent<Record<string, string[]>>('answer-bank'), loadContent<Film[]>('films')]);
+    const [entries, choices, twists, own, words, bank, films] = await Promise.all([loadContent<Entry[]>('trivia'), loadContent<Choice[]>('trivia-choice'), loadContent<Twist[]>('trivia-ters'), loadContent<Twist[]>('trivia-ozel').catch(() => []), loadContent<Word[]>('trivia-words'), loadContent<Record<string, string[]>>('answer-bank'), loadContent<Film[]>('films')]);
     this.entries = entries.filter((e) => e.q && e.a && e.kind);
     this.choices = choices;
+    // trivia-ozel.json isteğe bağlı: git'e girmeyen, yalnız bu bilgisayardaki sorular
+    this.twists = [...twists, ...own];
     this.words = words;
-    if (!this.entries.length || !choices.length || !words.length) throw new Error('content/trivia*.json boş');
+    if (!this.entries.length || !choices.length || !twists.length || !words.length) throw new Error('content/trivia*.json boş');
     this.bank = { ...bank, film: filmSuggestions(films) };
     this.films = films;
     // Her cevap kendi türünün listesinde de olsun
@@ -65,6 +73,7 @@ export class Trivia extends TypedQuizGame {
     return PLAN.map((kind) => {
       if (kind === 'k') return this.wordQuestion(this.draw(this.words, (w) => !!w.first) ?? this.draw(this.words)!);
       if (kind === 'y') return this.typedQuestion(this.draw(this.entries)!);
+      if (kind === 't') return this.twistQuestion(this.draw(this.twists)!);
       const level = Number(kind[1]);
       return this.choiceQuestion(this.draw(this.choices, (c) => c.level === level) ?? this.draw(this.choices)!);
     });
@@ -85,6 +94,10 @@ export class Trivia extends TypedQuizGame {
 
   private choiceQuestion(c: Choice): TypedQuestion {
     return { prompt: c.q, style: 'text', answer: c.a, options: this.rng.shuffle([c.a, ...c.wrong]), time: CHOICE_TIME };
+  }
+
+  private twistQuestion(t: Twist): TypedQuestion {
+    return { prompt: t.q, style: 'text', sub: 'Ters köşe', answer: t.a, options: this.rng.shuffle([t.a, ...t.wrong]), allRight: t.all, note: t.note, time: TWIST_TIME, reveal: TWIST_REVEAL };
   }
 
   private wordQuestion(w: Word): TypedQuestion {
