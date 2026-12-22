@@ -493,3 +493,6 @@ u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid current
 /* Duyuru soldaki listenin üstüne binmesin */
 .bug-hud .callout, .car-hud .callout { left: 57%; max-width: 62vw; font-size: 3rem; }
 .lobby > .panel:last-child { grid-column: 3; }
+/* Devam kartı varken QR ve adres yine ekrana sığsın */
+.panel:has(.resume:not([hidden])) .sub { display: none; }
+.panel:has(.resume:not([hidden])) .qr { width: min(100%, 25vh); }

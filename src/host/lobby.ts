@@ -445,6 +445,24 @@ export class Lobby {
     this.app.stage.show(this);
     this.stopTicker ??= this.app.stage.addTicker((dt) => this.update(dt));
     this.setPlayers(this.app.players());
+    this.renderResume();
+  }
+
+  /** Yarım kalan gece varsa QR'ın üstünde devam kartı */
+  renderResume() {
+    const box = this.root.querySelector<HTMLElement>('.resume')!;
+    const s = this.app.saved?.night;
+    box.hidden = !s;
+    if (!s) return;
+    const top = Object.entries(s.scores.totals).sort((a, b) => b[1] - a[1])[0];
+    const leader = top && s.players.find((p) => p.id === top[0])?.name;
+    box.innerHTML = '<b>Kaldığın yerden devam et</b><span></span><button class="startbtn">Devam et</button><button class="back">Kaydı sil</button>';
+    box.querySelector('span')!.textContent = `${s.round < s.totalRounds ? `Sıradaki tur ${s.round + 1}/${s.totalRounds}` : 'Turlar bitti, sıra finalde'}${leader ? ` · Önde: ${leader} (${top[1]})` : ''}`;
+    box.querySelector<HTMLButtonElement>('.startbtn')!.onclick = () => this.app.resumeNight();
+    box.querySelector<HTMLButtonElement>('.back')!.onclick = () => {
+      this.app.saveNight(null);
+      this.renderResume();
+    };
   }
 
   hide() {

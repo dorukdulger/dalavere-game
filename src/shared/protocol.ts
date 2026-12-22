@@ -1,4 +1,5 @@
 /** Telefon, sunucu ve büyük ekran arasındaki tüm mesajlar burada tanımlıdır. */
+import type { NightSave, SavedNight } from './night';
 import type { PhotoInfo } from './photos';
 
 export interface StickState { x: number; y: number }
@@ -144,7 +145,8 @@ export type HostToServer =
   | { type: 'stream'; data: unknown }
   | { type: 'dev_add_fakes'; count: number }
   | { type: 'dev_remove_fakes' }
-  | { type: 'save_scores'; data: unknown }
+  /** Her turdan sonra gecenin kaydı; null: kayıt silinsin (gece bitti ya da vazgeçildi) */
+  | { type: 'save_night'; night: NightSave | null }
   /** Foto yüklemeyi aç/kapat; reset: önceki gecenin fotolarını sil (yeni gecenin foto adımı) */
   | { type: 'photos_open'; open: boolean; reset?: boolean }
   /** Test paneli: sahte oyuncular adına örnek fotolar üret / bütün fotoları sil */
@@ -152,7 +154,7 @@ export type HostToServer =
   | { type: 'dev_clear_photos' };
 
 export type ServerToHost =
-  | { type: 'host_welcome'; addresses: NetAddress[]; port: number; players: PlayerInfo[]; phase: Phase }
+  | { type: 'host_welcome'; addresses: NetAddress[]; port: number; players: PlayerInfo[]; phase: Phase; saved: SavedNight | null }
   | { type: 'players'; players: PlayerInfo[] }
   | { type: 'input'; playerId: string; state: PlayerInput }
   | { type: 'emoji'; playerId: string; emoji: string }

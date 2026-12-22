@@ -28,6 +28,8 @@ export class Room {
   phase: Phase = 'lobby';
   private players = new Map<string, PlayerRecord>();
   private fakeCounter = 0;
+  /** Odadan düşen ya da önceki oturumdan kalan gerçek oyuncular: aynı kimlikle dönerse adı, rengi, şapkası geri gelir */
+  private former = new Map<string, PlayerInfo>();
 
   constructor(private makeId: () => string = defaultId) {}
 
@@ -60,6 +62,8 @@ export class Room {
         message: `Oda dolu (${MAX_PLAYERS}/${MAX_PLAYERS}). Biri çıkınca tekrar dene.`,
       };
     }
+    const back = requestedId && !fake ? this.former.get(requestedId) : undefined;
+    if (back) return { ok: true, player: this.revive(back, now), resumed: true };
     const id = this.makeId();
     const name = fake ? this.uniqueName(`Sahte ${FAKE_NAMES[this.fakeCounter++ % FAKE_NAMES.length]}`) : this.defaultName();
     const player: PlayerRecord = {
@@ -74,6 +78,37 @@ export class Room {
     };
     this.players.set(id, player);
     return { ok: true, player, resumed: false };
+  }
+
+  /** Kayıtlı geceden oyuncuları hatırla (odaya eklemez; telefonu bağlanınca döner) */
+  remember(players: PlayerInfo[]): void {
+    for (const p of players) {
+      if (p.fake || this.players.has(p.id)) continue;
+      this.former.delete(p.id);
+      this.former.set(p.id, p);
+    }
+    // En eskiler unutulur
+    for (const id of this.former.keys()) {
+      if (this.former.size <= MAX_PLAYERS * 3) break;
+      this.former.delete(id);
+    }
+  }
+
+  private revive(old: PlayerInfo, now: number): PlayerRecord {
+    this.former.delete(old.id);
+    const taken = (key: 'colorIndex' | 'hat', v: number) => [...this.players.values()].some((o) => o[key] === v);
+    const player: PlayerRecord = {
+      id: old.id,
+      name: this.uniqueName(cleanName(old.name) || this.defaultName()),
+      colorIndex: taken('colorIndex', old.colorIndex) ? this.firstFree('colorIndex', PLAYER_COLORS.length) : old.colorIndex,
+      hat: taken('hat', old.hat) ? this.firstFree('hat', HAT_NAMES.length) : old.hat,
+      ready: false,
+      connected: true,
+      fake: false,
+      lastSeen: now,
+    };
+    this.players.set(old.id, player);
+    return player;
   }
 
   disconnect(id: string, now: number): void {
@@ -124,7 +159,9 @@ export class Room {
     for (const p of this.players.values()) {
       if (!p.connected && now - p.lastSeen > LOBBY_DROP_MS) removed.push(p.id);
     }
+    const gone = removed.map((id) => this.players.get(id)!).map(({ lastSeen: _ignored, ...info }): PlayerInfo => info);
     removed.forEach((id) => this.players.delete(id));
+    this.remember(gone);
     return removed;
   }
 

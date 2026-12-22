@@ -4,6 +4,7 @@ import { MAX_INTRO_SECONDS, PHOTO_SHOW_MUSIC, RESULT_SITUATIONS } from '../share
 import { PHOTO_MAX_PER_PLAYER, PHOTO_STEP_SECONDS, type PhotoInfo } from '../shared/photos';
 import { playPhotoShow, preloadPhotos, type ShowHandle, type ShowPhoto } from './photo-show';
 import type { ControlLayout, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
+import type { NightSave } from '../shared/night';
 import type { HostApp } from './app';
 import { creditsRoll, type Credits } from './credits';
 import { FinalScene } from './final';
@@ -141,11 +142,12 @@ export class Flow {
 
   private sequential: boolean;
 
-  constructor(private app: HostApp, private totalRounds: number, private gameIds: string[], private mode: NightMode = 'single') {
+  constructor(private app: HostApp, private totalRounds: number, private gameIds: string[], private mode: NightMode = 'single', saved?: NightSave) {
     this.sequential = mode === 'custom';
     this.screen = document.createElement('div');
     document.getElementById('overlay')!.append(this.screen);
     this.hud = document.getElementById('hud')!;
+    if (saved) this.restore(saved);
     for (const p of app.players()) {
       this.everyone.set(p.id, p);
       this.known.add(p.id);
@@ -154,6 +156,7 @@ export class Flow {
     window.addEventListener('keydown', this.onKey);
     app.net.send({ type: 'phase', phase: 'game' });
     app.memes.newNight();
+    if (saved && this.party) app.net.send({ type: 'photos_open', open: true });
     void app.memes.refresh().then(() => app.memes.preload([...RESULT_SITUATIONS, ...gameIds.map((g) => `tanitim-${g}`)]));
     this.beginRound();
   }
@@ -297,10 +300,58 @@ export class Flow {
     }
   }
 
+  /** Gecenin kaydı (tur puanlanır puanlanmaz): TV yenilenirse sıradaki turdan sürer. Tek turluk deneme oyunu kaydedilmez. */
+  private save(nextRound: number) {
+    if (this.totalRounds < 2) return;
+    this.app.saveNight({
+      v: 1,
+      round: nextRound,
+      totalRounds: this.totalRounds,
+      mode: this.mode,
+      gameIds: this.gameIds,
+      bag: this.bag,
+      lastGameId: this.lastGameId,
+      scores: this.scores,
+      players: [...this.everyone.values()],
+      extra: {
+        block: this.block,
+        memory: this.memory,
+        maxPossible: this.maxPossible,
+        history: this.history,
+        announcedLast3: this.announcedLast3,
+        announcedLast: this.announcedLast,
+        seenIntro: [...this.seenIntro],
+      },
+    });
+  }
+
+  private restore(s: NightSave) {
+    // Kopya: kayıt lobide de duruyor, oyun üstüne yazmasın
+    const c = structuredClone(s);
+    const x = c.extra as Partial<{ block: Block | null; memory: ReturnType<typeof freshMemory>; maxPossible: number; history: RoundRecord[]; announcedLast3: boolean; announcedLast: boolean; seenIntro: string[] }>;
+    this.openingPlayed = true;
+    this.round = c.round;
+    this.bag = c.bag;
+    this.lastGameId = c.lastGameId;
+    this.scores = c.scores;
+    this.prevTotals = { ...c.scores.totals };
+    this.block = x.block ?? null;
+    this.memory = { ...freshMemory(), ...x.memory };
+    this.maxPossible = x.maxPossible ?? 0;
+    this.history = x.history ?? [];
+    this.announcedLast3 = x.announcedLast3 ?? false;
+    this.announcedLast = x.announcedLast ?? false;
+    this.seenIntro = new Set(x.seenIntro);
+    for (const p of c.players) {
+      this.everyone.set(p.id, { ...p, connected: false });
+      this.known.add(p.id);
+    }
+  }
+
   private nextRound() {
-    this.app.net.send({ type: 'save_scores', data: { round: this.round + 1, totalRounds: this.totalRounds, scores: this.scores, players: [...this.everyone.values()].map((p) => ({ id: p.id, name: p.name })) } });
     this.disposeGame();
     this.round++;
+    this.save(this.round);
     this.beginRound();
   }
 
@@ -794,6 +845,7 @@ export class Flow {
       this.app.memes.preload(picked.picks.map((p) => p.id));
     }
 
+    this.save(this.round + 1);
     this.step = 'result';
     this.timer = DUR.result;
     this.app.sfx.fanfare();
@@ -1077,6 +1129,7 @@ export class Flow {
 
   private showPodium() {
     this.step = 'final';
+    if (this.totalRounds > 1) this.app.saveNight(null); // gece bitti: devam edilecek bir şey yok
     const ids = [...this.known];
     const table = standings(this.scores, ids);
     const champs = table.filter((r) => r.place === 1).map((r) => this.name(r.id));
