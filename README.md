@@ -33,7 +33,9 @@ Port değiştirmek için: `set PORT=4000 && npm start` (PowerShell: `$env:PORT=4
 
 ### Ana menü (hub)
 
-Büyük ekranda "Başlat"tan sonra **"Ne oynuyoruz?"** kartları çıkar: tek bir mini oyun (1/3/5/10 tur) ya da **🎲 Karışık Gece** (tüm oyunlar karışık, 10/20/30 tur). Seçince sol panelde o oyunun lobisi açılır. Final ekranında **Tekrar oyna** aynı oyuna, **Ana menü** kart seçimine döner.
+Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda birer karedir: **yönetici** karakteriyle bir karenin üstünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, **Karışık Gece** 10/20/30 tur ya da **Özel Seçim**), sonra Başlat karesinde durur. Fareyle tıklamak da olur.
+
+Yönetici ilk giren kişidir; sağdaki katılımcı listesinde bir isme tıklayınca ya da yöneticinin telefonundan başkasına geçer. Tanıtımda "Beklemeden başla", aralarda "Geç", gece sonunda "Tekrar oyna" / "Başka oyun seç" onun telefonunda çıkar.
 
 Şu an açık oyunlar:
 
@@ -46,7 +48,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 ### Tek başına denemek
 
 1. `npm run dev`, bilgisayarda `http://localhost:3000/?debug=1` aç, Başlat'a tıkla.
-2. Telefonla QR'ı okut, lobideki "Kontrolü dene" alanıyla karakterini yürüt/zıplat.
+2. Telefonla QR'ı okut, Hazırım'a bas, karakterini çubukla yürüt. Yalnız sahteler varken yönetici sahtedir: yön tuşlarıyla yürür.
 3. Test panelinde oyun simgeli düğmeler (ör. `🏎️ 1`, `🛗 3`): eksik oyuncuları sahte telefonla tamamlar ve o oyunu 1 ya da 3 tur başlatır. Sahte oyuncuları otopilot oynar, sen telefonla katılırsın.
 4. Test panelindeki açılır listeden her meme durumunu tek tek **▶ tam** / **▶ anlık** ile tetikleyebilirsin.
 
@@ -70,9 +72,11 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 |---|---|
 | `content/films.json` | Film/dizi veritabanı: `{ "tr", "year", "en"?, "aka"?, "series"?, "tv"? }` — Türkçe ve İngilizce ad ve `aka` içindekiler doğru sayılır; aynı `series` kısmi puan alır |
 | `content/emoji-films.json` | Kareler inmemişse Film Karesi'nin yedek emoji soruları: `{ "emoji", "answer", "hint"? }` — `answer` films.json'daki Türkçe ad olmalı; `hint` TV'de 💡 satırı |
-| `content/trivia.json` | Bilgi soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
+| `content/trivia-choice.json` | Bilgi Yarışması'nın şıklı soruları: `{ "q", "a", "wrong": [3 şık], "level": 1-3 }` |
+| `content/trivia-words.json` | Bilgi Yarışması'nın kelime soruları: `{ "q": "ipucu", "a": "cevap", "accept"? }` (3-12 harf) |
+| `content/trivia.json` | Bilgi Yarışması'nın yazmalı soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
 | `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |
-| `content/rare-prompts.json` | Nadir Cevap soruları; `answers`: geçerli cevap listesi, eş anlamlılar `\|` ile (`"Cristiano Ronaldo\|Ronaldo\|CR7"`) |
+| `content/rare-prompts.json` | Nadir Cevap soruları (dar tut: 10-70 cevap); `answers`: geçerli cevap listesi, eş anlamlılar `\|` ile (`"Kıbrıs\|Kuzey Kıbrıs\|KKTC"`); `starts`: harfli soruda o harf |
 | `content/year-prompts.json` | Kimin 2026'sı? soruları |
 | `content/gossip.json` | Dedikodu cümleleri: `{1}` `{2}` `{3}` oyuncu adı, `____` boşluk; ad ekleri `{1:in}` Ali'nin, `{1:i}` Ali'yi, `{1:e}` Ali'ye, `{1:de}` Ali'de, `{1:den}` Ali'den, `{1:le}` Ali'yle |
 | `content/memes.txt` | Klip listesi: `durum \| ad \| link \| aralık \| başlık` |

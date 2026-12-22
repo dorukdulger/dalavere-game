@@ -12,6 +12,8 @@ export interface GameContext {
   /** Mini oyunun kendi DOM katmanı (HUD). dispose'da temizlenir. */
   hud: HTMLElement;
   isConnected(playerId: string): boolean;
+  /** Gecenin yöneticisi mi (oyun içi hakem kararları onun telefonunda çıkar) */
+  isAdmin?(playerId: string): boolean;
   /**
    * Olay yayar. Mini oyun puan ve meme bilmez. Örn: emit("shortcut_found", id)
    * note: klip yazısı olarak olayın sebebi (verilmezse olaya göre hazır yazı)

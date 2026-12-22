@@ -1,9 +1,9 @@
 import { avatarSvg } from '../shared/avatar';
-import { MIN_PLAYERS, PLAYER_COLORS } from '../shared/constants';
+import { HOLD_TEXT, MIN_PLAYERS, PLAYER_COLORS } from '../shared/constants';
 import { MAX_INTRO_SECONDS, PHOTO_SHOW_MUSIC, RESULT_SITUATIONS } from '../shared/memes';
 import { PHOTO_MAX_PER_PLAYER, PHOTO_STEP_SECONDS, type PhotoInfo } from '../shared/photos';
 import { playPhotoShow, preloadPhotos, type ShowHandle, type ShowPhoto } from './photo-show';
-import type { ControlLayout, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
+import type { AdminCommand, ControlLayout, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
 import type { NightSave } from '../shared/night';
 import type { HostApp } from './app';
 import { creditsRoll, type Credits } from './credits';
@@ -399,14 +399,8 @@ export class Flow {
       }
     } else if (e.key === ' ') {
       e.preventDefault();
-      // Jenerikte Boşluk hepsini geçer (klip + kayan yazı)
-      this.credits?.skip();
-      if (this.step === 'clip' || (this.step === 'play' && this.app.memes.playing)) this.app.memes.skip();
-      else if (this.photoShow) this.photoShow.skip();
-      else if (this.step === 'wrapped') this.slides?.skip();
-      else if (this.step === 'photos') this.endPhotoStep();
-      else if (['announce', 'result', 'blockboard', 'scoreboard'].includes(this.step)) this.timer = 0;
       // Tanıtımda Boşluk oyunu başlatmaz: herkes "Hazırım" demeli (kopuk oyuncular zaten hazır sayılır; takılırsa Escape)
+      this.skipStep();
     } else if (e.key === 'Escape') {
       if (this.outtakes) {
         this.outtakes = false;
@@ -421,6 +415,29 @@ export class Flow {
         this.skipRound('Tur iptal edildi, puansız geçiyoruz');
       }
     }
+  }
+
+  /** Ekrandaki klibi, özeti ya da tabloyu geç (Boşluk ve yöneticinin telefonundaki "Geç") */
+  private skipStep() {
+    // Jenerikte hepsi birden geçer (klip + kayan yazı)
+    this.credits?.skip();
+    if (this.step === 'clip' || (this.step === 'play' && this.app.memes.playing)) this.app.memes.skip();
+    else if (this.photoShow) this.photoShow.skip();
+    else if (this.step === 'wrapped') this.slides?.skip();
+    else if (this.step === 'photos') this.endPhotoStep();
+    else if (['announce', 'result', 'blockboard', 'scoreboard'].includes(this.step)) this.timer = 0;
+  }
+
+  /** Yöneticinin telefonu: bilgisayara dokunmadan geceyi yürütür */
+  onAdmin(command: AdminCommand) {
+    if (this.paused) return;
+    if (command === 'next') {
+      if (this.step === 'intro') {
+        // "Beklemeden başla": telefonunu bırakan biri geceyi tutmasın
+        this.participants.forEach((pid) => this.introReady.add(pid));
+        this.refreshReady();
+      } else if (this.step !== 'play') this.skipStep();
+    } else if (this.step === 'final') this.app.toLobby(command === 'again');
   }
 
   // ------------------------------------------------------------ klipler
@@ -612,6 +629,7 @@ export class Flow {
       sfx: this.app.sfx,
       hud: hudEl,
       isConnected: (pid) => this.everyone.get(pid)?.connected === true,
+      isAdmin: (pid) => this.app.players().some((p) => p.id === pid && p.admin),
       emit: (event, pid, note) => this.onGameEvent(event, pid, note),
       musicRate: (rate) => this.app.memes.setMusicRate(rate),
       media: {
@@ -664,6 +682,7 @@ export class Flow {
     this.introReady.clear();
     this.introGo = false;
     const mult = multiplierFor(this.round, this.totalRounds);
+    const hold = gameById(game.id)?.hold;
     const legend = game.controlsLegend.map((c) => `<div>${escapeHtml(c)}</div>`).join('');
     this.setScreen(`
       <div class="intro" data-game="${game.id}">
@@ -671,6 +690,7 @@ export class Flow {
         <h1>${escapeHtml(game.title)}</h1>
         <div class="rule">${escapeHtml(game.rule)}</div>
         <div class="ctrl">${legend}</div>
+        ${hold ? `<div class="hold ${hold}"><i></i>${HOLD_TEXT[hold]}</div>` : ''}
         <div class="ready-box"></div>
       </div>`);
     for (const pid of this.known) {
@@ -763,6 +783,7 @@ export class Flow {
     const view: PhoneView = { screen: 'controls', title: game.title, game: game.id, layout, hint, practice };
     if (practice && pid) {
       view.ready = this.readyInfo(pid);
+      view.hold = gameById(game.id)?.hold;
       view.legend = [game.rule, ...game.controlsLegend];
     }
     return view;
@@ -1134,7 +1155,7 @@ export class Flow {
     this.screen.querySelector<HTMLButtonElement>('.menu')!.onclick = () => this.app.toLobby(false);
     for (const r of table) {
       const title = r.place === 1 ? 'ŞAMPİYON!' : r.place === table.length ? 'Sonuncu ama gönüllerin birincisi' : 'Oyun bitti!';
-      this.app.view(r.id, { screen: 'final', title, place: r.place, total: r.total, lines: this.personal[r.id] });
+      this.app.view(r.id, { screen: 'final', title, place: r.place, total: r.total, lines: this.personal[r.id], over: true });
     }
   }
 

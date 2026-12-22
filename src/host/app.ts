@@ -67,6 +67,9 @@ export class HostApp {
         case 'intro_ready':
           this.flow?.onIntroReady(m.playerId);
           break;
+        case 'admin':
+          this.flow?.onAdmin(m.command);
+          break;
         case 'photos_done':
           this.flow?.onPhotosDone(m.playerId);
           break;

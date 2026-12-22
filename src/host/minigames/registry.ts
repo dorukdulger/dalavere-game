@@ -11,6 +11,7 @@ import { Gossip, META as GOSSIP } from './gossip';
 import { Zoomies, META as ZOOMIES } from './zoomies';
 import { Midnight, META as MIDNIGHT } from './midnight';
 import type { MiniGame } from './types';
+import type { PhoneHold } from '../../shared/protocol';
 
 export interface MiniGameMeta {
   id: string;
@@ -23,23 +24,25 @@ export interface MiniGameMeta {
 export interface MiniGameEntry extends MiniGameMeta {
   /** Hub'da hangi grupta görünsün */
   kind: 'action' | 'quick' | 'social';
+  /** Rahat telefon tutuşu: iki başparmakla oynananlar yan, yazı ve tek düğme dik */
+  hold: PhoneHold;
   make: () => MiniGame;
 }
 
 /** Açık mini oyunlar. Yeni oyun = yeni klasör + buraya bir satır. */
 export const MINI_GAMES: MiniGameEntry[] = [
-  { ...CAR, kind: 'action', make: () => new ExpensiveCar() },
-  { ...ESCALATOR, kind: 'action', make: () => new ReverseEscalator() },
-  { ...BUGS, kind: 'action', make: () => new BugInvasion() },
-  { ...ZOOMIES, kind: 'action', make: () => new Zoomies() },
-  { ...COLOR, kind: 'quick', make: () => new ColorMemory() },
-  { ...MATH, kind: 'quick', make: () => new QuickMath() },
-  { ...FRAME, kind: 'quick', make: () => new FilmFrame() },
-  { ...TRIVIA, kind: 'quick', make: () => new Trivia() },
-  { ...MIDNIGHT, kind: 'quick', make: () => new Midnight() },
-  { ...RARE, kind: 'social', make: () => new RareAnswer() },
-  { ...WRAPPED, kind: 'social', make: () => new YearWrapped() },
-  { ...GOSSIP, kind: 'social', make: () => new Gossip() },
+  { ...CAR, kind: 'action', hold: 'landscape', make: () => new ExpensiveCar() },
+  { ...ESCALATOR, kind: 'action', hold: 'landscape', make: () => new ReverseEscalator() },
+  { ...BUGS, kind: 'action', hold: 'landscape', make: () => new BugInvasion() },
+  { ...ZOOMIES, kind: 'action', hold: 'landscape', make: () => new Zoomies() },
+  { ...COLOR, kind: 'quick', hold: 'portrait', make: () => new ColorMemory() },
+  { ...MATH, kind: 'quick', hold: 'portrait', make: () => new QuickMath() },
+  { ...FRAME, kind: 'quick', hold: 'portrait', make: () => new FilmFrame() },
+  { ...TRIVIA, kind: 'quick', hold: 'portrait', make: () => new Trivia() },
+  { ...MIDNIGHT, kind: 'quick', hold: 'portrait', make: () => new Midnight() },
+  { ...RARE, kind: 'social', hold: 'portrait', make: () => new RareAnswer() },
+  { ...WRAPPED, kind: 'social', hold: 'portrait', make: () => new YearWrapped() },
+  { ...GOSSIP, kind: 'social', hold: 'portrait', make: () => new Gossip() },
 ];
 
 export const gameById = (id: string) => MINI_GAMES.find((g) => g.id === id);

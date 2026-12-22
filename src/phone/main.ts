@@ -1,7 +1,7 @@
 import './style.css';
 import { avatarSvg } from '../shared/avatar';
-import { EMOJIS, HAT_NAMES, NAME_MAX_LENGTH, PLAYER_COLORS } from '../shared/constants';
-import type { ControlLayout, Phase, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
+import { EMOJIS, HAT_NAMES, HOLD_TEXT, NAME_MAX_LENGTH, PLAYER_COLORS } from '../shared/constants';
+import type { AdminCommand, ControlLayout, Phase, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
 import { preloadArena } from './arena';
 import { mountControls, type Controls } from './controls';
 import { PhoneNet, type NetStatus } from './net';
@@ -18,12 +18,15 @@ let seq = 0;
 let renderedKey = '';
 let nameTimer = 0;
 
-const LOBBY_TEST_LAYOUT: ControlLayout = {
+const LOBBY_LAYOUT: ControlLayout = {
   stick: true,
   buttons: [{ id: 'jump', label: 'ZIPLA', side: 'right', color: '#ff6fb5' }],
 };
 
 const me = () => players.find((p) => p.id === net.playerId);
+const admin = () => players.find((p) => p.admin);
+const isAdmin = () => !!me()?.admin;
+const command = (c: AdminCommand) => net.send({ type: 'admin', command: c });
 const photos = new PhotoUploader(() => net.playerId ?? null);
 /** Foto adımındaki gömülü panel ya da sonradan eklemek için açılan pencere */
 let photoPanel: { destroy(): void } | null = null;
@@ -57,7 +60,10 @@ net.onMessage = (msg) => {
       phase = msg.phase;
       if (phaseChanged) render(true);
       else if (phase === 'lobby' && !view) updateLobby();
-      else updateBar();
+      else {
+        updateBar();
+        syncAdmin();
+      }
       break;
     }
     case 'view':
@@ -75,6 +81,53 @@ net.onMessage = (msg) => {
   }
 };
 photos.onChange(() => syncPhotoFab());
+
+/**
+ * Yöneticinin geceyi bilgisayara dokunmadan yürütmesi için: klip, tablo ve özet ekranlarında üstte "Geç",
+ * tanıtımda kendisi hazır olunca "Beklemeden başla", kürsüde yeni oyun düğmeleri.
+ */
+function syncAdmin() {
+  document.querySelectorAll('.admin-only').forEach((e) => e.remove());
+  if (!isAdmin() || !view || phase === 'lobby') return;
+  const button = (cls: string, text: string, c: AdminCommand) => {
+    const b = el('button', `admin-only ${cls}`, text);
+    b.onclick = () => command(c);
+    return b;
+  };
+  if (view.screen === 'final' && view.over) {
+    const row = el('div', 'admin-only admin-end');
+    row.append(button('primary', 'Tekrar oyna', 'again'), button('primary ikinci', 'Başka oyun seç', 'menu'));
+    app.append(row);
+  } else if (view.screen === 'controls') {
+    const card = document.querySelector('.intro-card');
+    if (card && view.ready?.me && view.ready.n < view.ready.total) card.append(button('admin-go', 'Beklemeden başla', 'next'));
+  } else if (view.screen !== 'photos' && view.screen !== 'spectate') {
+    document.getElementById('bar')?.append(button('admin-skip', 'Geç', 'next'));
+  }
+}
+
+/** Yöneticiliği devret: listeden bir isme dokun */
+function openAdminList() {
+  const wrap = el('div', 'photo-modal devret');
+  const close = () => wrap.remove();
+  wrap.append(el('h1', undefined, 'Yönetici kim olsun?'));
+  const others = players.filter((p) => p.connected && !p.fake && p.id !== net.playerId);
+  for (const p of others) {
+    const b = el('button', 'kisi');
+    b.innerHTML = avatarSvg(p);
+    b.append(el('span', undefined, p.name));
+    b.onclick = () => {
+      net.send({ type: 'set_admin', playerId: p.id });
+      close();
+    };
+    wrap.append(b);
+  }
+  if (!others.length) wrap.append(el('p', undefined, 'Henüz başka oyuncu yok.'));
+  const back = el('button', 'pp-done ghost', 'Vazgeç');
+  back.onclick = close;
+  wrap.append(back);
+  document.body.append(wrap);
+}
 
 /** Bekleme/izleme ekranlarında "📸 Foto ekle (n/10)": foto yükleme açıkken (Wrapped'e kadar) */
 function syncPhotoFab() {
@@ -175,7 +228,13 @@ function setIntroCard(full: HTMLElement, v: ControlsScreen) {
       net.send({ type: 'intro_ready' });
       btn.disabled = true;
     };
-    card.append(el('h1', undefined, v.title), list, btn);
+    card.append(el('h1', undefined, v.title));
+    if (v.hold) {
+      const hold = el('div', `hold ${v.hold}`);
+      hold.append(el('i'), el('span', undefined, HOLD_TEXT[v.hold]));
+      card.append(hold);
+    }
+    card.append(list, btn);
     full.append(card);
   }
   const { me: mine, n, total } = v.ready;
@@ -183,9 +242,10 @@ function setIntroCard(full: HTMLElement, v: ControlsScreen) {
   if (mine) btn.disabled = true;
   btn.firstElementChild!.textContent = !mine ? 'Hazırım' : n >= total ? 'Başlıyor' : 'Hazırsın';
   btn.lastElementChild!.textContent = `${n}/${total} kişi hazır`;
+  syncAdmin();
 }
 
-function render(force = false) {
+function render(force = false): void {
   // Yalnızca ipucu ya da deneme rozeti değiştiyse kontrolleri yeniden kurma (kaydırıcı/parmak takibi bozulmasın;
   // 3B arena tanıtımdan oyuna geçerken baştan kurulmasın)
   if (view && view.screen === 'controls' && phase !== 'lobby' && net.status === 'online') {
@@ -283,6 +343,7 @@ function render(force = false) {
   }
   updateBar();
   syncPhotoFab();
+  syncAdmin();
 }
 
 function appendCenter(emoji: string, title: string, text?: string): HTMLElement {
@@ -328,8 +389,31 @@ function renderMessage(emoji: string, title: string, text: string, button?: stri
 }
 
 // ---------------- Lobi ----------------
-function renderLobby() {
+/** Hazırım dedikten sonra telefon kumanda olur: meydanda yürü, yönetici karelerin üstünde durarak oyunu seçer */
+function renderWalk() {
+  const full = el('div', 'full walk');
+  const head = el('div', 'head');
+  head.append(el('h1'), el('p'));
+  const wrap = el('div', 'pad-wrap');
+  wrap.style.flex = '1';
+  const foot = el('div', 'walk-foot');
+  const edit = el('button', undefined, 'Görünümümü değiştir');
+  edit.onclick = () => net.send({ type: 'ready', ready: false });
+  const pass = el('button', 'pass', 'Yöneticiliği devret');
+  pass.onclick = openAdminList;
+  foot.append(edit, pass);
+  full.append(head, wrap, foot);
+  app.append(full);
+  controls = mountControls(wrap, LOBBY_LAYOUT, sendInput);
+}
+
+function renderLobby(): void {
   app.classList.remove('watch');
+  if (me()?.ready) {
+    app.append(bar());
+    renderWalk();
+    return updateLobby();
+  }
   app.append(bar());
   const scroll = el('div', 'scroll');
 
@@ -390,18 +474,13 @@ function renderLobby() {
   hatCard.append(hats);
 
   const readyBtn = el('button', 'ready');
-  readyBtn.id = 'ready';
-  readyBtn.onclick = () => net.send({ type: 'ready', ready: !me()?.ready });
-
-  const testCard = el('div', 'card');
-  testCard.append(el('h3', undefined, 'Dene: ekrandaki karakterini yürüt'));
-  const wrap = el('div', 'pad-wrap');
-  testCard.append(wrap);
+  readyBtn.textContent = 'Hazırım';
+  readyBtn.onclick = () => net.send({ type: 'ready', ready: true });
 
   const tip = el('div', 'tip');
   tip.innerHTML = '💡 Oyun boyunca ekran kapanmasın: <b>Ayarlar → Ekran → Otomatik kilit</b> süresini uzat ya da kapat. Kapanırsa sorun değil, açınca aynı oyuncu olarak dönersin.';
 
-  scroll.append(nameCard, colorCard, hatCard, testCard, tip);
+  scroll.append(nameCard, colorCard, hatCard, tip);
   const foot = el('div', 'foot');
   foot.append(readyBtn);
   const nav = navigator as Navigator & { standalone?: boolean };
@@ -415,13 +494,21 @@ function renderLobby() {
     scroll.insertBefore(inst, tip);
   }
   app.append(scroll, foot);
-  controls = mountControls(wrap, LOBBY_TEST_LAYOUT, sendInput);
   updateLobby();
 }
 
-function updateLobby() {
-  updateBar();
+function updateLobby(): void {
   const p = me();
+  const walk = document.querySelector('.walk');
+  if (p && !!walk !== p.ready) return render(true);
+  updateBar();
+  if (walk) {
+    const boss = admin();
+    walk.classList.toggle('boss', isAdmin());
+    walk.querySelector('h1')!.textContent = isAdmin() ? 'Oyunu sen seç' : 'Meydandasın';
+    walk.querySelector('.head p')!.textContent = isAdmin() ? 'Karakterini bir karenin üstüne götür ve bekle.' : boss ? `Oyunu ${boss.name} seçiyor.` : '';
+    return;
+  }
   const input = document.getElementById('name') as HTMLInputElement | null;
   if (input && p && document.activeElement !== input) input.value = p.name;
   const grid = document.getElementById('colors');
@@ -442,11 +529,6 @@ function updateLobby() {
     h.classList.toggle('mine', p?.hat === i);
     h.classList.toggle('taken', players.some((o) => o.id !== p?.id && o.hat === i));
   });
-  const ready = document.getElementById('ready');
-  if (ready) {
-    ready.classList.toggle('on', !!p?.ready);
-    ready.textContent = p?.ready ? 'Hazırsın! Ekrana bak' : 'Hazırım';
-  }
 }
 
 // ---------------- Bağlantı katmanı ----------------

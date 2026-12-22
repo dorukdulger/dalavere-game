@@ -7,6 +7,7 @@ import { halo, Kit, sign } from '../../../shared/kit';
 import { disposeTree, withShadow } from '../../../shared/world';
 import { Bursts, HintThrottle, Shake, emojiSprite } from '../../fx';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
+import { Climber } from './climb';
 
 export const META = {
   id: 'reverse-escalator',
@@ -62,7 +63,7 @@ const ANGLE = 0.55;
 const LEN = 30;
 const LANE_W = 4.2;
 /** TV'den okunsun diye karakterler büyük */
-const CHAR_SCALE = 1.55;
+const CHAR_SCALE = 1.85;
 const U = new THREE.Vector3(0, Math.sin(ANGLE), -Math.cos(ANGLE)); // merdiven yukarı yönü
 const N = new THREE.Vector3(0, Math.cos(ANGLE), Math.sin(ANGLE)); // yüzey normali
 
@@ -70,6 +71,9 @@ interface Runner {
   info: PlayerInfo;
   lane: number;
   char: Character;
+  climb: Climber;
+  /** Ekranda görünen yükseklik: her adımda p'ye yumuşak yetişir */
+  shown: number;
   p: number;
   lastFoot: 'l' | 'r' | null;
   stumble: number;
@@ -85,7 +89,7 @@ interface Runner {
   sprint: number;
 }
 
-const WARN_UP = new THREE.Vector3(0, 6.6, 0);
+const WARN_UP = new THREE.Vector3(0, 7.2, 0);
 
 interface Suitcase { mesh: THREE.Object3D; lane: number; p: number }
 interface Bot { next: number; rate: number; foot: 'l' | 'r'; release: boolean; jumped: Set<Suitcase> }
@@ -160,15 +164,15 @@ export class ReverseEscalator implements MiniGame {
       char.root.scale.setScalar(CHAR_SCALE);
       // Yan yana isimler: tek/çift şeritler iki ayrı sırada, büyük yazıyla
       const crowded = ctx.players.length > 5;
-      char.setLabelScale(crowded ? 0.95 : 1.1);
-      char.setLabelHeight(crowded && lane % 2 ? 4.15 : 3.05);
+      char.setLabelScale(crowded ? 0.82 : 0.95);
+      char.setLabelHeight(crowded && lane % 2 ? 3.9 : 3);
       this.scene.add(char.root);
       const warn = new THREE.Sprite(this.warnMat);
       warn.scale.set(2.6, 2.6, 1);
       warn.visible = false;
       this.scene.add(warn);
       this.runners.set(info.id, {
-        info, lane, char, p: T.startP, lastFoot: null, stumble: 0, air: 0,
+        info, lane, char, climb: new Climber(char, 0), shown: T.startP, p: T.startP, lastFoot: null, stumble: 0, air: 0,
         prev: { l: false, r: false }, prevJump: false, out: false, outTime: 0, fall: 0, runRate: 0, warn, warned: false, sprint: 0,
       });
       this.laneTimers[lane] = T.suitcaseFrom + this.rng.range(0, 4);
@@ -199,6 +203,7 @@ export class ReverseEscalator implements MiniGame {
     if (this.phase !== 'play') return;
     if (jDown && r.air <= 0 && r.stumble <= 0) {
       r.air = T.jumpTime;
+      r.climb.jump(this.threat(r));
       this.ctx.sfx.jump();
     }
     if (lDown) this.step(r, 'l');
@@ -211,9 +216,12 @@ export class ReverseEscalator implements MiniGame {
     if (r.lastFoot === foot) {
       r.stumble = T.stumbleTime;
       r.lastFoot = null;
+      r.climb.stumble('trip');
+      this.ctx.sfx.bump();
       return;
     }
     r.lastFoot = foot;
+    r.climb.step(foot === 'l' ? 0 : 1);
     r.p = Math.min(T.maxP, r.p + T.step * (r.sprint > 0 ? 2 : 1));
     r.runRate = Math.min(1, r.runRate + 0.18);
   }
@@ -391,6 +399,7 @@ export class ReverseEscalator implements MiniGame {
         if (r.air <= 0) {
           r.p -= T.suitcaseHitDrop;
           r.stumble = T.stumbleTime;
+          r.climb.stumble('hit');
           this.ctx.sfx.bump();
           this.bursts.emit(this.surface(r.p, r.lane).addScaledVector(N, 2), '#ffd84a', 30, 10);
           this.shake.shake(0.6);
@@ -405,23 +414,30 @@ export class ReverseEscalator implements MiniGame {
     }
   }
 
+  /** Bu şeritte valiz yaklaşıyor mu */
+  private threat(r: Runner) {
+    return this.suitcases.some((sc) => sc.lane === r.lane && sc.p > r.p - 0.02 && sc.p - r.p < T.warnDistance);
+  }
+
   private placeAll(dt: number) {
+    const alone = this.runners.size > 1 && [...this.runners.values()].filter((o) => !o.out).length === 1;
     const v = new THREE.Vector3();
     for (const r of this.runners.values()) {
       const root = r.char.root;
       if (r.out) {
         r.fall += dt;
-        this.surface(0, r.lane, v).addScaledVector(U, -r.fall * 6);
-        v.y -= r.fall * r.fall * 12;
+        // Dipten hediye yığınına doğru küçük bir sıçrayışla düşer
+        this.surface(0, r.lane, v);
+        v.y += r.fall * 9 - r.fall * r.fall * 17;
+        v.z += r.fall * 5;
         root.position.copy(v);
-        root.rotation.x = r.fall * 6;
-        root.visible = r.fall < 0.75;
+        r.climb.fall(dt);
+        root.visible = r.fall < 1.1;
         r.warn.visible = false;
-        root.scale.setScalar(CHAR_SCALE);
         continue;
       }
       // Valiz yaklaşıyor mu? Karakterin üstünde ⚠️, telefonda ZIPLA. Değilse canlı durum.
-      const threat = this.suitcases.some((sc) => sc.lane === r.lane && sc.p > r.p - 0.02 && sc.p - r.p < T.warnDistance);
+      const threat = this.threat(r);
       r.warn.visible = threat && Math.floor(performance.now() / 150) % 2 === 0;
       if (this.phase === 'play') {
         const urgent = threat !== r.warned;
@@ -432,13 +448,28 @@ export class ReverseEscalator implements MiniGame {
           : `📈 %${Math.round((r.p / T.maxP) * 100)} · ${place}. sıradasın${r.sprint > 0 ? ' · 🛍️ SPRINT!' : ''}${this.event ? ` · ${EVENT_TEXT[this.event.kind].short}` : ''}`;
         this.hints.maybe(r.info.id, status, (t) => this.ctx.setHint(r.info.id, t), urgent);
       }
-      this.surface(r.p, r.lane, v);
+      r.shown += (r.p - r.shown) * Math.min(1, dt * 18);
+      this.surface(r.shown, r.lane, v);
       const jump = r.air > 0 ? Math.sin((1 - r.air / T.jumpTime) * Math.PI) * T.jumpHeight : 0;
       root.position.copy(v).addScaledVector(N, jump);
       root.position.y += 0.42;
       r.warn.position.copy(root.position).add(WARN_UP);
-      root.rotation.set(0, Math.PI * 0.82, r.stumble > 0 ? Math.sin(r.stumble * 30) * 0.35 : 0);
-      r.char.animate(dt, r.stumble > 0 ? 0.1 : Math.max(0.15, r.runRate), r.air > 0);
+      const playing = this.phase === 'play' || this.phase === 'done';
+      const resting = r.runRate < 0.04 && r.air <= 0 && r.stumble <= 0;
+      const cheer = playing && alone && resting;
+      // Yüzler görünsün: şeridin iç yanına doğru dörtte üç döner; geri sayımda ve zaferde seyirciye bakar
+      const inward = this.laneX(r.lane) > 0 ? -1 : 1;
+      r.climb.update(dt, {
+        rate: r.runRate,
+        air: r.air > 0 ? 1 - r.air / T.jumpTime : null,
+        stumble: r.stumble > 0 ? 1 - r.stumble / T.stumbleTime : null,
+        sprint: r.sprint > 0,
+        panic: playing ? Math.max(0, Math.min(1, (0.16 - r.p) / 0.12)) : 0,
+        alert: threat,
+        cheer,
+        yaw: inward * (!playing || cheer ? 0.15 : resting ? 1.2 : 2),
+      });
+      if (r.climb.landed && playing) this.bursts.emit(root.position.clone(), '#e8ecff', 10, 5);
     }
   }
 

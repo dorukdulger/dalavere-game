@@ -132,6 +132,42 @@ describe('sunucu', () => {
     }
   });
 
+  it('yönetici: komutu yalnız o yollayabilir; büyük ekran ya da kendisi yöneticiliği devreder', async () => {
+    const app2 = await createApp({ port: 0, host: '127.0.0.1', mode: 'api-only', log: () => undefined });
+    const prev = base;
+    base = `ws://127.0.0.1:${app2.port}`;
+    try {
+      const host = socket(WS_HOST_PATH);
+      await host.ready;
+      host.send({ type: 'host_hello' });
+      await host.next<ServerToHost>((m) => m.type === 'host_welcome');
+      const join = async () => {
+        const p = await phone();
+        const w = await p.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome');
+        return { ...p, id: w.playerId };
+      };
+      const a = await join();
+      const b = await join();
+      const admin = (id: string) => (m: any) => m.type === 'players' && m.players.length === 2 && m.players.find((p: any) => p.admin)?.id === id;
+      await host.next(admin(a.id));
+      // b yönetici değil: komutu ve devretmesi sayılmaz. Ardından gelen a'nın komutu ilk ulaşan olmalı
+      b.send({ type: 'admin', command: 'menu' });
+      b.send({ type: 'set_admin', playerId: b.id });
+      b.send({ type: 'intro_ready' });
+      await host.next((m) => m.type === 'intro_ready');
+      a.send({ type: 'admin', command: 'uydurma' });
+      a.send({ type: 'admin', command: 'next' });
+      expect(await host.next<any>((m) => m.type === 'admin')).toMatchObject({ command: 'next' });
+      a.send({ type: 'set_admin', playerId: b.id });
+      await host.next(admin(b.id));
+      host.send({ type: 'set_admin', playerId: a.id });
+      await host.next(admin(a.id));
+    } finally {
+      base = prev;
+      await app2.close();
+    }
+  });
+
   it('bozuk girdiyi temizler', async () => {
     const { sanitizeInput } = await import('../src/shared/protocol');
     expect(sanitizeInput({ stick: { x: 9, y: 'a' }, buttons: { a: 1, b: true } })).toEqual({ stick: { x: 1, y: 0 }, buttons: { a: false, b: true } });

@@ -3,24 +3,11 @@ import { PLAYER_COLORS } from './constants';
 import { bodyMaterial, bodyMaterials } from './player-material';
 import type { PlayerInfo } from './protocol';
 
-/** Armut gövde: altı geniş, tepesi dar (düz küre yerine) */
-function bodyGeometry() {
-  const g = new THREE.SphereGeometry(0.8, 28, 20);
-  const p = g.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const k = 1 - p.getY(i) * 0.16;
-    p.setX(i, p.getX(i) * k);
-    p.setZ(i, p.getZ(i) * k);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
 // Paylaşılan geometri ve malzemeler: karakter silinince bunlar silinmez.
 const G = {
-  body: bodyGeometry(),
-  eyeWhite: new THREE.SphereGeometry(0.17, 12, 8),
-  pupil: new THREE.SphereGeometry(0.09, 10, 6),
+  body: new THREE.SphereGeometry(0.8, 28, 20),
+  eyeWhite: new THREE.SphereGeometry(0.17, 16, 12),
+  pupil: new THREE.SphereGeometry(0.09, 12, 8),
   cheek: new THREE.SphereGeometry(0.1, 8, 6),
   foot: new THREE.SphereGeometry(0.24, 10, 6),
   hand: new THREE.SphereGeometry(0.17, 10, 6),
@@ -30,7 +17,6 @@ const G = {
   torus: new THREE.TorusGeometry(0.5, 0.12, 8, 24),
   box: new THREE.BoxGeometry(1, 1, 1),
   halfBall: new THREE.SphereGeometry(0.5, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-  mouth: new THREE.TorusGeometry(0.13, 0.032, 6, 14, Math.PI),
   glint: new THREE.SphereGeometry(0.03, 6, 4),
 };
 const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) =>
@@ -174,14 +160,18 @@ export function makeLabel(name: string, color: string): THREE.Sprite {
 /** Tombul oyuncu karakteri. root ayak hizasındadır, +z yönüne bakar. */
 export class Character {
   readonly root = new THREE.Group();
+  /** Gövde + ayaklar (isim etiketi hariç): taklalar ve yatmalar buradan döner */
+  readonly rig = new THREE.Group();
   readonly body = new THREE.Group();
   private label: THREE.Sprite | null = null;
   private hat: THREE.Group | null = null;
   private skin: THREE.Mesh;
-  private feet: THREE.Mesh[] = [];
-  private hands: THREE.Mesh[] = [];
+  /** 0 sol, 1 sağ (karakterin baktığı yöne göre değil, ekrandaki -x / +x) */
+  readonly feet: THREE.Mesh[] = [];
+  readonly hands: THREE.Mesh[] = [];
   private eyes: THREE.Group[] = [];
-  private mouth: THREE.Mesh;
+  /** Gözleri kocaman aç (düşerken, valiz çarpınca) */
+  shocked = false;
   private blink = 1 + Math.random() * 3;
   /** Kollar havada, sevinçli (tur kazanan, final) */
   cheer = false;
@@ -190,27 +180,24 @@ export class Character {
   private labelY = 3.3;
 
   constructor(info: PlayerInfo, private showLabel = true) {
-    this.root.add(this.body);
+    this.root.add(this.rig);
+    this.rig.add(this.body);
     this.skin = mesh(G.body, bodyMaterial(info.colorIndex), 0, 0.85, 0, 1, 0.95, 1);
     this.body.add(this.skin);
     for (const s of [-1, 1]) {
       const eye = new THREE.Group();
-      eye.position.set(s * 0.25, 1.06, 0.6);
-      eye.add(mesh(G.eyeWhite, M.white, 0, 0, 0, 1, 1.18, 0.8), mesh(G.pupil, M.black, -s * 0.02, 0, 0.1, 1, 1.15, 0.7), mesh(G.glint, M.shine, -s * 0.02 + 0.03, 0.05, 0.165));
+      eye.position.set(s * 0.26, 1.05, 0.66);
+      eye.add(mesh(G.eyeWhite, M.white), mesh(G.pupil, M.black, 0, 0, 0.14), mesh(G.glint, M.shine, 0.035, 0.04, 0.215));
       this.eyes.push(eye);
       this.body.add(eye);
-      this.body.add(mesh(G.cheek, M.cheek, s * 0.47, 0.84, 0.6, 1, 0.6, 0.5));
-      const hand = mesh(G.hand, bodyMaterial(info.colorIndex), s * 0.9, 0.7, 0.1);
+      this.body.add(mesh(G.cheek, M.cheek, s * 0.45, 0.85, 0.6, 1, 0.6, 0.6));
+      const hand = mesh(G.hand, bodyMaterial(info.colorIndex), s * 0.82, 0.7, 0.1);
       this.hands.push(hand);
       this.body.add(hand);
       const f = mesh(G.foot, M.foot, s * 0.3, 0.12, 0.1, 1, 0.7, 1.3);
       this.feet.push(f);
-      this.root.add(f);
+      this.rig.add(f);
     }
-    this.mouth = mesh(G.mouth, M.black, 0, 0.84, 0.76);
-    this.mouth.rotation.z = Math.PI;
-    this.mouth.castShadow = false;
-    this.body.add(this.mouth);
     this.setInfo(info);
   }
 
@@ -281,15 +268,21 @@ export class Character {
       const ty = up ? 1.35 + (this.cheer ? Math.sin(this.t * 1.6 + i) * 0.12 : 0) : 0.7 - Math.abs(swing) * 0.08;
       h.position.y += (ty - h.position.y) * Math.min(1, dt * 14);
       h.position.z = 0.1 - swing * 0.32;
-      h.position.x = s * (up ? 0.95 : 0.9);
+      h.position.x = s * (up ? 0.9 : 0.82);
     });
+    this.face(dt, speed);
+  }
+
+  /** Göz kırpma ve şapkanın kendi hareketi; kendi pozunu veren oyunlar da her karede çağırır */
+  face(dt: number, speed = 0) {
     this.blink -= dt;
     if (this.blink < -0.12) this.blink = 1.5 + Math.random() * 4;
-    this.eyes.forEach((e) => (e.scale.y = this.blink < 0 ? 0.1 : 1));
+    const open = this.shocked ? 1.3 : 1;
+    this.eyes.forEach((e) => e.scale.set(open, this.blink < 0 && !this.shocked ? 0.1 : open, open));
     const prop = this.hat?.getObjectByName('propeller');
     if (prop) prop.rotation.y += dt * (6 + speed * 20);
     const halo = this.hat?.getObjectByName('halo');
-    if (halo) halo.position.y = 0.55 + Math.sin(this.t * 0.5) * 0.08;
+    if (halo) halo.position.y = 0.55 + Math.sin(performance.now() / 500) * 0.08;
   }
 
   dispose() {

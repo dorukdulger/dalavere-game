@@ -185,9 +185,10 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     sugg.className = 'sugg';
     pad.append(sugg);
     const list = layout.text.suggestions ?? [];
+    const from = layout.text.suggestFrom ?? 1;
     const renderSugg = () => {
       sugg.innerHTML = '';
-      if (!list.length) return;
+      if (!list.length || input.value.trim().length < from) return;
       const items = suggest(list, input.value, 6);
       // Tam yazılmış olanı tekrar önerme
       if (items.length === 1 && items[0] === input.value) return;

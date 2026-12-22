@@ -26,7 +26,16 @@ export interface PlayerInfo {
   connected: boolean;
   /** Yalnızca geliştirme: sahte telefon. Oyunda bot olarak sunulmaz. */
   fake: boolean;
+  /** Gecenin yöneticisi: oyunu seçer, başlatır, ekranları geçer. Sunucu belirler (server/room.ts). */
+  admin?: boolean;
 }
+
+/** Yöneticinin telefonundan gelen komutlar: ekranı geç · aynı oyunun lobisi · ana menü */
+export type AdminCommand = 'next' | 'again' | 'menu';
+export const ADMIN_COMMANDS: readonly AdminCommand[] = ['next', 'again', 'menu'];
+
+/** Oyun için rahat telefon tutuşu */
+export type PhoneHold = 'landscape' | 'portrait';
 
 export interface ButtonSpec {
   id: string;
@@ -65,6 +74,8 @@ export interface ControlLayout {
     numeric?: boolean;
     /** Yazarken çıkan öneri listesi (telefonda süzülür) */
     suggestions?: string[];
+    /** Öneriler en az bu kadar harften sonra çıksın (varsayılan 1) */
+    suggestFrom?: number;
   };
   /** Kilitli ekranın tamamını bu renge boya (Renk Hafızası: hedef renk telefonda gösterilir) */
   fill?: string;
@@ -102,6 +113,8 @@ export type PhoneView =
   | { screen: 'wait'; title: string; message?: string }
   | {
       screen: 'controls'; title: string; /** zemin rengi (shared/theme.css) */ game?: string; /** Tanıtımda gösterilen kontrol satırları */ legend?: string[]; hint?: string; layout: ControlLayout; practice?: boolean;
+      /** Telefonu nasıl tutsun (tanıtımda gösterilir) */
+      hold?: PhoneHold;
       /** Tanıtımda "Hazırım": me = bu telefon hazır mı, n/total = kaç kişi hazır */
       ready?: { me: boolean; n: number; total: number };
     }
@@ -110,7 +123,7 @@ export type PhoneView =
   | { screen: 'watch' }
   /** 2026 foto sunumu için foto yükleme (gecenin başında) */
   | { screen: 'photos'; max: number }
-  | { screen: 'final'; title: string; place: number; total: number; lines?: string[] };
+  | { screen: 'final'; title: string; place: number; total: number; lines?: string[]; /** Kürsü ekranı: gece bitti, yönetici yeni oyuna geçebilir */ over?: boolean };
 
 export type Phase = 'lobby' | 'game';
 
@@ -124,6 +137,9 @@ export type PhoneToServer =
   | { type: 'emoji'; emoji: string }
   /** Oyun tanıtımında "Hazırım" */
   | { type: 'intro_ready' }
+  /** Yalnız yöneticiden kabul edilir */
+  | { type: 'admin'; command: AdminCommand }
+  | { type: 'set_admin'; playerId: string }
   /** Foto adımında "Bitti" ya da "Fotoğrafım yok, geç" */
   | { type: 'photos_done' };
 
@@ -145,6 +161,8 @@ export type HostToServer =
   | { type: 'stream'; data: unknown }
   | { type: 'dev_add_fakes'; count: number }
   | { type: 'dev_remove_fakes' }
+  /** TV'deki listeden tek tıkla yönetici yap */
+  | { type: 'set_admin'; playerId: string }
   /** Her turdan sonra gecenin kaydı; null: kayıt silinsin (gece bitti ya da vazgeçildi) */
   | { type: 'save_night'; night: NightSave | null }
   /** Foto yüklemeyi aç/kapat; reset: önceki gecenin fotolarını sil (yeni gecenin foto adımı) */
@@ -159,6 +177,7 @@ export type ServerToHost =
   | { type: 'input'; playerId: string; state: PlayerInput }
   | { type: 'emoji'; playerId: string; emoji: string }
   | { type: 'intro_ready'; playerId: string }
+  | { type: 'admin'; command: AdminCommand }
   | { type: 'photos_done'; playerId: string }
   /** Oyuncunun foto sayısı değişti (yükleme/silme) */
   | { type: 'photo_count'; playerId: string; count: number };

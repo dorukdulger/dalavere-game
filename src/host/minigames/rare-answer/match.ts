@@ -90,6 +90,11 @@ export function groupAnswers(answers: Map<string, string>, idx?: ReadonlyMap<str
   return groups.sort((a, b) => a.players.length - b.players.length || a.key.localeCompare(b.key));
 }
 
+/** "M ile başlayan ülke": cevap o harfle mi başlıyor? Türkçe harfsiz yazan da geçer (Cekya, Ç için kabul). */
+export function startsWithLetter(raw: string, letter: string): boolean {
+  return normalizeAnswer(raw)[0] === normalizeAnswer(letter)[0];
+}
+
 /** Yalnız sen: 3 · iki kişi: 1 · üç ve fazlası: 0 */
 export function pointsFor(count: number): number {
   return count === 1 ? 3 : count === 2 ? 1 : 0;

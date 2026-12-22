@@ -339,17 +339,23 @@ export class MemeManager {
       const wrap = document.createElement('div');
       wrap.className = clip.kind === 'image' ? 'meme-full img' : 'meme-full';
       const { el, video } = this.makeMedia(clip);
-      wrap.append(el);
+      // Görüntü üstte kendi kutusunda, yazı altta kendi şeridinde: ikisi hiç üst üste binmez
+      const box = document.createElement('div');
+      box.className = 'meme-media';
+      box.append(el);
+      wrap.append(box);
       const imageTime = Math.min(opts.imageSeconds ?? clip.seconds ?? IMAGE_SECONDS, MAX_IMAGE_SECONDS);
       if (el instanceof HTMLImageElement) {
-        const scroll = () => this.scrollTall(wrap, el, imageTime);
-        if (el.complete && el.naturalWidth) scroll();
+        const scroll = () => this.scrollTall(box, el, imageTime);
+        // Yazı şeridi de eklendikten sonra ölçülsün
+        if (el.complete && el.naturalWidth) queueMicrotask(scroll);
         else el.addEventListener('load', scroll, { once: true });
       }
       const cap = document.createElement('div');
       cap.className = 'meme-cap';
       cap.textContent = opts.caption ?? '';
       if (clip.test) cap.textContent += `  [deneme: ${situation}]`;
+      cap.classList.toggle('long', cap.textContent.length > 70);
       if (cap.textContent) wrap.append(cap);
       const skip = document.createElement('div');
       skip.className = 'meme-skip';
@@ -385,14 +391,14 @@ export class MemeManager {
    * Dikey uzun görsel (uzun yazının ekran görüntüleri): ekran genişliğinin ~%60'ına sığdırılıp
    * yukarıdan aşağı kayar. Başta 4 sn, sonda 3 sn bekler.
    */
-  private scrollTall(wrap: HTMLElement, img: HTMLImageElement, seconds: number) {
+  private scrollTall(box: HTMLElement, img: HTMLImageElement, seconds: number) {
     const aspect = img.naturalHeight / Math.max(1, img.naturalWidth);
     if (aspect < SCROLL_ASPECT) return;
-    const view = window.innerHeight - 16 - 88; // üst boşluk + yazı şeridi
+    const view = box.clientHeight;
     const width = Math.min(window.innerWidth * 0.62, view / 0.55);
     const height = width * aspect;
     if (height <= view * 1.1) return;
-    wrap.classList.add('scroll');
+    box.classList.add('scroll');
     img.style.width = `${Math.round(width)}px`;
     img.style.height = `${Math.round(height)}px`;
     const total = seconds * 1000;
@@ -425,7 +431,10 @@ export class MemeManager {
     const wrap = document.createElement('div');
     wrap.className = 'meme-corner';
     const { el, video } = this.makeMedia(clip);
-    wrap.append(el);
+    const box = document.createElement('div');
+    box.className = 'meme-media';
+    box.append(el);
+    wrap.append(box);
     if (caption) {
       const c = document.createElement('div');
       c.className = 'meme-corner-cap';
@@ -445,7 +454,7 @@ export class MemeManager {
         bh = bw / aspect;
       }
       wrap.style.width = `${Math.round(bw)}px`;
-      wrap.style.height = `${Math.round(bh)}px`;
+      box.style.height = `${Math.round(bh)}px`;
     };
     if (video) {
       if (video.videoWidth) fit(video.videoWidth, video.videoHeight);

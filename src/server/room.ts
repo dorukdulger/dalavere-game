@@ -31,6 +31,9 @@ export class Room {
   /** Odadan düşen ya da önceki oturumdan kalan gerçek oyuncular: aynı kimlikle dönerse adı, rengi, şapkası geri gelir */
   private former = new Map<string, PlayerInfo>();
 
+  /** Listeden elle seçilen yönetici. Kopunca yetki geçici olarak başkasına geçer, dönünce geri gelir. */
+  private chosenAdmin: string | null = null;
+
   constructor(private makeId: () => string = defaultId) {}
 
   get size(): number {
@@ -42,7 +45,27 @@ export class Room {
   }
 
   list(): PlayerInfo[] {
-    return [...this.players.values()].map(({ lastSeen: _ignored, ...info }) => info);
+    const admin = this.adminId();
+    return [...this.players.values()].map(({ lastSeen: _ignored, ...info }) => ({ ...info, admin: info.id === admin }));
+  }
+
+  /**
+   * Yönetici: listeden seçilen kişi, yoksa ilk giren gerçek oyuncu. Sahte telefon ancak bağlı
+   * hiç gerçek oyuncu yokken yönetici olur (test).
+   */
+  adminId(): string | null {
+    const online = [...this.players.values()].filter((p) => p.connected);
+    const real = online.filter((p) => !p.fake);
+    const pool = real.length ? real : online;
+    return (pool.find((p) => p.id === this.chosenAdmin) ?? pool[0])?.id ?? null;
+  }
+
+  setAdmin(id: string): boolean {
+    const p = this.players.get(id);
+    if (!p || !p.connected || this.adminId() === id) return false;
+    if (p.fake && [...this.players.values()].some((o) => !o.fake && o.connected)) return false;
+    this.chosenAdmin = id;
+    return true;
   }
 
   join(requestedId: string | undefined, now: number, fake = false): JoinResult {

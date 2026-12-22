@@ -30,7 +30,7 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
-| Lobi | serbest | QR, katılanlar, ayarlar | İsim, renk, meme yükleme, "Hazırım" |
+| Lobi | serbest | QR, katılanlar, oyun kareleri | İsim, renk, "Hazırım"; sonra yürüme çubuğu (yönetici oyunu yürüyerek seçer) |
 | Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (hazır olmayanın avatarı sönük) | Kural ve kontroller yazıyla + tek başına kocaman "Hazırım" (Aralık 22, kullanıcı isteği; kontroller oyun başlayınca görünür) |
 | Mini oyun | 60-90 sn | Oyun | Kontrol |
 | Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
@@ -41,6 +41,14 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 **Uzunluk seçenekleri:** 10 tur (~30 dk), 20 tur (~60 dk), 30 tur (~90 dk). Varsayılan 10.
 
 **Mini oyun sırası:** Açık oyunlar karıştırılıp sırayla oynanır, torba bitince yeniden karıştırılır. Torba sınırında aynı oyun art arda gelmez.
+
+**Yönetici ve bilgisayarsız oynama (Aralık 22, kullanıcı isteği: "oyunu oynarken sürekli bilgisayarı meşgul etmemek lazım"):**
+- Oyunlar, tur sayısı ve Başlat meydanda birer karedir. Yönetici karakteriyle bir karenin üstünde **1,5 sn** durunca seçilir (halka dolar). Fareyle tıklamak da çalışır. Yerleşim değişince ayağının altına gelen kare, üstünden inene kadar seçilmez.
+- Yönetici: ilk giren gerçek oyuncu. TV'deki katılımcı listesinden ya da yöneticinin kendi telefonundan tek dokunuşla başkasına geçer. Kopunca geçici olarak sıradaki kişi olur, dönünce geri alır. Sahte telefon ancak bağlı hiç gerçek oyuncu yokken yöneticidir (test; yön tuşlarıyla yürür).
+- Yöneticinin telefonunda ayrıca: "Beklemeden başla" (tanıtım), "Geç" (sonuç, klip, tablo), "Tekrar oyna" / "Başka oyun seç" (gece sonu), Nadir Cevap'ta listede olmayan cevabı geçersiz sayma.
+- Bilgisayar yalnız en başta gerekir: tarayıcı ses için bir "Başlat" tıklaması ister.
+
+**Telefon tutuşu (Aralık 22, kullanıcı isteği):** her oyunun tercih ettiği tutuş `registry.ts` → `hold`. Tanıtımda TV'de büyük telefon çizimi, telefonda kart: "Telefonu yan çevir" (Pahalı Araba, Zoomies, Ters Merdiven, Böcek İstilası) ya da "Telefonu dik tut" (diğerleri).
 
 **Lobide üç mod:** Karışık Gece (tüm oyunlar karışık, 10/20/30 tur), Tek Oyun (bir oyun 1/3/5/10 tur üst üste), Özel Seçim (host sırayı kendi kurar: bir oyunu sıraya ekler, her eklemenin kaç tur üst üste oynanacağını — 1/3/5/10 — ayrıca seçer; aynı oyun sıraya birden fazla kez, farklı tur sayılarıyla eklenebilir; toplam tur = tüm eklemelerin turlarının toplamı, karıştırılmadan tam o sırayla oynanır).
 
@@ -101,6 +109,7 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
 - **Akış:** Merdiven giderek hızlanır. Yukarıdan valiz gelir: ZIPLA ile 1 sn havada kalırsın.
 - **Görünürlük:** Oyuncu merdivenin tepesine çıkamaz, valiz yukarıdan görünerek gelir. Yaklaşınca karakterin üstünde ⚠️, telefonda "ZIPLA" çıkar.
 - **Performans:** Hayatta kalınan sürenin yüzdesi. Süre dolunca kalanlar yüksekliğe göre sıralanır.
+- **Canlandırma (Aralık 22, kullanıcı isteği; `climb.ts`):** karakter her basışta o ayağını basamağa atar, gövdesi yana yatar ve esner; valizin üstünden takla atar, inişte toz kalkar; yanlış ayakta sendeler, valiz çarpınca savrulur; düşmeye yakın paniğe kapılır; düşen hediyelerin içine uçar. Geri sayımda seyirciye bakar.
 
 ### 3.6 Böcek İstilası (`bug-invasion`)
 - **Kural:** Böceklere değmeden en uzun dayanan kazanır.
@@ -116,11 +125,11 @@ Sabit, DOM tabanlı büyük ekran: kamera yok, herkes hep ekranda. Her biri 60-1
 |---|---|---|---|
 | `gossip` | Dedikodu | TV'de oyuncuların adlarıyla kurulmuş boşluklu bir cümle (ör. "Doruk, Ece'nin ____ hareketinden nefret ediyor."); adlar oyuncu renginde, Türkçe ekleriyle. Cümleye en az adı geçmiş oyuncular girer. Herkes telefonundan **kendi cevabını yazar**, cevaplar TV'de isimsiz tek tek açılır, sonra **herkes oy verir** (kendi cevabı telefonda çıkmaz). Cevabına gelen her oy +1. Sonuçta TV'de en çok oy alan cevap öne çıkar; her cevabın yazarı ve aldığı oy sayısı, yanında puan durumu görünür. **Kimin kime oy verdiği TV'de görünmez**: herkes yalnız kendi cevabına kimin oy verdiğini telefonunda görür (o turun puanı ve toplamla birlikte). Herkes telefondan **TAMAM** deyince sonraki cümleye geçilir (bağlantısı kopan beklenmez). Oyun 5 cümle. Cümleler `content/gossip.json` içinde (`{1}` `{2}` `{3}` ad yuvası, `{1:in}` gibi ekler), oynanan cümle **o gece bir daha gelmez** (oyun ikinci kez seçilse de). | Yazı |
 | `year-wrapped` | Kimin 2026'sı? | Herkes yılını 2 kısa cevapla anlatır; Wrapped tarzı kartlar gelir, kartın kime ait olduğunu bil. Bilen +2, kartın sahibi yanılttığı her kişi için +1 (en fazla 3) | Yazı, sonra oyuncu isimleri |
-| `rare-answer` | Nadir Cevap | **7 soru**. "Bir meyve": yalnız sen seçtiysen +3, iki kişi +1, kalabalık 0. Cevap **listeden seçilir** (her soruda 50-250 cevaplık liste, eş anlamlılarla: "CR7" = "Ronaldo" = "Cristiano Ronaldo"), böylece aynı şeyi farklı yazanlar aynı sayılır. Listede olmayan cevap da gönderilebilir; TV'de kesik çerçeveyle "listede yok" diye işaretlenir, ev sahibi geçersizse tıklayıp iptal eder | Yazı + öneri listesi |
+| `rare-answer` | Nadir Cevap | **7 soru**, hepsi **dar** (Aralık 22, kullanıcı isteği): "M ile başlayan bir ülke", "K ile başlayan bir deniz canlısı", "Bir Barış Manço şarkısı". Yalnız sen yazdıysan +3, iki kişi +1, kalabalık 0. Her soruda 10-70 cevaplık liste, eş anlamlılarla ("Kıbrıs" = "KKTC"). Öneriler listeyi ele vermesin diye 2, harfli soruda 3 harften sonra çıkar. Harfli soruda başka harfle başlayan cevap kendiliğinden geçersiz. Listede olmayan cevap kabul edilir ama TV'de "listede yok" yazar; yönetici telefonundan (ya da TV'de tıklayarak) geçersiz sayabilir | Yazı + öneri listesi |
 | `color-memory` | Renk Hafızası | Hedef renk 3 sn **telefonda** (tüm ekran) ve TV'de gösterilir; telefonda ton/doygunluk/**açıklık** (0 siyah, ortası saf renk, 1 beyaz) ile yeniden yap (**7 renk**). Hedefler açık ve canlı (açıklık %50-80, doygunluk %60-100); kaydırıcılar da canlı bir renkle başlar. Sonuçta telefonda hedef ve senin rengin yan yana | 3 kaydırıcı + gönder |
 | `quick-math` | Hızlı Hesap | 8 işlem, giderek zorlaşır (çarpma, 3 basamak, yüzde, kare, işlem önceliği). Sonuç yazılır | Sayı yazma |
 | `film-frame` | Film Karesi | (Aralık 21, kullanıcı isteği; eski adı Emoji Film) TV'de bir filmden ya da diziden **4 kare zordan kolaya** sırayla açılır (28 sn'nin ilk 21'i), eskiler yanda küçük kalır. Tek cevap hakkı; erken bilen fazla alır. Cevap **tek bir film**: serinin başka filmi puanın %30'u. Bir oyunda seri başına en fazla bir film. **Türkçe ya da İngilizce ad** kabul, baştaki "The" yazılmasa da olur. Öneriler `content/films.json`, **8 soru**. Kareler filmin **kendi fragmanından gerçek sahnelerdir, afiş olmaz** (kullanıcı isteği); eski Türk filmlerinde filmin kendisinden. Anlar elle seçilir (`content/film-frames.json`): 1. kare yalnız mekân/ayrıntı, ana karakter görünmez; 4. kare filmi ele verir. `npm run frames` çıkarır (repoya konmaz). Kareler inmemişse eski emoji soruları oynanır (`content/emoji-films.json`) | Yazı + öneri listesi |
-| `trivia` | Bilgi Yarışması | Zor genel kültür (**8 soru**); film cevaplarında İngilizce ad da doğru; cevap yazılır, türüne göre (kişi/ülke/şehir/element…) öneri listesi çıkar (`content/trivia.json`, `content/answer-bank.json`) | Yazı + öneri listesi |
+| `trivia` | Bilgi Yarışması | **10 soru**, üç tür karışık (Aralık 22, kullanıcı isteği). **4 şıklı** (16 sn, kolaydan zora; `content/trivia-choice.json`), **3 kelime** (26 sn, esprili ipucu + harf kutuları: "Gelin promosyonu", 5 harf → çeyiz; harfler zamanla açılır, en az ikisi hep kapalı kalır, yanlış yazan yeniden dener; `content/trivia-words.json`), **3 yazmalı** (22 sn, öneri listeli; `content/trivia.json`, `content/answer-bank.json`; film cevaplarında İngilizce ad da doğru). Gecenin ilk kelime sorusu hep "Gelin promosyonu" (tanıtım klibinin devamı). Aynı gece soru tekrar etmez | Şık / yazı |
 
 **Yazılı cevap değerlendirme:** büyük/küçük harf, Türkçe harf, noktalama yok sayılır; Roma rakamı = sayı ("Rocky IV" = "Rocky 4"); kısaltma noktaları birleşir ("G.O.R.A." = "gora"); uzun cevapta tek harf yazım hatası kabul ama sayı farklıysa asla; numaralı devam filminde alt başlık yazılmasa da olur. Doğru cevap 500-1000 puan (hızlı olan fazla).
 
@@ -182,6 +191,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 - Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 45 sn, bir oyunda en fazla 2 (Aralık 20: çoğalınca büyüsü kaçıyordu; önce 10 sn ve sınırsızdı). Köşe kutusu ekran yüksekliğinin %43'ü (genişlik en fazla %43; Aralık 21: %50 büyük geldi). Tur bitince köşedeki klip kapanır, sırada bekleyen de düşer: sonuç ekranına ve sonraki tura taşmaz. Köşe doluyken gelen olay 8 sn bekler, köşe boşalırsa çalar. Anlık meme oyun alanını kapatmaz.
 - Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "Ayşe kendi izine çarptı", "Cem izine çarptırdı: Burak", "Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
 - Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Dedikodu'da `kart-kazandi` 3 kez; Zoomies'te tur başına 1 kez).
+- **Yazı şeridi (Aralık 22, kullanıcı isteği):** klip yazısı en altta kendi siyah şeridindedir; görüntü şeridin üstünde kalan alana sığar, yazı görüntünün üstüne binmez (tam ekran ve köşe).
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir; hepsi görüldüyse klibi olan ilk durum.
 - Hepsi görüldükten sonra: aynı klip, o durumun havuzu bitmeden tekrar oynamaz.
@@ -377,10 +387,10 @@ Orta seviye laptopta 12 oyuncu ile 1080p'de 60 FPS. Telefon paketi 300 KB altın
 
 - **Pastel neon (Aralık 22, kullanıcı seçimi: "pastel neon karışımı"):** lacivert zemin, pembe = asıl düğme (Başlat, Hazırım, Gönder), mavi = ikinci seçenek ve seçili ayar, sarı = "şu an önemli olan" yazı (birinci, doğru cevap). Her oyunun bir pastel rengi var (`shared/theme.css` → `--oyun`): menü kartı, tanıtım başlığı ve süre çubuğu aynı rengi taşır, zemine de hafif tonu karışır. Renk Hafızası nötr gridir (renk algısı şaşmasın).
 - **Yazı:** her yerde Nunito, pakete gömülü (internet gerekmez). Shrikhand yalnız 3B dükkân tabelalarında.
-- **Lobi:** solda QR ve ayarlar (oyun seçilince ayarlar ve Başlat üste çıkar, QR kalan yere göre küçülür), üstte oyuncu şeridi (hazır olan tikli), ortada 4 sütun oyun kartı, altta karakterlerin yürüdüğü karlı meydan.
+- **Lobi (Aralık 22, kullanıcı isteği: eski düzen):** solda QR ve ayarlar, ortada karlı meydan ve üstünde durularak seçilen oyun kareleri, sağda katılımcı listesi (hazır olan tikli, yönetici çerçeveli).
 - **Oyun ve sonuç ekranları sade (kullanıcı isteği: "daha minimalist"):** düz zemin, kutusuz büyük metin, süs emojisi yok. Oyuncular kısa oyunların altında yalnız avatarıyla durur: cevaplayan parlar.
 - 3B sahneler low-poly, gölgeli, parlak renkli; TV'den 3 metre uzaktan okunur. Göstergeler tek tip koyu cam.
-- Oyuncular özgün, basit, tombul karakterlerdir. 12 ayırt edilebilir renk, ayrıca isim etiketi ve farklı bir şapka (yalnızca renge güvenilmez). Aynı renk ve şapka 2B avatar olarak listelerde de kullanılır (`shared/avatar.ts`).
+- Oyuncular özgün, basit, tombul karakterlerdir: yuvarlak gövde, büyük gözler, pembe yanaklar, göz kırpma. 3B'de ağız yok (gövdeye gömülünce burun deliği gibi duruyordu; Aralık 22). 12 ayırt edilebilir renk, ayrıca isim etiketi ve farklı bir şapka (yalnızca renge güvenilmez). Aynı renk ve şapka 2B avatar olarak listelerde de kullanılır (`shared/avatar.ts`).
 - Büyük ekranda yazılar en az 32 px. Bir anda tek ana mesaj.
 - Arayüz dili Türkçe, samimi ve kısa. Kod ve dosya adları İngilizce, durum kimlikleri bu dokümandaki gibi.
 

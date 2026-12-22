@@ -4,7 +4,7 @@ import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import QRCode from 'qrcode';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
-  CLOSE_REPLACED, CLOSE_ROOM_FULL, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
+  ADMIN_COMMANDS, CLOSE_REPLACED, CLOSE_ROOM_FULL, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
   type HostToServer, type PhoneToServer, type PhoneView, type ServerToHost, type ServerToPhone,
 } from '../shared/protocol';
 import { EMOJIS, MAX_PLAYERS } from '../shared/constants';
@@ -347,6 +347,12 @@ export async function createApp(opts: AppOptions): Promise<App> {
         case 'photos_done':
           sendHost({ type: 'photos_done', playerId: id });
           break;
+        case 'admin':
+          if (room.adminId() === id && ADMIN_COMMANDS.includes(msg.command)) sendHost({ type: 'admin', command: msg.command });
+          break;
+        case 'set_admin':
+          if (room.adminId() === id && typeof msg.playerId === 'string' && room.setAdmin(msg.playerId)) broadcastPlayers();
+          break;
       }
     });
     ws.on('close', () => {
@@ -426,6 +432,9 @@ export async function createApp(opts: AppOptions): Promise<App> {
             room.remove(id);
           }
           broadcastPlayers();
+          break;
+        case 'set_admin':
+          if (typeof msg.playerId === 'string' && room.setAdmin(msg.playerId)) broadcastPlayers();
           break;
         case 'save_night':
           saveNight(msg.night);
