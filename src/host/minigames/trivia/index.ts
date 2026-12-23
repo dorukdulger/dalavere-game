@@ -3,7 +3,7 @@ import { loadContent } from '../_party/content';
 import { TypedQuizGame, type TypedQuestion } from '../_party/typed-quiz';
 import { filmAliases, filmSuggestions, findFilm, type Film } from '../_party/films';
 import { letterCount } from '../_party/word';
-import { answerKey } from '../../../shared/text';
+import { answerKey, byName, suggestionName } from '../../../shared/text';
 
 export const META = {
   id: 'trivia',
@@ -40,7 +40,7 @@ export class Trivia extends TypedQuizGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Şıklı soruda dokun', 'Kelimede harf sayısına bak, yaz', 'Hızlı doğru = çok puan'];
+  controlsLegend = ['Şıklı soruda dokun, yazılıda *harf sayısına* bak', '*Hızlı doğru* daha çok puan'];
   protected questionTime = 22;
   protected revealTime = 4.5;
   private entries: Entry[] = [];
@@ -64,7 +64,7 @@ export class Trivia extends TypedQuizGame {
     for (const e of this.entries) {
       if (e.kind === 'number' || e.kind === 'year') continue;
       const list = (this.bank[e.kind] ??= []);
-      if (!list.includes(e.a)) list.push(e.a);
+      if (!list.some((s) => suggestionName(s) === e.a)) list.push(e.a);
     }
     await super.init(ctx);
   }
@@ -116,7 +116,7 @@ export class Trivia extends TypedQuizGame {
       accept: [...(e.accept ?? []), ...(e.kind === 'film' ? filmAliasesFor(this.films, e.a) : [])],
       numeric,
       tolerance: e.tol,
-      suggestions: numeric ? undefined : [...(this.bank[e.kind] ?? [])].sort((a, b) => a.localeCompare(b, 'tr')),
+      suggestions: numeric ? undefined : [...(this.bank[e.kind] ?? [])].sort(byName),
     };
   }
 
@@ -124,7 +124,7 @@ export class Trivia extends TypedQuizGame {
     if (q.options) return this.rng.pick(q.options.filter((o) => o !== q.answer));
     if (q.letterOrder) return this.rng.pick(this.words.filter((w) => w.a !== q.answer)).a;
     if (q.numeric) return String(Math.round(Number(q.answer) * this.rng.range(0.8, 1.2)));
-    return this.rng.pick(q.suggestions?.filter((s) => s !== q.answer) ?? ['bilmem']);
+    return this.rng.pick(q.suggestions?.map(suggestionName).filter((s) => s !== q.answer) ?? ['bilmem']);
   }
 }
 

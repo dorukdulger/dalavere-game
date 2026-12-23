@@ -1,4 +1,5 @@
 /** Nadir Cevap: cevapları karşılaştırma (saf, test edilebilir). */
+import { byName } from '../../../shared/text';
 
 const TR: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', i: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
 
@@ -59,9 +60,9 @@ export function buildAnswerIndex(entries: readonly string[]): Map<string, string
   return idx;
 }
 
-/** Telefondaki öneri listesi: asıl adlar ve eş anlamlılar */
+/** Telefondaki öneri listesi: her cevap tek satır, eş anlamlısıyla da aranır. Alfabetik: listenin kendi sırası bilinirliği (puanı) ele verir */
 export function answerNames(entries: readonly string[]): string[] {
-  return [...new Set(entries.flatMap((e) => e.split('|').map((n) => n.trim()).filter(Boolean)))];
+  return [...entries].sort(byName);
 }
 
 /** Listedeki asıl ad (5+ harfte tek harf hatası da olur); listede yoksa null */

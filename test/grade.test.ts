@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isCorrect, parseNumber } from '../src/host/minigames/_party/grade';
-import { suggest } from '../src/shared/text';
+import { suggest, suggestItems, suggestionName } from '../src/shared/text';
 
 describe('yazılı cevap değerlendirme', () => {
   it('büyük/küçük harf, Türkçe harf ve noktalama farkını yok sayar', () => {
@@ -141,9 +141,18 @@ describe('arama ve İngilizce', () => {
     const { filmSuggestions } = await import('../src/host/minigames/_party/films');
     const films = JSON.parse(readFileSync('content/films.json', 'utf8'));
     const names = filmSuggestions(films);
-    expect(suggest(names, 'half blood prince')).toContain('Harry Potter and the Half-Blood Prince');
-    expect(suggest(names, 'prince half')).toContain('Harry Potter and the Half-Blood Prince');
-    expect(suggest(names, 'revenant')).toContain('The Revenant');
+    expect(suggest(names, 'half blood prince')).toEqual(['Harry Potter ve Melez Prens']);
+    expect(suggest(names, 'prince half')).toEqual(['Harry Potter ve Melez Prens']);
+    expect(suggest(names, 'revenant')).toEqual(['Diriliş']);
+    // Her film tek satır: "Buz Devri 1", "Ice Age 2" ayrı seçenek değil, aynı filme götürür
+    expect(suggest(names, 'buz devri')).toEqual(['Buz Devri', 'Buz Devri 2: Erime Başlıyor', 'Buz Devri 3: Dinozorların Şafağı', 'Buz Devri 4: Kıtalar Ayrılıyor', 'Buz Devri 5: Büyük Çarpışma']);
+    expect(suggest(names, 'ice age')).toHaveLength(5);
+    expect(suggestItems(names, 'ice age 2')).toEqual([{ name: 'Buz Devri 2: Erime Başlıyor', via: 'Ice Age 2' }]);
+    expect(suggest(names, 'buz devri 1')).toEqual(['Buz Devri']);
+    expect(names.map(suggestionName)).toHaveLength(new Set(names.map(suggestionName)).size);
+    // Serinin geneli film değil
+    expect(suggest(names, 'örümcek adam serisi')).toEqual([]);
+    expect(suggest(filmSuggestions(films, true), 'yıldız savaşları')).toEqual(['Yıldız Savaşları']);
     expect(isCorrect({ answer: 'Diriliş', accept: ['The Revenant'] }, 'revenant')).toBe(true);
     expect(isCorrect({ answer: 'Diriliş', accept: ['The Revenant'] }, 'Diriliş: Ertuğrul')).toBe(false);
   });

@@ -78,7 +78,25 @@ describe('meme oynatıcı: gece boyunca önce görülmemiş klip', () => {
     return m as unknown as { take(s: string): { name: string } | null; hasUnseen(s: string): boolean; unseen(): { name: string }[]; newNight(): void };
   }
 
-  it('başka durumda görülen dosya sona kalır; hepsi görülünce torba normal döner', async () => {
+  it('her klip bir kez oynamadan hiçbiri tekrar etmez, aynısı üst üste gelmez; bakılan klip çalan kliptir', async () => {
+    const m = await manager();
+    const peek = m as unknown as { pick(s: string, kind: undefined, remove: boolean): { name: string } };
+    let last = '';
+    for (let turn = 0; turn < 40; turn++) {
+      const names: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const next = peek.pick('normal-galibiyet', undefined, false).name;
+        names.push(m.take('normal-galibiyet')!.name);
+        expect(names[i]).toBe(next);
+        expect(next).not.toBe(last);
+        last = next;
+      }
+      expect(names.sort()).toEqual(['a.mp4', 'b.mp4', 'c.mp4']);
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('başka durumda görülen dosya sona kalır; hepsi görülünce haklar yenilenir', async () => {
     const m = await manager();
     expect(m.take('final-birinci')!.name).toBe('b.mp4');
     expect(m.hasUnseen('final-birinci')).toBe(false);

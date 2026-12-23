@@ -104,7 +104,7 @@ export class Gossip extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Cümlenin boşluğunu en komik şekilde doldur', 'Herkes oy verir, kendi cevabına oy veremezsin', 'Cevabına gelen her oy 1 puan'];
+  controlsLegend = ['Cümlenin boşluğunu *en komik* şekilde doldur', 'Sonra herkes oy verir, *kendine oy yok*', 'Cevabına gelen her oy *1 puan*'];
   layout: ControlLayout = {
     key: 'gossip-practice',
     text: { placeholder: 'Cevabını yaz…', maxLength: 60 },

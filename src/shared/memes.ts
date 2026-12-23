@@ -28,7 +28,7 @@ export const RESULT_SITUATIONS = [
  * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
  * bomba-patladi: Hediye Bomba (kacin, son-iki, nazar, birini-dusurme de çalar) · kendi-izine / son-iki / daralma: Zoomies · fuze / roket-yedi / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
  * cevapsiz / son-saniye / seri-dogru: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Dedikodu ·
- * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi · zabita / nazar / metrobus: Pahalı Araba eşyaları
+ * yakin-takip: Pahalı Araba rüzgârlığı · zabita / nazar / metrobus: Pahalı Araba eşyaları
  */
 export const INSTANT_SITUATIONS = [
   'kestirme', 'purna', 'birini-dusurme', 'bomba-patladi', 'bocek-isirdi', 'kacin',
@@ -41,19 +41,20 @@ export const INSTANTS_OF_GAME: Record<string, readonly (typeof INSTANT_SITUATION
   'reverse-escalator': ['kacin'],
   'bug-invasion': ['kacin', 'birini-dusurme', 'bocek-isirdi'],
   'gift-bomb': ['birini-dusurme', 'bomba-patladi', 'kacin', 'nazar', 'son-iki'],
-  zoomies: ['birini-dusurme', 'kendi-izine', 'son-iki', 'daralma', 'yakin-takip'],
+  zoomies: ['birini-dusurme', 'kendi-izine', 'son-iki', 'daralma'],
   'color-memory': ['mukemmel', 'berbat'],
   midnight: ['mukemmel', 'berbat'],
   'quick-math': ['cevapsiz', 'son-saniye', 'seri-dogru'],
   trivia: ['cevapsiz', 'son-saniye', 'seri-dogru'],
   'film-frame': ['cevapsiz', 'son-saniye', 'seri-dogru'],
   'rare-answer': ['cevapsiz'],
+  'year-wrapped': ['mukemmel', 'berbat'],
   gossip: ['kart-kazandi'],
 };
 /** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce · foto-sunumu: 2026 foto sunumunun müziği */
 export const EVENT_SITUATIONS = [
   'tanitim-genel', 'foto-sunumu', 'son-3-tur', 'son-tur', 'final-sonuncu', 'final-sondan-ikinci', 'final-cok-ikinci', 'final-birinci',
-  'jenerik-yapimcilar', 'jenerik-oyuncular', 'jenerik-kapanis',
+  'jenerik-temenni', 'jenerik-yapimcilar', 'jenerik-oyuncular', 'jenerik-kapanis',
 ] as const;
 
 /** Oyunda AÇIK mini oyunlar (registry.ts ile aynı olmalı; test denetler) */
@@ -97,8 +98,8 @@ export const DEFAULT_CLIP_SECONDS = 30;
 export const MAX_CLIP_SECONDS = 35;
 /** Oyun sırasında döngüde çalan müzik */
 export const MAX_MUSIC_SECONDS = 180;
-/** Kullanıcı kararları: 3 sn anlaşılmıyordu → 8 (Aralık 16); lo siento yarıda kesiliyordu → 12 (Aralık 16) */
-export const MAX_INSTANT_SECONDS = 12;
+/** Kullanıcı kararları: 3 sn anlaşılmıyordu → 8 (Aralık 16); lo siento yarıda kesiliyordu → 12 (Aralık 16); Azrail klibi → 15 (Aralık 23) */
+export const MAX_INSTANT_SECONDS = 15;
 /** Kullanıcı kararı: tanıtım klipleri en fazla 15 sn (memes.txt) */
 export const MAX_INTRO_SECONDS = 15;
 /** Görseller (okunması gereken fotolar) bu kadar ekranda kalır */

@@ -114,7 +114,7 @@ export class BugInvasion implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Yön çubuğu: kaç', 'İT: yanındakini böceklere it', '3 can · böcek çarparsa dönersin'];
+  controlsLegend = ['Çubukla *kaç*, böceğe değme', '[İT] yanındakini böceklere iter', '*3 canın* var'];
   layout = {
     stick: true,
     buttons: [{ id: 'push', label: 'İT', side: 'right' as const, color: '#ff6fb5' }],
@@ -603,7 +603,7 @@ export class BugInvasion implements MiniGame {
       this.scene.add(mesh);
       this.bugs.push({ mesh, x, z, vx: dx * speed, vz: dz * speed, speed, homing: false });
     }
-    this.callout('SÜRÜ GELİYOR!');
+    this.callout('SÜRÜ GELİYOR!', true);
     this.ctx.emit('kacin', undefined, 'Böcek sürüsü geliyor, kaçın!');
     this.ctx.sfx.fanfare();
   }
@@ -727,7 +727,9 @@ export class BugInvasion implements MiniGame {
     this.hud.callout.style.display = 'none';
   }
 
-  private callout(text: string) {
+  /** big: herkesi ilgilendiren uyarı ortada; kişilerin haberi üst şeritte, sahneyi örtmez */
+  private callout(text: string, big = false) {
+    this.hud.callout.classList.toggle('big', big);
     this.hud.callout.textContent = text;
     this.hud.callout.style.display = 'block';
     this.calloutT = 2.2;

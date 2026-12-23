@@ -75,17 +75,18 @@ function pageBlocks(): Block[] {
 
 /**
  * Meme oynatıcı.
- * - Gece boyunca önce GÖRÜLMEMİŞ klip seçilir (aynı dosya başka durumda çaldıysa da görülmüş sayılır).
- * - Hepsi görüldüyse: aynı klip, o durumun havuzu bitmeden tekrar oynamaz.
+ * - Gece boyunca her klibin bir oynama hakkı var (aynı dosya başka durumda çaldıysa hakkı kullanılmıştır).
+ * - Durumun bütün klipleri birer kez oynayınca haklar yenilenir; sıra her seferinde rastgele.
  * - Klip yoksa false döner; ASLA hata fırlatmaz.
  * - Deneme videoları yalnızca test modunda ve o durumun gerçek klibi yoksa kullanılır.
  */
 export class MemeManager {
   private lib: Record<string, Clip[]> = {};
-  private bags = new Map<string, Clip[]>();
-  private lastPlayed = new Map<string, string>();
-  /** Bu gece ekranda görünen klipler (dosya adı) */
-  private seen = new Set<string>();
+  /** Bu gece ekranda görünen klipler (dosya adı): kaç kez, en son kaçıncı sırada */
+  private played = new Map<string, { n: number; at: number }>();
+  private playCount = 0;
+  /** Önden yüklenen, sıradaki klip (durum|tür → adres) */
+  private planned = new Map<string, string>();
   /** Anlık durum → en son çaldığı an (sn) */
   private lastBySituation = new Map<string, number>();
   private lastInstant = -Infinity;
@@ -128,10 +129,6 @@ export class MemeManager {
           this.real.push({ situation: sit, name: c.name, url: c.url, kind: c.kind, title: c.title ?? c.name, thumb: c.thumb, seconds: c.seconds });
         }
       }
-      for (const [sit, bag] of this.bags) {
-        const urls = new Set((lib[sit] ?? []).map((c) => c.url));
-        this.bags.set(sit, bag.filter((c) => urls.has(c.url)));
-      }
     } catch (err) {
       console.warn('Meme listesi alınamadı, memesiz devam', err);
     }
@@ -145,17 +142,30 @@ export class MemeManager {
     return (this.lib[situation]?.length ?? 0) > 0;
   }
 
-  /** Yeni gece: görülen klipler ve torbalar sıfırlanır */
+  /** Yeni gece: bütün klipler haklarını geri alır */
   newNight() {
-    this.seen.clear();
-    this.bags.clear();
+    this.played.clear();
+    this.planned.clear();
     this.lastBySituation.clear();
     this.lastInstant = -Infinity;
   }
 
   /** O durumda bu gece henüz görülmemiş (istenen türden) klip var mı? */
   hasUnseen(situation: string, kind?: Clip['kind']): boolean {
-    return this.lib[situation]?.some((c) => (!kind || c.kind === kind) && !this.seen.has(c.name)) ?? false;
+    return this.plays(situation, kind) === 0;
+  }
+
+  /** O durumun en az oynamış klibi bu gece kaç kez oynadı? 0: görülmemiş klip var, Infinity: klip yok */
+  plays(situation: string, kind?: Clip['kind']): number {
+    return Math.min(...(this.lib[situation] ?? []).filter((c) => !kind || c.kind === kind).map((c) => this.playsOf(c.name)));
+  }
+
+  private playsOf(name: string): number {
+    return this.played.get(name)?.n ?? 0;
+  }
+
+  private markPlayed(name: string) {
+    this.played.set(name, { n: this.playsOf(name) + 1, at: ++this.playCount });
   }
 
   /** Bu gece görülmemiş gerçek klipler (müzik ve çalmayan durumlar hariç, aynı dosya bir kez) */
@@ -165,12 +175,20 @@ export class MemeManager {
     for (const [sit, clips] of Object.entries(this.lib)) {
       if (isMusicSituation(sit) || !isPlayedSituation(sit)) continue;
       for (const c of clips) {
-        if (c.test || this.seen.has(c.name) || names.has(c.name)) continue;
+        if (c.test || this.played.has(c.name) || names.has(c.name)) continue;
         names.add(c.name);
         out.push({ situation: sit, name: c.name, url: c.url, kind: c.kind, title: c.title ?? c.name, thumb: c.thumb, seconds: c.seconds });
       }
     }
     return out;
+  }
+
+  /** Reklam arasında oynayacak klip: bu gece görülmemiş bir video (final ve jenerik klipleri kendi yerine kalsın) */
+  takeAd(): MediaClip | null {
+    const list = this.unseen().filter((c) => c.kind === 'video' && !/^(final-|jenerik-|tanitim-|son-3-tur|son-tur)/.test(c.situation));
+    const clip = list[Math.floor(Math.random() * list.length)] ?? null;
+    if (clip) this.markPlayed(clip.name);
+    return clip;
   }
 
   summary(): { situations: number; clips: number; test: number } {
@@ -182,52 +200,32 @@ export class MemeManager {
     return this.current !== null;
   }
 
-  private fill(situation: string): Clip[] {
-    let bag = this.bags.get(situation);
-    if (!bag || !bag.length) {
-      bag = [...(this.lib[situation] ?? [])];
-      for (let i = bag.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [bag[i], bag[j]] = [bag[j]!, bag[i]!];
-      }
-      // Havuz yeniden dolunca az önce çalanı başa koyma
-      if (bag.length > 1 && bag[0]!.url === this.lastPlayed.get(situation)) bag.push(bag.shift()!);
-      this.bags.set(situation, bag);
-    }
-    return bag;
-  }
-
   /** O durumda bu türden (video/görsel) klip var mı? */
   hasKind(situation: string, kind: Clip['kind']): boolean {
     return this.lib[situation]?.some((c) => c.kind === kind) ?? false;
   }
 
   /**
-   * Torbadaki sıradaki klip: önce bu gece görülmemiş olan, yoksa torbanın sıradaki (havuz bitince yeniden dolar).
-   * kind verilirse yalnızca o türden. remove=false: yalnızca bakar (önden yükleme için).
+   * Sıradaki klip: her klibin bir hakkı var, durumun bütün klipleri birer kez oynayınca haklar yenilenir.
+   * Hakkı olanlar arasından rastgele; başkası varken en son oynayan gelmez.
+   * remove=false: yalnızca bakar (önden yükleme için); sonra aynı klip gelir.
    */
   private pick(situation: string, kind: Clip['kind'] | undefined, remove: boolean): Clip | null {
-    const ok = (c: Clip) => !kind || c.kind === kind;
-    if (!this.lib[situation]?.some(ok)) return null;
-    const fresh = (c: Clip) => ok(c) && !this.seen.has(c.name);
-    let bag = this.fill(situation);
-    let idx = bag.findIndex(fresh);
-    if (idx < 0 && this.hasUnseen(situation, kind)) {
-      this.bags.delete(situation); // görülmemiş klip bu torbada yok (liste yenilendi): torbayı yeniden doldur
-      bag = this.fill(situation);
-      idx = bag.findIndex(fresh);
+    const least = this.plays(situation, kind);
+    let list = (this.lib[situation] ?? []).filter((c) => (!kind || c.kind === kind) && this.playsOf(c.name) === least);
+    if (!list.length) return null;
+    if (least > 0 && list.length > 1) {
+      const at = (c: Clip) => this.played.get(c.name)!.at;
+      const latest = Math.max(...list.map(at));
+      list = list.filter((c) => at(c) !== latest);
     }
-    if (idx < 0) idx = bag.findIndex(ok);
-    if (idx < 0) {
-      this.bags.delete(situation);
-      bag = this.fill(situation);
-      idx = bag.findIndex(ok);
-    }
-    if (idx < 0) return null;
-    if (!remove) return bag[idx]!;
-    const clip = bag.splice(idx, 1)[0]!;
-    this.lastPlayed.set(situation, clip.url);
-    this.seen.add(clip.name);
+    const key = `${situation}|${kind ?? ''}`;
+    const planned = this.planned.get(key);
+    const clip = list.find((c) => c.url === planned) ?? list[Math.floor(Math.random() * list.length)]!;
+    if (remove) {
+      this.planned.delete(key);
+      this.markPlayed(clip.name);
+    } else this.planned.set(key, clip.url);
     return clip;
   }
 
@@ -284,7 +282,7 @@ export class MemeManager {
 
   /** Kütüphaneden belirli bir klibi tam ekran oynat (Meme Kartları) */
   playClip(c: MediaClip, opts: { caption?: string; maxSeconds?: number; imageSeconds?: number } = {}): Promise<boolean> {
-    this.seen.add(c.name);
+    this.markPlayed(c.name);
     return this.showFull({ name: c.name, url: c.url, kind: c.kind, test: false, seconds: c.seconds }, opts, c.situation);
   }
 

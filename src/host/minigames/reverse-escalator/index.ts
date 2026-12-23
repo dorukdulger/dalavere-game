@@ -40,10 +40,21 @@ export const ESCALATOR_TUNING = {
   suitcaseExtraSpeed: 0.13,
   suitcaseHitDrop: 0.08,
   /** Olaylar: her biri bu aralıkla, kısa süreli */
-  eventEvery: [9, 13] as const,
+  eventEvery: [7, 10] as const,
   eventTime: 3,
+  /** Güvenlik: önce uyarı, sonra bakış (sn). Bakarken adım atan yakalanır */
+  guardWarn: 1.3,
+  guardWatch: 2.4,
+  /** Güvenlik varken merdivenin hız çarpanı: durmak elemesin */
+  guardSpeed: 0.2,
+  guardDrop: 0.09,
+  guardStun: 1.1,
   /** İndirim çılgınlığında merdiven hızı çarpanı */
   saleSpeed: 1.9,
+  /** Valizin üstünden temiz atlayana küçük ödül */
+  jumpBonus: 0.02,
+  /** Yakalananların bu kadarı kargo: öndeki rakibe fazladan valiz yollar */
+  cargoChance: 0.3,
   /** Alışveriş poşeti: yakalayana sprint (her adım çift) */
   bagEvery: [2.5, 4.5] as const,
   sprintTime: 2.5,
@@ -52,11 +63,14 @@ export const ESCALATOR_TUNING = {
 };
 const T = ESCALATOR_TUNING;
 
-type EventKind = 'blackout' | 'sale' | 'rain';
+type EventKind = 'blackout' | 'sale' | 'rain' | 'guard';
+/** Her turun ilk olayı başka: üç tur birbirine benzemesin (kullanıcı, Aralık 23) */
+const FIRST_EVENT: EventKind[] = ['guard', 'rain', 'sale', 'blackout'];
 const EVENT_TEXT: Record<EventKind, { long: string; short: string }> = {
   blackout: { long: '⚡ ELEKTRİK KESİLDİ! Merdiven durdu — KOŞ!', short: '⚡ Merdiven durdu' },
   sale: { long: '🔥 İNDİRİM ÇILGINLIĞI! Merdiven hızlandı!', short: '🔥 Hızlandı' },
   rain: { long: '🧳 VALİZ YAĞMURU! Hep birlikte ⬆️ ZIPLA!', short: '🧳 Valiz yağmuru' },
+  guard: { long: 'Güvenlik geliyor… DURMAYA HAZIRLAN!', short: 'Güvenlik' },
 };
 
 const ANGLE = 0.55;
@@ -87,11 +101,13 @@ interface Runner {
   warn: THREE.Sprite;
   warned: boolean;
   sprint: number;
+  /** Valiz için zıpladı: havadayken merdiven onu taşımaz */
+  clean: boolean;
 }
 
 const WARN_UP = new THREE.Vector3(0, 7.2, 0);
 
-interface Suitcase { mesh: THREE.Object3D; lane: number; p: number }
+interface Suitcase { mesh: THREE.Object3D; lane: number; p: number; cleared?: boolean }
 interface Bot { next: number; rate: number; foot: 'l' | 'r'; release: boolean; jumped: Set<Suitcase> }
 
 const SUIT_GEO = new THREE.BoxGeometry(2.3, 1.6, 1.1);
@@ -119,7 +135,7 @@ export class ReverseEscalator implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['SOL · SAĞ sırayla', 'ZIPLA ortada', 'Aynı ayak = tökezle'];
+  controlsLegend = ['[SOL] [SAĞ] *sırayla* bas, aynı ayak tökezletir', 'Valiz gelince [ZIPLA]: *yer kaybetmezsin*', 'Güvenlik bakarken *DUR*, basan yakalanır'];
   /** Kullanıcı isteği (Aralık 17): zıplama ayrı düğme — SOL · ZIPLA · SAĞ */
   layout = {
     buttons: [
@@ -157,7 +173,13 @@ export class ReverseEscalator implements MiniGame {
   private hints = new HintThrottle(0.7);
   private event: { kind: EventKind; t: number } | null = null;
   private nextEvent: number = T.eventEvery[0];
-  private bags: { sprite: THREE.Sprite; lane: number; p: number }[] = [];
+  private bags: { sprite: THREE.Sprite; lane: number; p: number; cargo: boolean }[] = [];
+  private deck: EventKind[] = [];
+  private guard: Character | null = null;
+  private guardLook = 0;
+  private wasWatching = false;
+  /** Bu bakışta yakalananlar */
+  private caught = new Set<string>();
   private nextBag: number = T.bagEvery[0];
 
   isAvailable(ctx: Pick<GameContext, 'players'>) {
@@ -186,16 +208,23 @@ export class ReverseEscalator implements MiniGame {
       this.scene.add(warn);
       this.runners.set(info.id, {
         info, lane, char, climb: new Climber(char, 0), shown: T.startP, p: T.startP, lastFoot: null, stumble: 0, air: 0,
-        prev: { l: false, r: false }, prevJump: false, out: false, outTime: 0, fall: 0, runRate: 0, warn, warned: false, sprint: 0,
+        prev: { l: false, r: false }, prevJump: false, out: false, outTime: 0, fall: 0, runRate: 0, warn, warned: false, sprint: 0, clean: false,
       });
       this.laneTimers[lane] = T.suitcaseFrom + this.rng.range(0, 4);
     });
+    // Güvenlik: üst katın kenarında, kepli
+    const guard = new Character({ id: 'guvenlik', name: 'Güvenlik', colorIndex: 11, hat: 1, ready: true, connected: true, fake: true, admin: false } as PlayerInfo, false);
+    guard.root.scale.setScalar(3.2);
+    guard.root.position.set(0, LEN * U.y, LEN * U.z - 2.2);
+    guard.root.visible = false;
+    this.guard = guard;
+    this.scene.add(guard.root);
     this.placeAll(0);
     this.buildHud();
     this.fitCamera();
     window.addEventListener('resize', this.onResize);
     ctx.stage.show({ scene: this.scene, camera: this.camera, actors: () => [...this.runners.values()].filter((r) => !r.out).map((r) => r.char.root.position) });
-    for (const p of ctx.players) ctx.setHint(p.id, 'Sırayla SOL-SAĞ! Valiz gelince ⬆️ ZIPLA');
+    for (const p of ctx.players) ctx.setHint(p.id, 'Sırayla SOL-SAĞ! Valiz gelince ZIPLA');
   }
 
   start() {
@@ -216,16 +245,35 @@ export class ReverseEscalator implements MiniGame {
     if (this.phase !== 'play') return;
     if (jDown && r.air <= 0 && r.stumble <= 0) {
       r.air = T.jumpTime;
-      r.climb.jump(this.threat(r));
+      r.clean = this.threat(r);
+      r.climb.jump(r.clean);
       this.ctx.sfx.jump();
     }
     if (lDown) this.step(r, 'l');
     if (rDown) this.step(r, 'r');
   }
 
+  /** Güvenlik şu an merdivene bakıyor mu */
+  private get watching() {
+    return this.event?.kind === 'guard' && this.event.t <= T.guardWatch;
+  }
+
+  private catchRunner(r: Runner) {
+    if (this.caught.has(r.info.id)) return;
+    this.caught.add(r.info.id);
+    r.p -= T.guardDrop;
+    r.stumble = T.guardStun;
+    r.lastFoot = null;
+    r.climb.stumble('hit');
+    this.ctx.sfx.sample('vizt', { vol: 0.5 });
+    this.news(`${r.info.name} güvenliğe yakalandı`);
+    if (r.p < 0) this.eliminate(r);
+  }
+
   /** Sırayla SOL-SAĞ: doğru sıra adım attırır, aynı ayak tökezletir */
   private step(r: Runner, foot: 'l' | 'r') {
     if (r.air > 0 || r.stumble > 0) return;
+    if (this.watching) return this.catchRunner(r);
     if (r.lastFoot === foot) {
       r.stumble = T.stumbleTime;
       r.lastFoot = null;
@@ -264,7 +312,8 @@ export class ReverseEscalator implements MiniGame {
     }
     this.time += dt;
     this.updateEvents(dt);
-    const mult = this.event?.kind === 'blackout' ? 0 : this.event?.kind === 'sale' ? T.saleSpeed : 1;
+    const kind = this.event?.kind;
+    const mult = kind === 'blackout' ? 0 : kind === 'sale' ? T.saleSpeed : kind === 'guard' ? T.guardSpeed : 1;
     const speed = (T.speedStart + T.speedGain * this.time) * mult;
     this.scroll = (this.scroll + speed * dt * LEN) % PITCH;
     this.steps.position.copy(U).multiplyScalar(-this.scroll);
@@ -275,7 +324,9 @@ export class ReverseEscalator implements MiniGame {
       r.air = Math.max(0, r.air - dt);
       r.runRate = Math.max(0, r.runRate - dt * 1.5);
       r.sprint = Math.max(0, r.sprint - dt);
-      r.p -= speed * dt;
+      // Valiz için zıplayan yer kaybetmez: sona doğru doğru zıplayış bile geri düşürüyordu (kullanıcı, Aralık 23)
+      if (r.air <= 0) r.clean = false;
+      if (!r.clean) r.p -= speed * dt;
       if (r.p < 0) this.eliminate(r);
     }
     this.updateSuitcases(dt, speed);
@@ -323,6 +374,7 @@ export class ReverseEscalator implements MiniGame {
   dispose() {
     window.removeEventListener('resize', this.onResize);
     for (const r of this.runners.values()) r.char.dispose();
+    this.guard?.dispose();
     const keep = sharedResources();
     [SUIT_GEO, STRAP_GEO, HANDLE_GEO, TRIM].forEach((k) => keep.add(k));
     disposeTree(this.scene, keep);
@@ -358,7 +410,7 @@ export class ReverseEscalator implements MiniGame {
       }
     }
     b.next -= dt;
-    if (b.next > 0) return emptyInput();
+    if (b.next > 0 || (this.watching && this.rng.next() < 0.97)) return emptyInput();
     b.next = 1 / (b.rate * (1 - Math.min(0.35, this.time / 200)));
     const mistake = this.rng.next() < 0.03;
     if (!mistake) b.foot = b.foot === 'l' ? 'r' : 'l';
@@ -383,7 +435,7 @@ export class ReverseEscalator implements MiniGame {
     r.p = 0;
     this.ctx.sfx.hit();
     const place = [...this.runners.values()].filter((o) => !o.out).length + 1;
-    this.callout(`${r.info.name} düştü!`);
+    this.news(`${r.info.name} düştü!`);
     this.ctx.markDone(r.info.id, `Düştün! ${place}. oldun`);
   }
 
@@ -391,6 +443,7 @@ export class ReverseEscalator implements MiniGame {
     for (let lane = 0; lane < this.lanes; lane++) {
       const runner = [...this.runners.values()].find((r) => r.lane === lane);
       if (!runner || runner.out || this.time < T.suitcaseFrom) continue;
+      if (this.event?.kind === 'guard') continue; // dur derken valizle zorlamak haksızlık
       this.laneTimers[lane]! -= dt;
       if (this.laneTimers[lane]! <= 0) {
         const hurry = Math.max(0.5, 1 - this.time / 120);
@@ -418,6 +471,9 @@ export class ReverseEscalator implements MiniGame {
           this.shake.shake(0.6);
           if (r.p < 0) this.eliminate(r);
           gone = true;
+        } else if (r.clean && !s.cleared) {
+          s.cleared = true;
+          r.p = Math.min(T.maxP, r.p + T.jumpBonus);
         }
       }
       if (gone) {
@@ -433,6 +489,7 @@ export class ReverseEscalator implements MiniGame {
   }
 
   private placeAll(dt: number) {
+    this.moveGuard(dt);
     const alone = this.runners.size > 1 && [...this.runners.values()].filter((o) => !o.out).length === 1;
     const v = new THREE.Vector3();
     for (const r of this.runners.values()) {
@@ -456,10 +513,11 @@ export class ReverseEscalator implements MiniGame {
         const urgent = threat !== r.warned;
         r.warned = threat;
         const place = [...this.runners.values()].filter((o) => !o.out && o.p > r.p).length + 1;
-        const status = threat
+        const status = this.watching ? 'DUR! BASMA!' : this.event?.kind === 'guard' ? 'Güvenlik geliyor, DURMAYA HAZIRLAN' : threat
           ? '⚠️ VALİZ GELİYOR — ZIPLA!'
           : `📈 %${Math.round((r.p / T.maxP) * 100)} · ${place}. sıradasın${r.sprint > 0 ? ' · 🛍️ SPRINT!' : ''}${this.event ? ` · ${EVENT_TEXT[this.event.kind].short}` : ''}`;
-        this.hints.maybe(r.info.id, status, (t) => this.ctx.setHint(r.info.id, t), urgent);
+        this.ctx.setAlarm?.(r.info.id, this.watching ? 'DUR! BASMA!' : null);
+        this.hints.maybe(r.info.id, status, (t) => this.ctx.setHint(r.info.id, t), urgent || this.watching !== this.wasWatching);
       }
       r.shown += (r.p - r.shown) * Math.min(1, dt * 18);
       this.surface(r.shown, r.lane, v);
@@ -484,24 +542,38 @@ export class ReverseEscalator implements MiniGame {
       });
       if (r.climb.landed && playing) this.bursts.emit(root.position.clone(), '#e8ecff', 10, 5);
     }
+    this.wasWatching = this.watching;
     spreadLabels([...this.runners.values()].filter((r) => !r.out).map((r) => r.char), this.camera, dt, 3);
   }
 
   /** Olaylar: elektrik kesintisi, indirim çılgınlığı, valiz yağmuru */
   private updateEvents(dt: number) {
     if (this.event) {
+      const before = this.watching;
       this.event.t -= dt;
+      if (this.watching && !before) {
+        this.callout('DUR! KIPIRDAMA!', 'dur');
+        this.ctx.sfx.siren();
+      }
       if (this.event.t <= 0) this.event = null;
       return;
     }
     this.nextEvent -= dt;
-    if (this.nextEvent > 0 || this.time > T.duration - 4) return;
+    if (this.nextEvent > 0 || this.time > T.duration - 5) return;
     this.nextEvent = this.rng.range(T.eventEvery[0], T.eventEvery[1]);
-    const kind = this.rng.pick<EventKind>(['blackout', 'sale', 'rain']);
-    this.event = { kind, t: T.eventTime };
+    // Hepsi görülmeden aynı olay tekrar gelmez
+    if (!this.deck.length) {
+      const first = FIRST_EVENT[((this.ctx.round ?? 1) - 1) % FIRST_EVENT.length]!;
+      this.deck = this.rng.shuffle([...FIRST_EVENT]);
+      if (this.time < 15) this.deck = [first, ...this.deck.filter((k) => k !== first)];
+    }
+    const kind = this.deck.shift()!;
+    this.event = { kind, t: kind === 'guard' ? T.guardWarn + T.guardWatch : T.eventTime };
+    this.caught.clear();
     this.callout(EVENT_TEXT[kind].long);
     if (kind === 'blackout') this.ctx.emit('kacin', undefined, 'Elektrikler kesildi, kaçın!');
-    this.ctx.sfx.fanfare();
+    if (kind === 'guard') this.ctx.sfx.whoosh();
+    else this.ctx.sfx.fanfare();
     if (kind === 'rain') {
       for (const r of this.runners.values()) {
         if (r.out) continue;
@@ -512,16 +584,37 @@ export class ReverseEscalator implements MiniGame {
     }
   }
 
-  /** Alışveriş poşetleri: yakalayan 2,5 sn sprint atar */
+  /** Üst katta sırtı dönük durur, bakış anında merdivene döner */
+  private moveGuard(dt: number) {
+    const g = this.guard;
+    if (!g) return;
+    g.root.visible = this.event?.kind === 'guard';
+    this.guardLook += ((this.watching ? 1 : 0) - this.guardLook) * Math.min(1, dt * 12);
+    g.root.rotation.y = Math.PI * (1 - this.guardLook);
+    if (g.root.visible) g.animate(dt, this.watching ? 0.05 : 0.5);
+  }
+
+  /** Kargo: en öndeki rakibin şeridine valiz */
+  private sendCargo(from: Runner) {
+    const target = [...this.runners.values()].filter((r) => !r.out && r !== from).sort((a, b) => b.p - a.p)[0];
+    if (!target) return;
+    const mesh = this.makeSuitcase();
+    this.scene.add(mesh);
+    this.suitcases.push({ mesh, lane: target.lane, p: 1.0 });
+    this.news(`${from.info.name} valiz yolladı: ${target.info.name}`);
+  }
+
+  /** Alışveriş poşetleri: yakalayan 2,5 sn sprint atar. Kargo: öndekine valiz yollar */
   private updateBags(dt: number, speed: number) {
     this.nextBag -= dt;
     if (this.nextBag <= 0) {
       this.nextBag = this.rng.range(T.bagEvery[0], T.bagEvery[1]);
       const alive = [...this.runners.values()].filter((r) => !r.out);
       if (alive.length) {
-        const sprite = emojiSprite('🛍️', 2.4);
+        const cargo = this.runners.size > 1 && this.rng.next() < T.cargoChance;
+        const sprite = emojiSprite(cargo ? '📦' : '🛍️', 2.4);
         this.scene.add(sprite);
-        this.bags.push({ sprite, lane: this.rng.pick(alive).lane, p: 1.0 });
+        this.bags.push({ sprite, lane: this.rng.pick(alive).lane, p: 1.0, cargo });
       }
     }
     for (let k = this.bags.length - 1; k >= 0; k--) {
@@ -531,7 +624,8 @@ export class ReverseEscalator implements MiniGame {
       const r = [...this.runners.values()].find((x) => x.lane === b.lane && !x.out);
       let gone = b.p < -0.05;
       if (r && Math.abs(b.p - r.p) < 0.035) {
-        r.sprint = T.sprintTime;
+        if (b.cargo) this.sendCargo(r);
+        else r.sprint = T.sprintTime;
         this.bursts.emit(b.sprite.position.clone(), '#ff3fa4', 26, 8);
         this.ctx.sfx.pickup();
         gone = true;
@@ -696,7 +790,7 @@ export class ReverseEscalator implements MiniGame {
 
   private buildHud() {
     const root = document.createElement('div');
-    root.className = 'race-hud';
+    root.className = 'race-hud merdiven-hud';
     root.innerHTML = '<div class="timer"></div><div class="pos"></div><div class="count"></div><div class="callout"></div>';
     this.ctx.hud.append(root);
     this.hud = {
@@ -710,7 +804,14 @@ export class ReverseEscalator implements MiniGame {
     this.hud.timer.textContent = String(T.duration);
   }
 
-  private callout(text: string) {
+  /** Kişilerin haberi: üst köşede küçük, tırmananları örtmez */
+  private news(text: string) {
+    if (this.calloutT > 0 && this.hud.callout.classList.contains('big')) return;
+    this.callout(text, 'kucuk');
+  }
+
+  private callout(text: string, look: 'big' | 'dur' | 'kucuk' = 'big') {
+    this.hud.callout.className = `callout${look === 'kucuk' ? '' : ` big ${look}`}`;
     this.hud.callout.textContent = text;
     this.hud.callout.style.display = 'block';
     this.calloutT = 2;

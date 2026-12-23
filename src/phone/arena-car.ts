@@ -556,7 +556,7 @@ export function mountCarArena(box: HTMLElement, me: string | undefined): Arena {
         (d?.df ? '<span class="az-pill az-draft">💨 RÜZGÂR</span>' : ''),
       topHtml,
     );
-    const hint = "Gaz otomatik · ◀ SOL / SAĞ ▶ · '1'de GÜÇ = 🚀 roket";
+    const hint = "Gaz otomatik · ◀ SOL / SAĞ ▶ · <b class='vurgu'>1 yazınca GÜÇ = roket</b>";
     let c = '';
     if (s.ph === 'preview') c = `<div class="t">🏎️ Yarış birazdan</div><div class="s">${hint}</div>`;
     else if (s.ph === 'count' && s.cd > 0) c = `<div class="n">${Math.ceil(s.cd)}</div><div class="s">${hint}</div>`;

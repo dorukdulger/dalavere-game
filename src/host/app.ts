@@ -67,6 +67,9 @@ export class HostApp {
         case 'intro_ready':
           this.flow?.onIntroReady(m.playerId);
           break;
+        case 'press':
+          this.flow?.onPress(m.playerId, m.choice);
+          break;
         case 'admin':
           this.flow?.onAdmin(m.command);
           break;
@@ -91,7 +94,7 @@ export class HostApp {
     this.debugPanel?.refresh();
   }
 
-  /** mode: single = tek oyun (test) · mixed = Karışık Gece · custom = Özel Seçim (sırayla). Foto sunumu yalnızca parti modlarında. */
+  /** mode: single = tek oyun (test) · mixed = Game Show · custom = Özel Seçim (sırayla). Foto sunumu yalnızca parti modlarında. */
   startGame(rounds: number, gameIds: string[], mode: NightMode = 'single') {
     if (this.flow || !gameIds.length) return;
     this.lobby.hide();

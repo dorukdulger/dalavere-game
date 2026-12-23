@@ -1,25 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { STEP, buildLoopTrack, trackCharacter } from '../src/shared/expensive-car/track';
-import { THEMES, THEME_IDS, loopOptions, pickTheme, trackSeed } from '../src/shared/expensive-car/themes';
+import { THEMES, THEME_IDS, loopOptions, raceTheme, trackSeed } from '../src/shared/expensive-car/themes';
 import { makeRng } from '../src/shared/rng';
 import { CAR_TUNING as T } from '../src/shared/expensive-car/tuning';
 
 const base = { minRadius: T.minCurveRadius, minGap: T.minTrackGap };
 
 describe('Pahalı Araba pist temaları', () => {
-  it('rastgele: aynı tohum aynı tema, tohumlar dört temayı da kapsar', () => {
-    expect(pickTheme(12345)).toBe(pickTheme(12345));
-    const seen = new Map<string, number>();
+  it('bir oyunun yarışları hep farklı haritada, ilk harita dört temadan biri', () => {
+    const first = new Map<string, number>();
     for (let s = 0; s < 400; s++) {
-      const id = pickTheme(Math.floor(s * 2654435.761) >>> 0);
-      seen.set(id, (seen.get(id) ?? 0) + 1);
+      const seed = Math.floor(s * 2654435.761) >>> 0;
+      const maps = [1, 2, 3, 4].map((race) => raceTheme(seed, race));
+      expect(new Set(maps).size).toBe(4);
+      expect(raceTheme(seed, 1)).toBe(maps[0]);
+      first.set(maps[0]!, (first.get(maps[0]!) ?? 0) + 1);
     }
-    for (const id of THEME_IDS) expect(seen.get(id) ?? 0, id).toBeGreaterThan(50);
-  });
-
-  it('seçilen tema tohumdan bağımsız', () => {
-    for (const id of THEME_IDS) expect(pickTheme(7, id)).toBe(id);
-    expect(pickTheme(7, 'rastgele')).toBe(pickTheme(7));
+    for (const id of THEME_IDS) expect(first.get(id) ?? 0, id).toBeGreaterThan(50);
   });
 
   it('her temanın pisti kapanır, virajı ve karşılıklı duvar aralığı kurala uyar', () => {

@@ -33,7 +33,9 @@ Port değiştirmek için: `set PORT=4000 && npm start` (PowerShell: `$env:PORT=4
 
 ### Ana menü (hub)
 
-Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda pazar tezgâhlarıdır ve alanlara ayrılır (Sohbet, Hızlı Oyunlar, Aksiyon): **yönetici** karakteriyle bir alanın önünde durunca oyunları açılır, oyunun önünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, aksiyon oyunları en az 3, **Karışık Gece** 10/20/30 oyun ya da **Özel Seçim**), sonra Başlat tabelasının önünde durur. Fareyle tıklamak da olur.
+Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda pazar tezgâhlarıdır ve alanlara ayrılır (Sohbet, Hızlı Oyunlar, Aksiyon): **yönetici** karakteriyle bir alanın önünde durunca oyunları açılır, oyunun önünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, aksiyon oyunları en az 3, **Game Show** 13/20/26 oyun ya da **Özel Seçim**), sonra Başlat tabelasının önünde durur. Fareyle tıklamak da olur.
+
+**Game Show** bir yarışma programıdır: sunucu yarışmacıları sahneye alır, her oyunu genel sıralamanın sonuncusu telefonundan seçer (o oyunda kendi puanı 1,5 kat), bölüm sonlarında puanlar sondan başa açıklanır ve reklam arası verilir. Son 3 oyun puanların iki kat olduğu Büyük Final'dir. 13 oyunluk gecede her oyun bir kez oynanır.
 
 Yönetici ilk giren kişidir; sağdaki katılımcı listesinde bir isme tıklayınca ya da yöneticinin telefonundan başkasına geçer. Tanıtımda "Beklemeden başla", aralarda "Geç", gece sonunda "Tekrar oyna" / "Başka oyun seç" onun telefonunda çıkar.
 
@@ -64,7 +66,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar; haritalar ve kayganlık) | `B`, `MAPS` → [gift-bomb/sim.ts](src/host/minigames/gift-bomb/sim.ts); karanlık → `DARK` [gift-bomb/index.ts](src/host/minigames/gift-bomb/index.ts) |
 | Aksiyon oyunlarının iç tur sayısı | `rounds` → [registry.ts](src/host/minigames/registry.ts); ara tablo süresi → [series.ts](src/host/minigames/series.ts) |
 | Meme durum eşikleri (4.1) | [situations.ts](src/host/situations.ts) |
-| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (10 sn), köşe boyutu (`CORNER_SIZE`), yer değiştirmesi [corner-spot.ts](src/host/corner-spot.ts), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS`, oyun sonundaki olay klibi sayısı `RESULT_EVENTS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
+| Meme süreleri (köşe 15 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (10 sn), köşe boyutu (`CORNER_SIZE`), yer değiştirmesi [corner-spot.ts](src/host/corner-spot.ts), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS`, oyun sonundaki olay klibi sayısı `RESULT_EVENTS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
 
 `npm run dev` açıkken dosyayı kaydet, büyük ekran yenilenir; test panelinden hemen dene.
 
@@ -107,7 +109,7 @@ Paketi yenilemek (repo sahibi): `npm run memes` → `npm run memes:pack` → `co
 
 Klibi olmayan durum hata vermez: sıradaki uygun duruma geçilir, hiçbiri yoksa meme aşaması atlanır.
 
-Gece boyunca önce **görülmemiş** klipler seçilir. 10+ turluk gecede sonuna kadar görülmemiş kalanlar jenerikten önce "🎬 Kesilen Sahneler" olarak kısa kısa gösterilir (Boşluk: sıradaki, Escape: hepsini geç).
+Her klibin gecede **bir oynama hakkı** var; durumun bütün klipleri birer kez oynayınca rastgele tekrar ederler. Oyun içi köşe klipleri bundan muaf. 10+ turluk gecede sonuna kadar görülmemiş kalanlar jenerikten önce "🎬 Kesilen Sahneler" olarak kısa kısa gösterilir (Boşluk: sıradaki, Escape: hepsini geç).
 
 ## Film kareleri
 
@@ -170,6 +172,7 @@ Yeni mini oyun: `src/host/minigames/<kimlik>/` altında `MiniGame` arayüzünü 
 ## Teşekkür ve lisanslar
 
 - Zoomies, [gamebuddies.io](https://gamebuddies.io/games/zoomies) oyunundan esinlenmiştir.
+- Trampet, fanfar ve müzikler: BigSoundBank ve OpenGameArt (CC0), liste [public/sounds/KAYNAKLAR.md](public/sounds/KAYNAKLAR.md).
 - Renk Hafızası fikri [dialed.gg](https://dialed.gg) oyunlarından esinlenmiştir.
 
 Kod [MIT lisansı](LICENSE) ile açıktır (klipler hariç, bkz. Memeler).

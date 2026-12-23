@@ -9,13 +9,21 @@ const GAMES: PlanGame[] = [
   ...['nadir', 'yil', 'dedikodu'].map((id) => ({ id, kind: 'social' as const })),
 ];
 
-describe('Karışık Gece planı', () => {
-  it('sakin ve aksiyon sırayla gelir, aksiyonla biter, 10 oyunda tekrar yok', () => {
-    for (const total of [10, 20, 30]) for (let seed = 0; seed < 200; seed++) {
+describe('Game Show planı', () => {
+  it('her oyun tekrar başlamadan bir kez gelir, sakinle aksiyon karışır, aksiyonla biter', () => {
+    for (const total of [13, 20, 26]) for (let seed = 0; seed < 200; seed++) {
       const plan = planNight(total, GAMES, makeRng(seed));
       expect(plan).toHaveLength(total);
-      plan.forEach((id, i) => expect(ACTION.includes(id), `${i} ${plan.join(' ')}`).toBe(i % 2 === 1));
-      expect(new Set(plan.slice(0, 10)).size).toBe(10);
+      expect(new Set(plan.slice(0, 13)).size).toBe(13);
+      if (total === 26) expect(new Set(plan.slice(13)).size).toBe(13);
+      expect(ACTION).toContain(plan.at(-1));
+      plan.forEach((id, i) => {
+        expect(id).not.toBe(plan[i - 1]);
+        // En çok iki sakin oyun art arda, iki aksiyon art arda hiç
+        const run = plan.slice(i, i + 3).map((x) => ACTION.includes(x));
+        if (run.length === 3) expect(run.some(Boolean), plan.join(' ')).toBe(true);
+        expect(run[0] && run[1]).toBeFalsy();
+      });
     }
   });
 

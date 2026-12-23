@@ -2,6 +2,7 @@ import { FRAMES_PER_FILM, MIN_FRAMES, filmSlug } from '../../../shared/film-fram
 import type { GameContext } from '../types';
 import { loadContent } from '../_party/content';
 import { TypedQuizGame, type TypedQuestion } from '../_party/typed-quiz';
+import { suggestionName } from '../../../shared/text';
 import { filmAliases, filmLabel, filmSuggestions, seriesNames, seriesSiblings, type Film } from '../_party/films';
 
 export const META = {
@@ -21,12 +22,14 @@ export class FilmFrame extends TypedQuizGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Kareler zordan kolaya açılır', 'Yaz, listeden seç (tek hakkın var)', 'Türkçe ya da İngilizce ad olur'];
+  controlsLegend = ['Kareler *zordan kolaya* açılır', 'Yaz, listeden seç: *tek hakkın var*', 'Türkçe ya da İngilizce ad olur'];
   protected questionTime = 28;
   protected revealTime = 5;
   private emojis: EmojiEntry[] = [];
   private films: Film[] = [];
   private names: string[] = [];
+  /** Emoji sorularında cevap serinin geneli de olabilir */
+  private emojiNames: string[] = [];
   private frames: Record<string, string[]> = {};
   /** Önden indirilen kareler (çöp toplanmasın diye tutulur) */
   private preloaded: HTMLImageElement[] = [];
@@ -42,7 +45,8 @@ export class FilmFrame extends TypedQuizGame {
     for (const e of emojis) if (!known.has(e.answer)) this.films.push({ tr: e.answer });
     this.emojis = emojis.filter((e) => e.emoji && e.answer);
     this.frames = frames;
-    this.names = filmSuggestions(this.films);
+    this.names = filmSuggestions(films.filter((f) => f.tr));
+    this.emojiNames = filmSuggestions(this.films, true);
     await super.init(ctx);
   }
 
@@ -88,13 +92,13 @@ export class FilmFrame extends TypedQuizGame {
         answer: e.answer,
         accept: [...filmAliases(film), ...(e.series ? seriesNames(this.films, film) : []), ...(e.accept ?? [])],
         shown: filmLabel(film),
-        suggestions: this.names,
+        suggestions: this.emojiNames,
       };
     });
   }
 
   protected wrongGuess(): string {
-    return this.rng.pick(this.names);
+    return suggestionName(this.rng.pick(this.names));
   }
 
   dispose(): void {

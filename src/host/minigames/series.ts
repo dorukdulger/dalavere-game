@@ -80,7 +80,7 @@ export class Series implements MiniGame {
   private async load() {
     const hud = document.createElement('div');
     this.ctx.hud.prepend(hud);
-    await this.game.init({ ...this.ctx, hud, round: this.round, seed: (this.ctx.seed + (this.round - 1) * 7919) % 2 ** 31 });
+    await this.game.init({ ...this.ctx, hud, round: this.round, firstSeed: this.ctx.seed, seed: (this.ctx.seed + (this.round - 1) * 7919) % 2 ** 31 });
   }
 
   start() {

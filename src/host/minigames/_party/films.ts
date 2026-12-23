@@ -1,3 +1,5 @@
+import { byName } from '../../../shared/text';
+
 /** content/films.json: Türkçe ad + İngilizce ad + bilinen diğer adlar + seri. */
 export interface Film {
   tr: string;
@@ -11,15 +13,15 @@ export interface Film {
   isSeries?: boolean;
 }
 
-/** Telefondaki öneri listesi: Türkçe ve İngilizce adlar (ikisi de doğru sayılır) */
-export function filmSuggestions(films: Film[]): string[] {
-  const out = new Set<string>();
-  for (const f of films) {
-    out.add(f.tr);
-    if (f.en) out.add(f.en);
-    for (const a of f.aka ?? []) out.add(a); // "Half-Blood Prince", "Harry Potter 3" gibi adlar da aranabilsin
-  }
-  return [...out].sort((a, b) => a.localeCompare(b, 'tr'));
+/**
+ * Telefondaki öneri listesi: her film TEK satır, Türkçe adıyla. İngilizce ve diğer adları ("Ice Age 2") aranır,
+ * ayrı satır olmaz. Serinin geneli ("Harry Potter") bir film olmadığından yalnız withSeries ile gelir (emoji soruları).
+ */
+export function filmSuggestions(films: Film[], withSeries = false): string[] {
+  return films
+    .filter((f) => withSeries || !f.isSeries)
+    .map((f) => [...new Set([f.tr, ...filmAliases(f)])].join('|'))
+    .sort(byName);
 }
 
 /** Bu filmin kabul edilen tüm yazımları (Türkçe hariç) */

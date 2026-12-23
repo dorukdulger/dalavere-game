@@ -34,7 +34,7 @@ export class RareAnswer extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Yazmaya başla, listeden seç', `Herkesin bildiği cevap +1, en az bilinen +${MAX_POINTS}`, 'Aynı cevabı yazanlar puanı bölüşür'];
+  controlsLegend = ['Yazmaya başla, *listeden seç*', `Herkesin bildiği +1, *en az bilinen +${MAX_POINTS}*`, 'Aynı cevabı yazanlar puanı *bölüşür*'];
   layout: ControlLayout = this.writeLayout(-1, []);
   private prompts: Prompt[] = [];
   private all: Prompt[] = [];

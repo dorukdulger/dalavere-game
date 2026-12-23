@@ -36,7 +36,7 @@ const AREAS: Record<AreaId, { title: string; color: string }> = {
 const gamesOf = (area: AreaId) => MINI_GAMES.filter((g) => g.kind === area);
 
 /**
- * Tek oyun için tur seçenekleri; karışık gece dokümandaki 10/20/30 oyun.
+ * Tek oyun için tur seçenekleri; Game Show'unkiler ROUND_OPTIONS.
  * Aksiyonda bunlar oyunun iç turlarıdır (series.ts) ve en az 3'tür: gece için yine tek oyun sayılır.
  */
 const inner = (id: string) => gameById(id)?.rounds;
@@ -45,8 +45,8 @@ const roundOptions = (id: string) => (inner(id) ? [3, 5, 10] : [1, 3, 5, 10]);
 const turnsOf = (id: string, rounds: number) => (inner(id) ? [turnOf(id, rounds)] : Array<string>(rounds).fill(id));
 const DEFAULT_SINGLE_ROUNDS = 3;
 
-/** Tahmini süre: aksiyonun iç turu ~1,3 dk, öteki oyunlar ~2,5, karışık gecede oyun başına ~3 */
-const minutes = (rounds: number, id?: string) => Math.max(2, Math.round(rounds * (!id ? 3 : inner(id) ? 1.3 : 2.5)));
+/** Tahmini süre: aksiyonun iç turu ~1,3 dk, öteki oyunlar ~2,5, Game Show'da (seçim ve aralarla) oyun başına ~3,5 */
+const minutes = (rounds: number, id?: string) => Math.max(2, Math.round(rounds * (!id ? 3.5 : inner(id) ? 1.3 : 2.5)));
 
 /** Yürüme alanı: tezgâhların önünden kameraya kadar bütün meydan */
 const AREA = { x0: -17, x1: 17, z0: -3.5, z1: 16.5 };
@@ -121,7 +121,7 @@ export class Lobby {
   private port = location.port ? Number(location.port) : 80;
   private ip = store.get('yp_ip') ?? '';
   private roundsSingle = Number(store.get('yp_rounds_single')) || DEFAULT_SINGLE_ROUNDS;
-  private roundsMixed = Number(store.get('yp_rounds')) || DEFAULT_ROUNDS;
+  private roundsMixed: number = ROUND_OPTIONS.find((n) => n === Number(store.get('yp_rounds'))) ?? DEFAULT_ROUNDS;
   private stalls = new StallBoard({
     hold: (k) => this.app.sfx.tone(420 + 420 * k, 0.09, 'triangle', 0.12),
     chosen: () => this.app.sfx.coin(),
@@ -209,12 +209,12 @@ export class Lobby {
     this.renderChoice();
   }
 
-  /** Meydanın girişi: üç oyun alanı, karışık gece, özel seçim (varsa yarım kalan gece) */
+  /** Meydanın girişi: üç oyun alanı, Game Show, özel seçim (varsa yarım kalan gece) */
   private menuStalls(): Stall[] {
     const list = this.row([
       this.areaStall('social'),
       this.areaStall('quick'),
-      { id: 'mixed', title: 'Karışık Gece', sub: 'Hepsi, karışık', icons: ['🎲', '🎄', '🎲'], color: PEMBE, tell: ['Karışık Gece', 'Bir sakin oyun, bir aksiyon oyunu'], pick: () => this.setChoice({ kind: 'mixed' }) },
+      { id: 'mixed', title: 'Game Show', sub: 'Bütün oyunlar', icons: ['🎲', '🎄', '🎲'], color: PEMBE, tell: ['Game Show', 'Bütün oyunlar, sunucu, koz ve Büyük Final'], pick: () => this.setChoice({ kind: 'mixed' }) },
       this.areaStall('action'),
       { id: 'custom', title: 'Özel Seçim', sub: 'Sırayı sen kur', icons: ['📝'], color: MAVI, tell: ['Özel Seçim', 'Oyunları ve sırayı sen kur'], pick: () => this.startCustom() },
     ]);
@@ -244,7 +244,7 @@ export class Lobby {
     if (c.kind !== 'custom') {
       const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : roundOptions(c.id);
       const unit = c.kind === 'mixed' ? 'oyun' : 'tur';
-      list.push(...this.row(options.map((r) => ({ id: `r${r}`, title: `${r} ${unit}`, sub: `~${minutes(r, c.kind === 'single' ? c.id : undefined)} dk`, color, ghost: r !== this.rounds, on: r === this.rounds, pick: () => this.setRounds(r) })), 'post'));
+      list.push(...this.row(options.map((r) => ({ id: `r${r}`, title: `${r} ${unit}`, sub: `${c.kind === 'mixed' && r === MINI_GAMES.length ? 'Her oyun bir kez · ' : ''}~${minutes(r, c.kind === 'single' ? c.id : undefined)} dk`, color, ghost: r !== this.rounds, on: r === this.rounds, pick: () => this.setRounds(r) })), 'post'));
     }
     const can = this.canStart();
     list.push(this.front(0, 11, { id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} ${c.kind === 'mixed' ? 'oyun' : 'tur'}` : undefined, color: PEMBE, disabled: !can, hold: 2, pick: () => this.start() }));
@@ -317,7 +317,7 @@ export class Lobby {
   private goBack() {
     const c = this.choice;
     if (c?.kind !== 'custom') {
-      // Tek oyundan oyunun alanına, karışık geceden meydana dönülür
+      // Tek oyundan oyunun alanına, Game Show'dan meydana dönülür
       this.choice = null;
       return this.openArea(c?.kind === 'single' ? gameById(c.id)!.kind : null);
     }
@@ -415,9 +415,9 @@ export class Lobby {
     head.className = 'chosen';
     head.dataset.game = meta?.id ?? '';
     head.innerHTML = `<span class="ic">${meta?.icon ?? (c.kind === 'custom' ? '🧩' : '🎲')}</span><div><b></b><small></small></div>`;
-    head.querySelector('b')!.textContent = meta?.title ?? (c.kind === 'custom' ? 'Özel Seçim' : 'Karışık Gece');
+    head.querySelector('b')!.textContent = meta?.title ?? (c.kind === 'custom' ? 'Özel Seçim' : 'Game Show');
     head.querySelector('small')!.textContent = meta?.rule
-      ?? (c.kind === 'custom' ? c.items.map((it) => `${gameById(it.id)?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}`).join(' → ') : 'Bir sakin oyun, bir aksiyon oyunu');
+      ?? (c.kind === 'custom' ? c.items.map((it) => `${gameById(it.id)?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}`).join(' → ') : 'Bütün oyunlar, sunucu, koz ve Büyük Final');
     const back = document.createElement('button');
     back.className = 'back';
     back.textContent = c.kind === 'custom' ? '← Sırayı düzenle' : '← Oyun değiştir';

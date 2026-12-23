@@ -21,6 +21,8 @@ export interface PartyStep {
   exit?(): void;
 }
 
+const COUNT_SECONDS = 3;
+
 export const OPTION_COLORS = ['#ff3fa4', '#23d5ff', '#ffb020', '#5dff8a'];
 export const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -48,6 +50,7 @@ export abstract class PartyGame implements MiniGame {
   private t = 0;
   private finished = false;
   private started = false;
+  private count = 0;
   private prevButtons = new Map<string, Record<string, boolean>>();
   private botRelease = new Set<string>();
   private memesUsed = new Set<string>();
@@ -92,8 +95,25 @@ export abstract class PartyGame implements MiniGame {
     this.renderChips(() => undefined);
   }
 
+  /** Herkes hazır → 3, 2, 1 → oyun (kullanıcı, Aralık 23: "dan diye başlıyor"). 3B oyunların geri sayımı kendi sahnesinde */
   start(): void {
+    this.count = COUNT_SECONDS;
+    this.setLabel('');
+    this.lockAll('Hazırlan…');
+  }
+
+  private countDown(dt: number) {
+    const before = Math.ceil(this.count);
+    this.count -= dt;
+    const n = Math.ceil(this.count);
+    if (n > 0 && (n !== before || !this.main.querySelector('.pcount'))) {
+      this.setMain(`<div class="pcount">${n}</div>`);
+      this.ctx.sfx.tone(520, 0.18, 'square', 0.22);
+    }
+    if (n > 0) return;
+    this.count = 0;
     this.started = true;
+    this.ctx.sfx.go();
     this.next();
   }
 
@@ -107,6 +127,7 @@ export abstract class PartyGame implements MiniGame {
   }
 
   update(dt: number): void {
+    if (this.count > 0) return this.countDown(dt);
     if (!this.started || this.finished) return;
     const step = this.steps[this.idx];
     if (!step) return;
