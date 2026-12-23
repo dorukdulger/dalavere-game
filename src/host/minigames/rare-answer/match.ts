@@ -95,24 +95,22 @@ export function startsWithLetter(raw: string, letter: string): boolean {
   return normalizeAnswer(raw)[0] === normalizeAnswer(letter)[0];
 }
 
-/** Cevabın genel bilinirliği: 0 herkesin aklına gelir · 1 az bilinir · 2 nadir */
-export type Rarity = 0 | 1 | 2;
-export const RARITY = [
-  { name: 'yaygın', points: 1 },
-  { name: 'az bilinen', points: 3 },
-  { name: 'nadir', points: 5 },
-] as const;
+/** En bilinen cevap 1, en az bilinen bu kadar puan */
+export const MAX_POINTS = 5;
 /** Listede olmayan ama kabul edilen cevap: gerçekten nadir mi, yoksa yanlış mı belli değil */
-const UNLISTED: Rarity = 1;
+export const UNLISTED_POINTS = 3;
 
-/** answers çok bilinenden nadire sıralı; tiers: [yaygın sayısı, az bilinen sayısı], kalanı nadir */
-export function rarityOf(display: string, listed: boolean, answers: readonly string[], tiers: readonly [number, number]): Rarity {
-  const i = listed ? answers.findIndex((a) => a.split('|')[0]!.trim() === display) : -1;
-  if (i < 0) return UNLISTED;
-  return i < tiers[0] ? 0 : i < tiers[0] + tiers[1] ? 1 : 2;
+/** Cevabın bilinirlik sırası (1: en bilinen). answers ölçülen bilinirliğe göre çoktan aza sıralıdır. Listede yoksa 0 */
+export function rankOf(display: string, answers: readonly string[]): number {
+  return answers.findIndex((a) => a.split('|')[0]!.trim() === display) + 1;
 }
 
-/** Nadir cevap çok puan; aynı cevabı yazanlar puanı bölüşür (aşağı yuvarlanır) */
-export function pointsFor(rarity: Rarity, count: number): number {
-  return Math.floor(RARITY[rarity].points / Math.max(1, count));
+/** Liste beş eşit dilime bölünür: en bilinen beşte bir 1 puan, en az bilinen beşte bir 5 puan */
+export function worthOf(rank: number, total: number): number {
+  return rank < 1 ? UNLISTED_POINTS : 1 + Math.floor(((rank - 1) * MAX_POINTS) / total);
+}
+
+/** Aynı cevabı yazanlar puanı bölüşür (aşağı yuvarlanır) */
+export function shareOf(worth: number, count: number): number {
+  return Math.floor(worth / Math.max(1, count));
 }

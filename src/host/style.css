@@ -282,18 +282,15 @@ body:has(.meme-full, .meme-corner) .settings { opacity: 0; pointer-events: none;
 .meme-cap { flex: none; min-height: 6.6rem; display: grid; place-content: center; padding: .7rem 3rem .9rem; text-align: center; font-size: 2.9rem; line-height: 1.12; font-weight: 800; text-wrap: balance; }
 .meme-cap.long { font-size: 2.1rem; }
 .meme-skip { position: absolute; top: 1rem; right: 1.2rem; font-size: .9rem; color: #fff8; }
-/* Köşe klibi: sol altta, oyuncu listesinin altında; kutu videonun kendi en-boy oranına göre JS ile boyutlanır (memes.ts → CORNER_SIZE). Kesilmez. */
-.meme-corner { position: fixed; left: 1.2rem; bottom: 1.4rem; width: 30vw; z-index: 22; border-radius: .7rem; overflow: hidden;
-  background: #000; animation: slidein .3s cubic-bezier(.2,1.4,.4,1); }
-.meme-corner .meme-media { height: 40vh; }
-.meme-corner.out { transform: translateX(-120%); transition: transform .3s; }
-.meme-corner-cap { padding: .5rem .8rem .6rem; font-weight: 800; font-size: 1.4rem; line-height: 1.15; text-align: center; text-wrap: balance; }
-@keyframes slidein { from { transform: translateX(-120%); } }
-body:has(.meme-corner:not(.out)) .race-hud .minimap { opacity: 0; }
+/* Köşe klibi: yeri ve boyu JS'ten gelir (memes.ts, corner-spot.ts); videonun kendi oranında, kesilmez. .ghost: altında oyuncu var */
+.meme-corner { position: fixed; z-index: 22; border-radius: .7rem; overflow: hidden; background: #000; transition: opacity .13s; animation: belir .25s ease-out; }
+.meme-corner.ghost { opacity: .3; }
+.meme-corner.move { opacity: 0; }
+.meme-corner.out { opacity: 0; transition: opacity .3s; }
+.meme-corner-cap { padding: .35em .6em .45em; font-weight: 800; font-size: 1.3em; line-height: 1.15; text-align: center; text-wrap: balance; }
 
 /* ---- Kısa parti oyunları (DOM tabanlı, herkes hep ekranda) ---- */
-/* Köşe klibi çalarken sayfa küçülüp sağa çekilir (memes.ts --klip); açılan yer aynı zemin */
-.party { transform: scale(calc(1 - var(--klip, 0))); transform-origin: right center; transition: transform .35s; box-shadow: 0 0 0 100vmax var(--zemin); position: fixed; inset: 0; display: flex; flex-direction: column; padding: 1.8rem 2.6rem 1.8rem; background: var(--zemin); pointer-events: none; }
+.party { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 1.8rem 2.6rem 1.8rem; background: var(--zemin); pointer-events: none; }
 .party .ptop { display: flex; align-items: center; gap: 1.8rem; flex: none; }
 .party .plabel { font-size: 1.6rem; font-weight: 700; white-space: nowrap; opacity: .8; }
 .party .ptimer { flex: 1; height: .4rem; border-radius: 1rem; background: #ffffff26; overflow: hidden; }

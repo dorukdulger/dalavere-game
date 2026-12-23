@@ -194,7 +194,7 @@ export class ReverseEscalator implements MiniGame {
     this.buildHud();
     this.fitCamera();
     window.addEventListener('resize', this.onResize);
-    ctx.stage.show({ scene: this.scene, camera: this.camera, spare: 0.17 });
+    ctx.stage.show({ scene: this.scene, camera: this.camera, actors: () => [...this.runners.values()].filter((r) => !r.out).map((r) => r.char.root.position) });
     for (const p of ctx.players) ctx.setHint(p.id, 'Sırayla SOL-SAĞ! Valiz gelince ⬆️ ZIPLA');
   }
 

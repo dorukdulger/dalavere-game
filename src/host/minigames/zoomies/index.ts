@@ -140,7 +140,7 @@ export class Zoomies implements MiniGame {
     this.phase = 'ready';
     this.fitCamera(this.sim.H, true);
     window.addEventListener('resize', this.onResize);
-    ctx.stage.show({ scene: this.world.scene, camera: this.camera, spare: 0.24 });
+    ctx.stage.show({ scene: this.world.scene, camera: this.camera, actors: () => this.sim.riders.filter((r) => r.alive) });
     this.updateHud(0, true);
     this.fitCamera(this.sim.H, true); // show() en-boy oranını sıfırlar; skor listesine göre yeniden kur
     for (const p of ctx.players) ctx.setControls(p.id, PLAY_LAYOUT, 'Motorun ekranında: hep ileri gider, SOL/SAĞ ile dön');

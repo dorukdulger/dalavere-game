@@ -133,7 +133,7 @@ export class GiftBomb implements MiniGame {
     this.buildHud();
     this.draw(0);
     this.updateHud(0, true);
-    this.view = { scene: this.scene, camera: this.camera, spare: 0.1, room: this.listEdge() };
+    this.view = { scene: this.scene, camera: this.camera, spare: 0.1, room: this.listEdge(), actors: () => this.sim.alive() };
     ctx.stage.show(this.view);
     for (const p of ctx.players) ctx.setHint(p.id, 'Hediye sende değilse kaç!');
   }

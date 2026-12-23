@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { answerNames, buildAnswerIndex, canonicalAnswer, groupAnswers, normalizeAnswer, pointsFor, rarityOf, sameAnswer, startsWithLetter } from '../src/host/minigames/rare-answer/match';
+import { answerNames, buildAnswerIndex, canonicalAnswer, groupAnswers, normalizeAnswer, rankOf, sameAnswer, shareOf, startsWithLetter, worthOf } from '../src/host/minigames/rare-answer/match';
 
 describe('Nadir Cevap eşleştirme', () => {
   it('Türkçe harf, büyük harf, noktalama ve boşluk farkını yok sayar', () => {
@@ -24,13 +24,13 @@ describe('Nadir Cevap eşleştirme', () => {
     expect(g[0]!.key).toBe('yenidunya'); // en nadir önce
   });
 
-  it('puan nadirliğe göre: yaygın 1, az bilinen 3, nadir 5; aynı cevabı yazanlar bölüşür', () => {
+  it('puan bilinirlik sırasından: en bilinen 1, en az bilinen 5; aynı cevabı yazanlar bölüşür', () => {
     const list = ['Mısır', 'Meksika', 'Malta', 'Mauritius|Morityus'];
-    expect(['Mısır', 'Meksika', 'Malta', 'Mauritius'].map((a) => rarityOf(a, true, list, [1, 2]))).toEqual([0, 1, 1, 2]);
-    expect(rarityOf('Mars', false, list, [1, 2])).toBe(1); // listede yok ama yönetici saymış
-    expect([1, 2, 3, 6].map((n) => pointsFor(2, n))).toEqual([5, 2, 1, 0]);
-    expect([1, 2, 3].map((n) => pointsFor(1, n))).toEqual([3, 1, 1]);
-    expect([1, 2].map((n) => pointsFor(0, n))).toEqual([1, 0]);
+    expect(['Mısır', 'Mauritius', 'Mars'].map((a) => rankOf(a, list))).toEqual([1, 4, 0]);
+    expect(Array.from({ length: 10 }, (_, i) => worthOf(i + 1, 10))).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect([worthOf(1, 63), worthOf(63, 63)]).toEqual([1, 5]);
+    expect(worthOf(0, 10)).toBe(3); // listede yok ama yönetici saymış
+    expect([1, 2, 3, 6].map((n) => shareOf(5, n))).toEqual([5, 2, 1, 0]);
   });
 
   it('listeden seçim: farklı yazılan aynı cevap tek grupta, listede olmayan işaretli', () => {
@@ -54,7 +54,7 @@ describe('Nadir Cevap eşleştirme', () => {
 });
 
 describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
-  const prompts: { prompt: string; starts?: string; answers: string[]; tiers: [number, number] }[] = JSON.parse(readFileSync('content/rare-prompts.json', 'utf8'));
+  const prompts: { prompt: string; starts?: string; answers: string[] }[] = JSON.parse(readFileSync('content/rare-prompts.json', 'utf8'));
 
   it('sorular dar: her birinde 10-70 geçerli cevap var, soru metni tekrarlanmaz', () => {
     for (const p of prompts) {
@@ -65,13 +65,13 @@ describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
     expect(prompts.length).toBeGreaterThanOrEqual(50);
   });
 
-  it('her soruda üç nadirlik kademesi de var; yaygınlar listenin yarısını geçmez', () => {
-    for (const p of prompts) {
-      const [common, mid] = p.tiers;
-      const rare = p.answers.length - common - mid;
-      expect(Math.min(common, mid, rare), p.prompt).toBeGreaterThanOrEqual(2);
-      expect(common, p.prompt).toBeLessThanOrEqual(p.answers.length / 2);
-    }
+  it('sıra ölçülen bilinirliği izler: herkesin bildiği başta, az bilinen sonda', () => {
+    const place = (q: string, a: string) => {
+      const list = prompts.find((p) => p.prompt === q)!.answers;
+      return rankOf(a, list) / list.length;
+    };
+    expect(place('M ile başlayan bir ülke', 'Mısır')).toBeLessThan(0.4);
+    expect(place('M ile başlayan bir ülke', 'Mikronezya')).toBeGreaterThan(0.6);
   });
 
   it('harfli sorularda her cevap o harfle başlar ve soru metni harfi söyler', () => {

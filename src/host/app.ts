@@ -27,7 +27,7 @@ export class HostApp {
   constructor(readonly debug: boolean) {
     this.stage = new Stage(document.getElementById('stage')!);
     // Deneme videoları yalnızca test modunda kullanılır.
-    this.memes = new MemeManager(this.sfx, debug, (left) => this.stage.makeRoom(left));
+    this.memes = new MemeManager(this.sfx, debug, () => this.stage.actors());
     this.lobby = new Lobby(this);
     new SettingsPanel({ setMusic: (on) => this.memes.setMusicEnabled(on), toast: (m) => this.toast(m) });
     if (debug) this.debugPanel = new DebugPanel(this);

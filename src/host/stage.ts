@@ -3,11 +3,16 @@ import * as THREE from 'three';
 export interface SceneView {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  /** Görüntünün solunda oyun alanı olmayan pay (0..1): oyuncu listesinin altı. Köşe klibi önce buraya sığar */
+  /** Görüntünün solunda oyun alanı olmayan pay (0..1): room önce burayı kullanır */
   spare?: number;
   /** Oyuncu listesinin sağ kenarı (0..1): liste uzayınca da oyun alanının üstüne binmesin diye görüntü hep bunun sağında kalır */
   room?: number;
+  /** Oyundaki herkesin yeri (dünya): köşe klibi üstlerine binmez, başka köşeye geçer */
+  actors?: () => Iterable<{ x: number; y?: number; z: number }>;
 }
+
+/** Karakterin dünyadaki yarıçapı (adı ve elindekiyle) ve gövde ortasının yüksekliği */
+const ACTOR = { r: 2, y: 1.6 };
 
 /**
  * Ton eğrisi: koyular ve orta tonlar olduğu gibi kalır, yalnız 0,8 üstü yumuşakça bükülür (parlak kar ve ışıklar patlamaz).
@@ -29,6 +34,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 
 const KEEP = new THREE.Matrix4();
 const SQUEEZE = new THREE.Matrix4();
+const POINT = new THREE.Vector3();
 
 /** Tek WebGL renderer; o an hangi sahne gösterilecekse onu çizer. */
 export class Stage {
@@ -43,9 +49,10 @@ export class Stage {
   /** 0 tam · 1 düşük çözünürlük · 2 ayrıca gölgesiz */
   quality = 0;
   private slow = 0;
-  /** Ekranın solunda köşe klibine ayrılan pay (0..1): istenen ve şu anki (yumuşak geçer) */
-  private asideWant = 0;
+  /** Ekranın solunda oyuncu listesine ayrılan pay (0..1), yumuşak geçer */
   private aside = 0;
+  /** render'da görüntüye uygulanan sıkıştırma (1: yok) */
+  private squeeze = 1;
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -80,16 +87,33 @@ export class Stage {
     }
   }
 
-  /** Köşe klibi çalarken oyun görüntüsü sağdaki boş alana sığdırılır: klip hiçbir oyuncuyu örtmez. 0: tam ekran */
-  makeRoom(left: number) {
-    this.asideWant = left;
+  /** Oyundakilerin ekrandaki yeri ve yarıçapı (px). Ekran dışındakiler gelmez. */
+  actors(): { x: number; y: number; r: number }[] {
+    const view = this.view;
+    if (!view?.actors) return [];
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const cam = view.camera;
+    const k = this.squeeze;
+    const out: { x: number; y: number; r: number }[] = [];
+    for (const p of view.actors()) {
+      POINT.set(p.x, (p.y ?? 0) + ACTOR.y, p.z).applyMatrix4(cam.matrixWorldInverse);
+      const depth = -POINT.z;
+      if (depth < cam.near) continue;
+      const r = (ACTOR.r * cam.projectionMatrix.elements[5]! * k * H) / (2 * depth);
+      POINT.applyMatrix4(cam.projectionMatrix);
+      const x = ((POINT.x * k + 1 - k + 1) / 2) * W;
+      const y = ((1 - POINT.y * k) / 2) * H;
+      if (x > -r && x < W + r && y > -r && y < H + r) out.push({ x, y, r });
+    }
+    return out;
   }
 
   /** Oyunun kamerasına dokunmadan yalnız çizimde: görüntünün [spare, 1] bölümü ekranın [aside, 1] bölümüne iner */
   private render(view: SceneView, dt: number) {
-    this.aside += (Math.max(this.asideWant, view.room ?? 0) - this.aside) * Math.min(1, dt * 9);
+    this.aside += ((view.room ?? 0) - this.aside) * Math.min(1, dt * 9);
     const spare = view.spare ?? 0;
-    const k = Math.min(1, (1 - this.aside) / (1 - spare));
+    const k = (this.squeeze = Math.min(1, (1 - this.aside) / (1 - spare)));
     if (k > 0.999) return this.renderer.render(view.scene, view.camera);
     const { projectionMatrix: m, projectionMatrixInverse: inv } = view.camera;
     KEEP.copy(m);

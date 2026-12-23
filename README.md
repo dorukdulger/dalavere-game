@@ -64,7 +64,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar; haritalar ve kayganlık) | `B`, `MAPS` → [gift-bomb/sim.ts](src/host/minigames/gift-bomb/sim.ts); karanlık → `DARK` [gift-bomb/index.ts](src/host/minigames/gift-bomb/index.ts) |
 | Aksiyon oyunlarının iç tur sayısı | `rounds` → [registry.ts](src/host/minigames/registry.ts); ara tablo süresi → [series.ts](src/host/minigames/series.ts) |
 | Meme durum eşikleri (4.1) | [situations.ts](src/host/situations.ts) |
-| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (10 sn), köşe boyutu (`CORNER_SIZE`), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS` oyun sonundaki olay klibi sayısı `RESULT_EVENTS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
+| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (10 sn), köşe boyutu (`CORNER_SIZE`), yer değiştirmesi [corner-spot.ts](src/host/corner-spot.ts), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS`, oyun sonundaki olay klibi sayısı `RESULT_EVENTS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
 
 `npm run dev` açıkken dosyayı kaydet, büyük ekran yenilenir; test panelinden hemen dene.
 
@@ -80,7 +80,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | `content/trivia-words.json` | Bilgi Yarışması'nın kelime soruları: `{ "q": "ipucu", "a": "cevap", "accept"? }` (3-12 harf) |
 | `content/trivia.json` | Bilgi Yarışması'nın yazmalı soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
 | `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |
-| `content/rare-prompts.json` | Nadir Cevap soruları (dar tut: 10-70 cevap); `answers`: geçerli cevap listesi, yaygından nadire sıralı, eş anlamlılar `\|` ile (`"Kıbrıs\|Kuzey Kıbrıs\|KKTC"`); `tiers`: `[yaygın sayısı, az bilinen sayısı]`, kalanı nadir (yazılmazsa %40 / %30); `starts`: harfli soruda o harf |
+| `content/rare-prompts.json` | Nadir Cevap soruları (dar tut: 10-70 cevap); `answers`: geçerli cevap listesi, **en bilinenden en az bilinene sıralı** (puan sıradaki yerden gelir, 1-5), eş anlamlılar `\|` ile (`"Kıbrıs\|Kuzey Kıbrıs\|KKTC"`); `source`: `deezer` ya da boş (Vikipedi); `starts`: harfli soruda o harf |
 | `content/year-prompts.json` | Kimin 2026'sı? soruları |
 | `content/gossip.json` | Dedikodu cümleleri: `{1}` `{2}` `{3}` oyuncu adı, `____` boşluk; ad ekleri `{1:in}` Ali'nin, `{1:i}` Ali'yi, `{1:e}` Ali'ye, `{1:de}` Ali'de, `{1:den}` Ali'den, `{1:le}` Ali'yle |
 | `content/memes.txt` | Klip listesi: `durum \| ad \| link \| aralık \| başlık` |
