@@ -1,6 +1,7 @@
 /**
  * Puanlama (saf fonksiyonlar).
- * - Bir turda kesin olarak geçtiğin her kişi için 1 puan. Beraberlikte iki taraf birbirinden puan almaz.
+ * - Her oyunun birincisine verdiği puan bellidir (registry.ts `winPoints`: uzun oyun daha çok), sonuncu 0 alır,
+ *   aradakiler geçtikleri kişi sayısıyla orantılı. Beraberlikte iki taraf birbirini geçmiş sayılmaz.
  * - Son 3 turda puanlar iki katıdır.
  * - Final eşitliği: tur birinciliği sayısı, sonra tur ikinciliği sayısı; hâlâ eşitse paylaşılır.
  */
@@ -12,13 +13,14 @@ export function multiplierFor(roundIndex: number, totalRounds: number): number {
   return totalRounds > 3 && roundIndex >= totalRounds - 3 ? 2 : 1;
 }
 
-/** Tura katılan herkes sıralamada olmalı; olmayanlar 0 alır (sonuçta hiç görünmez). */
-export function roundPoints(ranking: Ranking, multiplier = 1): Record<string, number> {
+/** win: tek başına birincinin puanı. Tura katılan herkes sıralamada olmalı; olmayanlar 0 alır (sonuçta hiç görünmez). */
+export function roundPoints(ranking: Ranking, win: number, multiplier = 1): Record<string, number> {
   const out: Record<string, number> = {};
   let below = ranking.reduce((n, g) => n + g.length, 0);
+  const others = Math.max(1, below - 1);
   for (const group of ranking) {
     below -= group.length;
-    for (const id of group) out[id] = below * multiplier;
+    for (const id of group) out[id] = Math.round((win * below) / others) * multiplier;
   }
   return out;
 }
@@ -81,8 +83,8 @@ export function emptyScores(): ScoreState {
   return { totals: {}, places: {} };
 }
 
-export function applyRound(state: ScoreState, ranking: Ranking, multiplier: number): Record<string, number> {
-  const pts = roundPoints(ranking, multiplier);
+export function applyRound(state: ScoreState, ranking: Ranking, win: number, multiplier: number): Record<string, number> {
+  const pts = roundPoints(ranking, win, multiplier);
   const places = placesFromRanking(ranking);
   for (const [id, p] of Object.entries(pts)) state.totals[id] = (state.totals[id] ?? 0) + p;
   for (const [id, pl] of Object.entries(places)) (state.places[id] ??= []).push(pl);

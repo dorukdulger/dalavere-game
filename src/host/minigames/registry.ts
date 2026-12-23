@@ -51,9 +51,17 @@ export const MINI_GAMES: MiniGameEntry[] = [
   { ...GOSSIP, kind: 'social', hold: 'portrait', make: () => new Gossip() },
 ];
 
+/** Birincinin gece puanı: sakin oyun 1-1,5 dk, aksiyon oyunu 2-3,5 dk sürer */
+const WIN_POINTS = { calm: 20, action: 30 };
+
 /** Gecenin sırasındaki bir oyun: "id" ya da iç tur sayısıyla "id*5" */
 /** Sıradaki oyunun içinde kaç tur var (sakin oyunlarda 1) */
 export const innerRounds = (turn: string) => Number(turn.split('*')[1]) || (gameById(turn)?.rounds ?? 1);
+/** Bu oyunun birincisi kaç puan alır (2 kat hariç). İç tur sayısı değiştirilmişse onunla orantılı: 10 yarış 3 yarıştan değerli */
+export const winPoints = (turn: string) => {
+  const usual = gameById(turn)?.rounds;
+  return usual ? Math.round((WIN_POINTS.action * innerRounds(turn)) / usual) : WIN_POINTS.calm;
+};
 export const turnOf = (id: string, rounds?: number) => (rounds ? `${id}*${rounds}` : id);
 
 /** Hem "id" hem "id*5" ile çalışır */

@@ -14,7 +14,7 @@ export const RESULT_SITUATIONS = [
   'puan-ucurumu',
   /** Biri 4 tur üst üste genel sıralamanın ortasında (kişi başı gecede 1 kez) */
   'orta-sirada',
-  /** Oyunun (blok) toplamında tam 4 puan alan (tek turluk blokta kazanan hariç) */
+  /** Oyunun kendi içinde tam 4 puan toplayan */
   'dort-puan',
   /** Oyunun sıralamasında sonuncu ikili (tam 2 kişi sonda berabere) */
   'son-ikili',

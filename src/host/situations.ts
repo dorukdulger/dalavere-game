@@ -15,8 +15,8 @@ export const SITUATION_THRESHOLDS = {
   closePerformance: 3,
   closeSeconds: 0.5,
   lastFarPerformance: 25,
-  /** basabas-zirve: genel 1. ile 2. arası en fazla bu kadar puan (ya da liderin %5'i) */
-  neckAndNeckPoints: 2,
+  /** basabas-zirve: genel 1. ile 2. arası en fazla bu kadar puan (ya da liderin %5'i); bir oyunun birinciliği 20-30 puan */
+  neckAndNeckPoints: 6,
   neckAndNeckRatio: 0.05,
   neckFromRound: 3,
   cliffRatio: 0.6,
@@ -54,10 +54,8 @@ export interface RoundFacts {
   players: string[];
   /** O ana dek bir oyuncunun alabileceği en yüksek puan */
   maxPossible: number;
-  /** Bu oyun bloğunda oyuncuların topladığı puan (dort-puan) */
-  blockPoints?: Record<string, number>;
-  /** Bloğun tur sayısı */
-  blockRounds?: number;
+  /** Oyunun kendi içinde toplanan puan, gecenin puanı değil (dort-puan) */
+  gameScores?: Record<string, number>;
 }
 
 export interface SituationPick {
@@ -91,6 +89,24 @@ const LAST = ['ust-uste-sonuncu', 'acik-ara-sonuncu', 'son-ikili', 'sonuncu'];
 /** Durum oyun sonundaki hangi klibe aday: olay, sonuncu, birinci (bu sırayla çalarlar) */
 export function clipSlot(id: string): ClipSlot {
   return WINNER.includes(id) ? 'winner' : LAST.includes(id) ? 'last' : 'event';
+}
+
+/** Bütün gecenin sıralamasını anlatan durumlar; kalanlar az önce biten oyunu anlatır */
+const NIGHT_WIDE = ['lider-devrildi', 'siralamada-dusus', 'basabas-zirve', 'puan-ucurumu', 'orta-sirada'];
+export const isNightWide = (id: string) => NIGHT_WIDE.includes(id);
+
+/** Bir oyunun bitişinden sonraki oyuna kadar en fazla bu kadar video (kullanıcı, Aralık 23: "4 fazla oluyor") */
+export const MAX_CLIPS_BETWEEN = 3;
+
+/**
+ * Oyun sonunda birinciden önce kaç olay ve sonuncu klibi çalsın. Birincinin yeri hep ayrılır.
+ * ahead: sıradaki oyuna girerken çalacaklar (tanıtım, "son 3 oyun", "son oyun"); onlar da sayıdan düşer.
+ * lastFirst: tek yer kaldıysa sonuncu mu olay mı (oyundan oyuna değişir ki ikisi de görülsün).
+ */
+export function clipPlan(ahead: number, hasEvent: boolean, hasLast: boolean, lastFirst: boolean): { events: number; last: boolean } {
+  const room = Math.max(0, MAX_CLIPS_BETWEEN - 1 - ahead);
+  const last = hasLast && room > 0 && (room > 1 || lastFirst || !hasEvent);
+  return { events: hasEvent ? room - (last ? 1 : 0) : 0, last };
 }
 
 const shared = (ids: string[]) => (ids.length > 1 ? ids : undefined);
@@ -205,12 +221,9 @@ export function pickSituations(f: RoundFacts, memory: SituationMemory): { picks:
     picks.push({ id: 'son-ikili', subject: lastGroup[0], subject2: lastGroup[1] });
   }
 
-  // 7d. dort-puan: oyunun toplamında tam 4 puan (tek turluk oyunda kazanan hariç: her seferinde ona çıkmasın)
-  if (f.blockPoints) {
-    const skip = new Set((f.blockRounds ?? 1) <= 1 ? winners : []);
-    const four = f.ranking.flat().find((id) => f.blockPoints![id] === 4 && !skip.has(id));
-    if (four) picks.push({ id: 'dort-puan', subject: four });
-  }
+  // 7d. dort-puan: oyunun içinde tam 4 puan topladı
+  const four = f.ranking.flat().find((id) => f.gameScores?.[id] === 4);
+  if (four) picks.push({ id: 'dort-puan', subject: four });
 
   // 7e. sonuncu: üsttekiler tutmasa da her oyunun sonuncusu anılır (kalabalık beraberlikte sonuncu denmez)
   if (lastGroup && lastGroup.length <= T.lastMax) picks.push({ id: 'sonuncu', subject: lastGroup[0], tied: shared(lastGroup) });

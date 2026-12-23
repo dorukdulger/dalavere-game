@@ -50,6 +50,8 @@ export interface MiniGameResult {
   ranking: string[][];
   /** 0-100 */
   performance: Record<string, number>;
+  /** Oyunun kendi içindeki puan (gecenin puanı değil): doğru cevaplar, oylar, iç turların toplamı */
+  scores?: Record<string, number>;
   /** yalnızca yarış: 1. ve 2. arası saniye */
   marginSeconds?: number;
   /** Sonuç tablosunda ismin yanındaki küçük not (ör. "3 turda 14") */

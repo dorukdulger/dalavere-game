@@ -124,7 +124,7 @@ export class ExpensiveCar implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Arabanı telefonundan arkadan izle', 'SOL · SAĞ direksiyon', 'GÜÇ: eşya kullan', 'Gaz otomatik'];
+  controlsLegend = ['Arabanı telefonundan arkadan izle', 'SOL · SAĞ direksiyon, gaz otomatik', 'GÜÇ: eşya kullan', `Bozukluk topla: her biri +%${Math.round(T.coinBonus * 100)} hız`];
   layout = PLAY_LAYOUT;
 
   private ctx!: GameContext;

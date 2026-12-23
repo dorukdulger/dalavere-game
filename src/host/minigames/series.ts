@@ -157,7 +157,7 @@ export class Series implements MiniGame {
     this.board.innerHTML = boardHtml(this.title, `${this.round}. ${this.unit.one} bitti · ${left === 1 ? `sırada son ${this.unit.one}` : `${left} ${this.unit.one} kaldı`}`, ids.map((id) => ({
       info: info.get(id), place: places[id]!, gain: points[id] ? `+${points[id]}` : '', total: old.get(id)!, index: prevOrder.indexOf(id),
       arrow: this.round > 1 ? moveArrow(before[id]!, places[id]!) : '',
-    })), this.id);
+    })), { scope: 'Bu oyun', gameId: this.id });
     this.ctx.hud.querySelector('.series-round')?.remove();
     this.ctx.hud.append(this.board);
     const board = this.board;
@@ -191,7 +191,7 @@ export class Series implements MiniGame {
       performance[id] = Math.round((this.perf.get(id) ?? 0) / this.rounds);
       if (this.rounds > 1) notes[id] = `${this.rounds} ${this.unit.many} ${t.points}`;
     }
-    return { ranking, performance, notes, marginSeconds: this.rounds === 1 ? this.last?.marginSeconds : undefined };
+    return { ranking, performance, notes, scores: Object.fromEntries([...this.tally].map(([id, t]) => [id, t.points])), marginSeconds: this.rounds === 1 ? this.last?.marginSeconds : undefined };
   }
 
   dispose() {

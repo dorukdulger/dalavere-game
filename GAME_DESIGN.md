@@ -62,8 +62,10 @@ Lobi → [ [Tanıtım → Mini oyun → Sonuç] × oyunun tur sayısı → Meme 
 
 ### Puanlama
 
-- Bir turda **kesin olarak geçtiğin her kişi için 1 puan** alırsın. Beraberlikte iki taraf da birbirinden puan almaz.
-- Örnek, 5 kişi, beraberlik yok: 4, 3, 2, 1, 0.
+- **Her oyunun değeri uzunluğuna göre (Aralık 23, kullanıcı isteği; önceden her oyun geçtiğin kişi başına 1 puandı, 4 kişide 3-2-1-0):** sakin oyunun birincisi **20**, aksiyon oyununun birincisi **30** puan alır; sonuncu 0, aradakiler geçtikleri kişi sayısıyla orantılı. Kişi sayısı değişse de oyunun değeri aynı kalır.
+- Örnek, 4 kişi, beraberlik yok: sakin oyun 20, 13, 7, 0; aksiyon oyunu 30, 20, 10, 0.
+- Aksiyon oyununun iç tur sayısı değiştirilirse puanı da orantılı değişir (Pahalı Araba 3 yarış 30, 10 yarış 100). Kural `registry.ts` `winPoints`. Tanıtım ekranında "Birinciye 30 puan" yazar.
+- Beraberlikte iki taraf da birbirini geçmiş sayılmaz.
 - **Son 3 oyunda puanlar iki katıdır** (tek oyun modunda son 3 tur). Ekranda açıkça duyurulur. Toplamı 3 ya da daha az olan gecede uygulanmaz (hepsi 2 kat olurdu, bir şey değiştirmezdi).
 - **Beraberlik ve "sonuncu" (Aralık 22):** birinci olan hiç kimse sonuncu sayılmaz. Gece sonunda sonuncu ve sondan ikinci klibi yalnız o sırada tek başına olana çıkar (`finalRoles`); beraberlikte klipte hepsinin adı yazar.
 - Final eşitliği: önce tur birinciliği sayısı, sonra tur ikinciliği sayısı. Hâlâ eşitse birincilik paylaşılır.
@@ -100,7 +102,7 @@ Süre dolunca oyun her durumda biter. Kimse oyun dışı kalıp 20 saniyeden uzu
   - **Purna** kısa hızlanma · **3'lü Purna** üç kez · **Kartopu** dümdüz gider, duvardan 3 kez seker, ilk değdiğini savurur · **Güdümlü Kartopu** öndekini vurur · **Buz** arkaya bırakılır · **Tos** çarptığını yoldan çıkarır.
   - **Nazar Boncuğu** (yıldız): 6 sn dokunulmaz ve hızlı, renkli hale; değdiğini savurur. **Metrobüs** (kurşun): 3 sn otomatik pilot, çok hızlı, dokunulmaz.
   - **Elektrik Kesintisi** (yıldırım): öndeki herkes 3 sn küçülür ve yavaşlar, ekran kararır; iki kesinti arası en az 15 sn. **Zabıta** (mavi kabuk): lidere uçar, çevresindekileri durdurur; aynı anda tek zabıta.
-  - **Bozukluk:** yolda 4'lü sıralar halinde; her biri en yüksek hızı %1 artırır (en çok 10), isabet alan 3 tane düşürür; eşya olarak +2.
+  - **Bozukluk:** yolda 4'lü sıralar halinde; her biri en yüksek hızı %1 artırır (en çok 10), isabet alan 3 tane düşürür; eşya olarak +2. Tanıtımda ne işe yaradığı yazar.
   - Test panelinde "🎁 eşya" ile kutudan hep aynı eşya çıkar (yalnız `?debug`).
 - **Zorlu pistler (Aralık 20, kullanıcı: "hepsi donut, sağa sola gitmek gerekmiyor"):** Pist artık devre üreteciyle kurulur: rastgele noktaların dışbükey kabuğu, kenar ortalarına içeri/dışarı itilmiş noktalar (girinti = U dönüşü, S), kübik B-spline, sonra yalnız sivri yerler yerel yumuşatılır (en dar yarıçap 20). Her pistte 40 m içinde ≥95° sert viraj ve ters yöne ≥80° dönüş şartı (testli, pistlerin >%90'ı; tutmazsa eski halka). Tur 800 m, süre 115 sn. Pist şekli tohum + temadan (`trackSeed`). Pistin iki parçası yaklaşınca yol orada daralır (duvarlar çakışmaz, parçalar arası ≥40). TV'de isim etiketleri ekranda sabit boyda (kameraya yakın arabanın adı ekranı kaplamaz). Farlar yolda aydınlık leke (havada koni değil).
 - **Yol genişliği ve rampalar (Mario Kart Faz C, Aralık 20):** Yolun yarı genişliği pist boyunca 8,5–14 arasında yavaşça genişleyip daralır (tohumdan, ayrı rastgele akış: pist şekli aynı kalır). Dar virajda iç duvar katlanmasın diye viraj yarıçapıyla sınırlanır; başlangıç çizgisi çevresi hep 11. Kar, duvar, kenar çizgileri ve direkler genişliği izler. Her pistte 2 rampa (sonra 3): düz yerlerde, kutu/hız şeridi/bozukluk/kestirmeden uzak, aralarında en az çeyrek tur; yarısı tüm yolu kaplar, yarısı yolun bir yanında. Yeterince hızlı (14+) geçen 0,9 sn havada kalır (direksiyon zayıf, kar yavaşlatmaz, buz ve düz kartopu işlemez), inince kısa hızlanma alır. Zıplama paylaşılan fizikte; telefon da aynı rampayla tahmin eder.
@@ -214,10 +216,11 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 
 **Dikkat kuralları**
 
-- **Oyun sonunda sırayla (Aralık 23, kullanıcı isteği; önceden tek klipti ve kliplerin çoğu hiç görünmüyordu):** en fazla 2 olay klibi → sonuncu → birinci. Olaylar: oyunda olup köşede çalamayanlar (köşe doluydu ya da okunması gereken foto), sonra gecenin gidişatı (lider devrildi, düşüş…). Yalnız bu gece görülmemiş klipler çalar; hepsi görüldüyse sadece birinci için biri tekrar eder. Boşluk ya da yöneticinin "Geç"i sıradakine atlar.
+- **Oyun sonunda sırayla (Aralık 23, kullanıcı isteği; önceden tek klipti ve kliplerin çoğu hiç görünmüyordu):** olay klibi → sonuncu → birinci. **İki oyun arasında en fazla 3 video (Aralık 23, kullanıcı: "4 fazla oluyor"):** sıradaki oyunun tanıtımı ve "son 3 oyun" / "son oyun" duyurusu da bu sayıdadır. Birincinin yeri hep ayrılır; tek yer kaldıysa bir oyunda sonuncu, ertesinde olay çalar (`clipPlan`). Olaylar: oyunda olup köşede çalamayanlar (köşe doluydu ya da okunması gereken foto), sonra gecenin gidişatı (lider devrildi, düşüş…). Yalnız bu gece görülmemiş klipler çalar; hepsi görüldüyse sadece birinci için biri tekrar eder. Boşluk ya da yöneticinin "Geç"i sıradakine atlar.
 - Aynı anda en fazla 1 anlık meme, iki anlık arasında en az 10 sn, bir oyunda en fazla 4; aksiyon oyunlarında iç tur başına 3 (3 turda 9, Zoomies'te 15). Köşe doluyken gelen olay en fazla 1,5 sn bekler, sonra düşer: geç gelen klip olaydan kopuk duruyordu. Bu gece görülmüş klip ancak son köşe klibinden 25 sn sonra tekrar çalar. Oyunun klipleri tanıtımda yüklenir (`INSTANTS_OF_GAME`) (Aralık 22, kullanıcı isteği: arttırıldı ve hızlandı; Aralık 20'de 45 sn ve oyun başına 2 idi, ondan önce 10 sn ve sınırsız). Köşe kutusu en fazla ekran genişliğinin %25'i, yüksekliğinin %36'sı. Tur bitince köşedeki klip kapanır, sırada bekleyen de düşer: sonuç ekranına ve sonraki tura taşmaz. **Klip kimseyi örtmez, harita da küçülmez (Aralık 23, kullanıcı isteği):** klip oyuncuların en uzağındaki boş köşede açılır; biri yaklaşınca sönüp başka boş köşede sürer, tam boya yer yoksa %70'e küçülür, dört köşe de doluysa saydamlaşır. Oyuncu listesinin, süre ve tur yazısının, yazılı oyunlarda soru ve şıkların üstüne de binmez (`corner-spot.ts`). Hediye Bomba'da soldaki oyuncu listesi de haritayı örtmez.
 - Köşe klibinin altında **neden çıktığı** yazar (Aralık 20, kullanıcı isteği; önceden yalnızca ad vardı): "Ayşe kendi izine çarptı", "Cem izine çarptırdı: Burak", "Elektrikler kesildi, kaçın!". Yazılar `src/host/captions.ts`'te; oyun olayın ayrıntısını kendisi verebilir (`emit(olay, kişi, yazı)`). Tur sonunda tam ekran çıkan olay fotosu da aynı yazıyı taşır.
 - Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken 30 sn sonra tekrar çalar (Aralık 18: 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu). Oyunlar her anlık olayı oyun başına 1 kez yayar (Dedikodu'da `kart-kazandi` 3 kez; Zoomies'te tur başına 1 kez).
+- **Bu oyun mu, genel mi (Aralık 23, kullanıcı isteği: "hangisi hangisi bilmiyoruz"):** tam ekran klibin yazısının üstünde etiket durur: oyunun renginde "Bu oyun · Zoomies" ya da sarı "Genel sıralama" (`isNightWide`). Tablolarda ve telefondaki sonuçta da aynı ayrım var.
 - **Yazı şeridi (Aralık 22, kullanıcı isteği):** klip yazısı en altta kendi siyah şeridindedir; görüntü şeridin üstünde kalan alana sığar, yazı görüntünün üstüne binmez (tam ekran ve köşe).
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Görülmemiş önce (Aralık 16, "oynarken görmediğimiz video kalmasın"):** gece boyunca her seçimde önce o gece hiç görünmemiş klip seçilir. Aynı dosya başka bir durumda çaldıysa görülmüş sayılır. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir.
@@ -240,11 +243,11 @@ Durumlar üç yuvaya ayrılır (`clipSlot`): **olay**, **sonuncu** (1, 6, 6c, 7c
 | 3b | `uyanis` | Bir önceki turun tek sonuncusu bu turu tek başına kazandı ("günaydın"). En az 3 kişi |
 | 6 | `acik-ara-sonuncu` | Sondan ikinci ile sonuncu arasındaki performans farkı 25+ |
 | 6c | `sonuncu` | Üsttekiler tutmasa da oyunun sonuncusu (en fazla 3 kişi berabereyse hepsinin adı yazar; kalabalık beraberlikte çıkmaz; birinci olan kimse sonuncu sayılmaz). Kendi klibi yoksa `acik-ara-sonuncu` ve `ust-uste-sonuncu` klipleri |
-| 6b | `basabas-zirve` | Genel sıralamada 1. ile 2. arası 2 puan ya da daha az (ya da liderin %5'i). 3. turdan itibaren |
+| 6b | `basabas-zirve` | Genel sıralamada 1. ile 2. arası 6 puan ya da daha az (ya da liderin %5'i). 3. turdan itibaren |
 | 7 | `puan-ucurumu` | Genel 1. ile sonuncu arasındaki fark, o ana dek alınabilecek en yüksek puanın %60'ı veya üstü. 5. turdan itibaren, oyun başına 1 kez |
 | 7b | `orta-sirada` | Biri 4 tur üst üste genel sıralamanın ortasında (ne 1. ne sonuncu). En az 4 kişi, kişi başı gecede 1 kez (klibi çalınca) |
 | 7c | `son-ikili` | Oyunun sıralamasında sonda tam 2 kişi berabere (en az 3 kişi). Yazı iki adı da gösterir |
-| 7d | `dort-puan` | Biri oyunun toplamında tam 4 puan aldı. Tek turluk oyunda o oyunun birincisi sayılmaz (her seferinde ona çıkmasın) |
+| 7d | `dort-puan` | Biri oyunun kendi içinde (gecenin puanı değil) tam 4 puan topladı |
 | 8 | `normal-galibiyet` | Diğerleri tutmazsa. Kazananın kişisel klibi varsa o oynar |
 
 Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
@@ -295,7 +298,7 @@ Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Ö
 
 **Film jeneriği (Aralık 18, kullanıcı kararı):** `jenerik-kapanis` (mutlu son) klibi oynarken önünde ~34 sn'de aşağıdan yukarı kayan yazı: "Yılbaşı Partisi · bir Doruk Dülger oyunu"; Yapımcı, Yönetmen, Fikir, Oyun tasarımı, Program, Sanat ve grafik, Videoları bulan, Kurgu, Müzik seçimi, Test → **Doruk Dülger**; Hesap kitap → **Levent Alpöge**; Oynayanlar (o gecenin oyuncuları); Video kaynakları (memes.txt linklerindeki hesaplar, en çok kullanılandan aza, `/api/memes` `sources`); "🦁 Mutlu son". Klip yazıdan önce biterse yazı karanlık zeminde sürer; klip yoksa yalnız yazı. Boşluk: hepsini geç, P: duraklat. Sonra kürsü.
 
-**Puan durumu:** Tur sonucunda kazanılan puanın yanında toplam puan görünür; puan tablosunda satırlar yeni sıraya kayar, sıra değişimi (▲/▼) yazar. Puan çubukları sade görünümle kalktı (Aralık 22).
+**Puan durumu:** Oyun sonucunda yalnız o oyundan kazanılan puan görünür ("Bu oyun" etiketi, oyunun rengi); gecenin toplamı yalnız "Gecenin puan durumu" tablosundadır (sarı "Genel" etiketi; Aralık 23, önceden ikisi yan yanaydı ve karışıyordu). Genel tabloda satırlar yeni sıraya kayar, sıra değişimi (▲/▼) yazar. Puan çubukları sade görünümle kalktı (Aralık 22).
 
 ### 4.3 Ayarlar
 

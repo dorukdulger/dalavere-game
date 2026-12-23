@@ -340,8 +340,8 @@ function render(force = false): void {
     }
     case 'result': {
       const c = appendMe(view.title, view.place === 1);
-      if (view.place !== null) c.append(placeRow(view.place, `+${view.points}`, `Toplam ${view.total} puan`));
-      else c.append(el('p', undefined, `Toplam ${view.total} puan`));
+      c.querySelector('h1')!.before(el('div', 'kicker', view.kicker));
+      if (view.place !== null) c.append(placeRow(view.place, view.big, view.small));
       break;
     }
     case 'final': {

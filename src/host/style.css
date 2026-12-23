@@ -156,6 +156,9 @@ select { font: inherit; font-size: .9rem; font-weight: 600; background: var(--yu
 .board { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--zemin); }
 .board h2 { width: min(54rem, 84vw); font-size: 3.6rem; line-height: 1.1; margin: 0 0 .6em; }
 .board h2 small { display: block; font-size: 1.6rem; font-weight: 600; opacity: .75; margin-top: .4rem; letter-spacing: 0; }
+/* Neyin tablosu / neyin klibi: tek oyunun (oyunun pasteli) ya da bütün gecenin (sarı) */
+.scope { display: block; width: fit-content; margin-bottom: .7rem; padding: .25em .8em .3em; border-radius: 2em; background: var(--oyun); color: var(--murekkep); font-size: 1.5rem; line-height: 1.2; font-weight: 800; letter-spacing: 0; }
+.scope.genel { background: var(--altin); }
 .rows { position: relative; width: min(54rem, 84vw); }
 .rows .r { position: absolute; left: 0; right: 0; height: var(--rh); display: flex; align-items: center; gap: 1.2rem; font-size: min(2rem, calc(var(--rh) * .52)); font-weight: 700; border-top: 1px solid #ffffff26; transition: transform .9s cubic-bezier(.5,0,.2,1); }
 .rows .r .pl { width: 1.6em; font-variant-numeric: tabular-nums; opacity: .6; flex: none; }
@@ -281,6 +284,7 @@ body:has(.meme-full, .meme-corner) .settings { opacity: 0; pointer-events: none;
 .meme-media.scroll img { inset: auto; left: 50%; top: 0; object-fit: fill; transform: translate(-50%, 0); }
 .meme-cap { flex: none; min-height: 6.6rem; display: grid; place-content: center; padding: .7rem 3rem .9rem; text-align: center; font-size: 2.9rem; line-height: 1.12; font-weight: 800; text-wrap: balance; }
 .meme-cap.long { font-size: 2.1rem; }
+.meme-cap .scope { margin: 0 auto .5rem; }
 .meme-skip { position: absolute; top: 1rem; right: 1.2rem; font-size: .9rem; color: #fff8; }
 /* Köşe klibi: yeri ve boyu JS'ten gelir (memes.ts, corner-spot.ts); videonun kendi oranında, kesilmez. .ghost: altında oyuncu var */
 .meme-corner { position: fixed; z-index: 22; border-radius: .7rem; overflow: hidden; background: #000; transition: opacity .13s; animation: belir .25s ease-out; }

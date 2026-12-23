@@ -423,7 +423,7 @@ export class Zoomies implements MiniGame {
     const max = Math.max(1, this.rounds * this.riders.size);
     const performance: Record<string, number> = {};
     for (const r of all) performance[r.info.id] = Math.min(100, Math.round((r.score / max) * 100));
-    return { ranking, performance, notes: Object.fromEntries(all.map((r) => [r.info.id, `${this.rounds} turda ${r.score}`])) };
+    return { ranking, performance, scores: Object.fromEntries(all.map((r) => [r.info.id, r.score])), notes: Object.fromEntries(all.map((r) => [r.info.id, `${this.rounds} turda ${r.score}`])) };
   }
 
   dispose() {
