@@ -93,6 +93,7 @@ export class StallBoard {
   private current: Place | null = null;
   /** Seçenekler değişince yöneticinin ayağının altına denk gelen halı, oradan çıkana kadar çalışmaz */
   private blocked: string | null = null;
+  private bossId: string | null = null;
   private waiting = 0;
   private hovered: Place | null = null;
   /** Seçildi, onay tiki görünüyor; süre dolunca iş yapılır */
@@ -255,10 +256,15 @@ export class StallBoard {
   }
 
   /** boss: yöneticinin yeri. Halıda yeterince durunca seçilir. */
-  update(dt: number, boss: { x: number; z: number; grounded: boolean } | null) {
+  update(dt: number, boss: { id: string; x: number; z: number; grounded: boolean } | null) {
     this.bursts.update(dt);
     this.move(dt);
     const under = boss ? this.at(boss.x, boss.z) : null;
+    // Yeni yönetici halının üstüne indiyse ya da orada dururken yetki aldıysa seçmiş sayılmaz: çıkıp girmesi gerek
+    if ((boss?.id ?? null) !== this.bossId) {
+      this.bossId = boss?.id ?? null;
+      if (!this.picked) this.blocked = under?.stall.id ?? null;
+    }
     if (!this.picked && (!under || under.stall.id !== this.blocked)) this.blocked = null;
     this.waiting = under && this.blocked && !this.picked && !under.stall.on ? this.waiting + dt : 0;
     const next = under && !this.blocked && !this.picked && under.t >= RISE ? under : null;

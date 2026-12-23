@@ -101,7 +101,9 @@ function syncAdmin() {
   } else if (view.screen === 'controls') {
     const card = document.querySelector('.intro-card');
     if (card && view.ready?.me && view.ready.n < view.ready.total) card.append(button('admin-go', 'Beklemeden başla', 'next'));
-  } else if (view.screen !== 'photos' && view.screen !== 'spectate') {
+  } else if (view.screen === 'spectate') {
+    if (view.intro) document.querySelector('.big-center')?.append(button('admin-go', 'Beklemeden başla', 'next'));
+  } else if (view.screen !== 'photos') {
     document.getElementById('bar')?.append(button('admin-skip', 'Geç', 'next'));
   }
 }
@@ -200,6 +202,8 @@ function updateBar() {
 }
 
 let controlsKey = '';
+/** Ekrandaki düzende geri çevrilen cevap sayısı */
+let refused = 0;
 
 type ControlsScreen = Extract<PhoneView, { screen: 'controls' }>;
 
@@ -263,7 +267,11 @@ function render(force = false): void {
   if (view && view.screen === 'controls' && phase !== 'lobby' && net.status === 'online') {
     const k = JSON.stringify({ t: view.title, l: view.layout });
     const hint = document.getElementById('hint');
+    const no = view.refused ?? 0;
+    const cleared = no > refused;
+    refused = no;
     if (k === controlsKey && hint && controls) {
+      if (cleared) controls.clearText?.();
       hint.textContent = view.hint ?? '';
       setAlarm(hint.closest<HTMLElement>('.full')!, view.alarm);
       setIntroCard(hint.closest<HTMLElement>('.full')!, view);

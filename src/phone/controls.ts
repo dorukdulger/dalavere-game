@@ -10,6 +10,8 @@ export interface Controls {
   destroy(): void;
   /** TV'den gelen canlı durum (arena varsa) */
   stream?(data: unknown): void;
+  /** Cevap geri çevrildi: kutu boşalsın, silmeden yenisi yazılsın */
+  clearText?(): void;
 }
 
 /**
@@ -226,7 +228,7 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
       }
     });
     renderSugg();
-    // Gönderilen cevap kutuda kalmaz: yanlışsa silmeden yenisi yazılır
+    // Kutuyu telefon kendisi boşaltmaz: bağlantı koptuysa ya da oyun duraklatıldıysa cevap TV'ye ulaşmamıştır
     clearText = () => {
       input.value = state.text = '';
       remember();
@@ -364,7 +366,6 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     state.buttons[id] = down;
     arena?.button(id, down);
     btnEls.get(id)?.classList.toggle('down', down);
-    if (id === 'submit' && !down) clearText?.(); // cevap basışla gitti
     flush(); // basış hemen gitsin
   }
 
@@ -445,6 +446,9 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     },
     stream(data: unknown) {
       arena?.push(data);
+    },
+    clearText() {
+      clearText?.();
     },
   };
 }

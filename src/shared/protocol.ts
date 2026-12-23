@@ -119,8 +119,11 @@ export type PhoneView =
       hold?: PhoneHold;
       /** Tanıtımda "Hazırım": me = bu telefon hazır mı, n/total = kaç kişi hazır */
       ready?: { me: boolean; n: number; total: number };
+      /** Kaç cevabı geri çevrildi: artınca telefon yazı kutusunu boşaltır (cevap TV'ye ulaşmadan silinmesin) */
+      refused?: number;
     }
-  | { screen: 'spectate'; title: string; message?: string }
+  /** intro: tanıtım ekranı açık; yönetici bu turu izliyorsa da "Beklemeden başla" diyebilsin */
+  | { screen: 'spectate'; title: string; message?: string; intro?: boolean }
   | { screen: 'result'; title: string; place: number | null; points: number; total: number }
   | { screen: 'watch' }
   /** 2026 foto sunumu için foto yükleme (gecenin başında) */

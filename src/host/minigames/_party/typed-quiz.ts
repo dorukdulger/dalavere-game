@@ -203,7 +203,7 @@ export abstract class TypedQuizGame extends PartyGame {
       // Kelime sorusunda yanlış cevap kilitlemez: yazı kutusu açık kalır, ipucu satırı söyler
       this.tries.set(pid, text);
       const n = letterCount(q.answer);
-      this.ctx.setHint(pid, letterCount(text) === n ? `"${text}" değil, tekrar dene` : `${n} harf olmalı, "${text}" ${letterCount(text)} harf`);
+      this.ctx.setHint(pid, letterCount(text) === n ? `"${text}" değil, tekrar dene` : `${n} harf olmalı, "${text}" ${letterCount(text)} harf`, true);
       return;
     }
     const partial = !ok && !!q.related?.some((t) => isCorrect({ answer: t }, text));

@@ -21,8 +21,8 @@ export interface GameContext {
    * note: klip yazısı olarak olayın sebebi (verilmezse olaya göre hazır yazı)
    */
   emit(event: string, playerId?: string, note?: string): void;
-  /** Telefondaki ipucu satırını günceller. */
-  setHint(playerId: string, hint: string): void;
+  /** Telefondaki ipucu satırını günceller. refused: yazdığı cevap geri çevrildi, yazı kutusu boşalsın */
+  setHint(playerId: string, hint: string, refused?: boolean): void;
   /** Oyuncunun telefon kontrollerini değiştirir (ör. her soruda yeni şıklar). */
   setControls(playerId: string, layout: ControlLayout, hint?: string): void;
   /** Meme kütüphanesi (Meme Kartları): klipleri listele ve tam ekran oynat */

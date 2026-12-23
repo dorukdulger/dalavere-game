@@ -132,6 +132,26 @@ describe('Hediye Bomba', () => {
     expect(p.x).toBeLessThan(B.halfX - 1);
   });
 
+  it('patlamayla duvara ya da engele savrulan geri sekmez', () => {
+    const pist = MAPS.find((m) => m.id === 'pist')!;
+    const thrown = (at: { x: number; z: number; vx: number; vz: number }) => {
+      const sim = new GiftSim(ids(3), makeRng(3), pist, 0);
+      sim.players.forEach((p, i) => Object.assign(p, { x: -14, z: i * 4 - 4 }));
+      const p = sim.players[0]!;
+      Object.assign(p, at);
+      for (let i = 0; i < 120; i++) sim.step(DT, still);
+      return p;
+    };
+    expect(thrown({ x: B.halfX, z: 3, vx: 15, vz: 0 }).x).toBeCloseTo(B.halfX);
+    // Duvar boyunca savrulma sürer
+    const along = thrown({ x: B.halfX, z: 0, vx: 15, vz: 10 });
+    expect(along.x).toBeCloseTo(B.halfX);
+    expect(along.z).toBeGreaterThan(1);
+    // Ortadaki engelin (0, 2) sol kenarında, engele doğru
+    const edge = -(pist.rooms[0]![1]!.r + B.radius);
+    expect(thrown({ x: edge, z: 2, vx: 15, vz: 0 }).x).toBeCloseTo(edge, 1);
+  });
+
   it('hediye sayısı kalabalığa göre; hep en az bir kişi kurtulur', () => {
     expect([2, 3, 5, 6, 8, 9, 12].map(giftCount)).toEqual([1, 1, 1, 2, 2, 3, 3]);
   });

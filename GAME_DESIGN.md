@@ -397,7 +397,7 @@ interface MiniGameResult {
 - Oyun ortasında kopan oyuncunun karakteri durur ve diğerleri gibi sıralanır. Tur başında bağlı değilse o tura girmez, 0 puan alır.
 - Sonradan gelen oyuncu bir sonraki turda, 0 puanla katılır.
 - Tur arasında bağlı oyuncu 3'ün altına düşerse oyun bekler: "En az 3 kişi gerekli."
-- Her turdan sonra gece sunucuda `data/night.json`'a yazılır (en çok 12 saat geçerli). Büyük ekran ya da sunucu yeniden başlarsa lobide "Kaldığın yerden devam et" çıkar: puanlar, sıradaki oyunlar ve oyuncular geri gelir. Gece bitince kayıt silinir.
+- Gece başlarken (fotoğraf adımından sonra) ve her turdan sonra sunucuda `data/night.json`'a yazılır; yeni gece eski kaydı siler. Kayıt en çok 12 saat geçerlidir. Büyük ekran ya da sunucu yeniden başlarsa lobide "Kaldığın yerden devam et" çıkar: puanlar, sıradaki oyunlar ve oyuncular geri gelir. Gece bitince kayıt silinir.
 
 ### 5.4 Bilinen tuzaklar
 

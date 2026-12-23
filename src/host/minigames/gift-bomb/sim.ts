@@ -325,27 +325,35 @@ export class GiftSim {
     const grip = this.map.slip && p.dash <= 0 ? 1 - Math.exp(-this.map.slip * dt) : 1;
     p.sx += (vx - p.sx) * grip;
     p.sz += (vz - p.sz) * grip;
-    const ox = p.x;
-    const oz = p.z;
     p.x += (p.sx + p.vx) * dt;
     p.z += (p.sz + p.vz) * dt;
-    this.clear(p);
-    // Duvara ya da engele çarpınca o yöndeki hız biter, yoksa buzda duvara yapışır
-    p.sx = (p.x - ox) / dt - p.vx;
-    p.sz = (p.z - oz) / dt - p.vz;
+    // Çarpınca hem yürüyüşün hem savrulmanın o yöndeki kısmı biter: buzda ne duvara yapışır ne de geri seker
+    this.clear(p, (nx, nz) => {
+      const s = Math.min(0, p.sx * nx + p.sz * nz);
+      p.sx -= s * nx;
+      p.sz -= s * nz;
+      const v = Math.min(0, p.vx * nx + p.vz * nz);
+      p.vx -= v * nx;
+      p.vz -= v * nz;
+    });
   }
 
-  /** Mobilyanın ve duvarın dışına */
-  private clear(p: { x: number; z: number }) {
+  /** Mobilyanın ve duvarın dışına. hit: çarpılan yüzeyin dışarı bakan yönü */
+  private clear(p: { x: number; z: number }, hit?: (nx: number, nz: number) => void) {
     for (const o of this.obstacles) {
       const dx = p.x - o.x;
       const dz = p.z - o.z;
       const d = Math.hypot(dx, dz);
       const min = o.r + B.radius;
       if (d >= min) continue;
-      p.x = o.x + (d > 1e-3 ? dx / d : 1) * min;
-      p.z = o.z + (d > 1e-3 ? dz / d : 0) * min;
+      const nx = d > 1e-3 ? dx / d : 1;
+      const nz = d > 1e-3 ? dz / d : 0;
+      p.x = o.x + nx * min;
+      p.z = o.z + nz * min;
+      hit?.(nx, nz);
     }
+    if (Math.abs(p.x) > B.halfX) hit?.(-Math.sign(p.x), 0);
+    if (Math.abs(p.z) > B.halfZ) hit?.(0, -Math.sign(p.z));
     p.x = Math.max(-B.halfX, Math.min(B.halfX, p.x));
     p.z = Math.max(-B.halfZ, Math.min(B.halfZ, p.z));
   }

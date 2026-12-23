@@ -18,6 +18,7 @@ import {
 import { clipSlot, freshMemory, markPlayed, pickSituations, type ClipSlot, type SituationPick } from './situations';
 import { planNight } from './night-plan';
 import { boardHtml, escapeHtml, moveArrow, settleBoard, type BoardRow } from './board';
+import { SkipGuard } from './skip-guard';
 import { nightSummary, playSlides, type RoundRecord, type Slide } from './wrapped';
 import { instantCaption } from './captions';
 
@@ -40,6 +41,7 @@ interface Block {
 /** single: tek oyun (test) · mixed: Karışık Gece · custom: Özel Seçim. Foto adımı ve sunumu yalnızca parti modlarında. */
 export type NightMode = 'single' | 'mixed' | 'custom';
 
+const WATCHING = { title: 'Bu turu izliyorsun', message: 'Bir sonraki turda katılacaksın. Tepki gönder:' };
 const DUR = { announce: 4, result: 5, scoreboard: 6, failed: 4 };
 /** Herkes hazır olduktan sonra "Herkes hazır" yazısının kalma süresi */
 const INTRO_GO = 1;
@@ -100,7 +102,16 @@ const MOMENT_ONLY = ['kacin', 'son-iki', 'daralma'];
 
 /** Akış yöneticisi: Tanıtım → Mini oyun → Sonuç → Meme → Puan tablosu, N tur, sonra Final. */
 export class Flow {
-  private step: Step = 'waiting';
+  private stepNow: Step = 'waiting';
+  /** Her yeni ekran kısa süre "Geç"e kapalı: çift dokunma ya da geç gelen komut onu atlamasın */
+  private skipGuard = new SkipGuard();
+  private get step(): Step {
+    return this.stepNow;
+  }
+  private set step(s: Step) {
+    this.stepNow = s;
+    this.skipGuard.block(performance.now());
+  }
   private timer = 0;
   private paused = false;
   private round = 0;
@@ -116,6 +127,8 @@ export class Flow {
   private participants: string[] = [];
   private done = new Set<string>();
   private hints = new Map<string, string>();
+  /** Oyuncu → geri çevrilen cevap sayısı (telefon kutuyu boşaltır) */
+  private refused = new Map<string, number>();
   private layouts = new Map<string, ControlLayout>();
   private alarms = new Map<string, string>();
   /** Oyunun iki iç turu arası: telefonlarda ara sıralama durur, yeni turun ipuçları yalnız saklanır */
@@ -163,6 +176,8 @@ export class Flow {
     document.getElementById('overlay')!.append(this.screen);
     this.hud = document.getElementById('hud')!;
     if (saved) this.restore(saved);
+    // Yeni gece: yarım kalan eskisi, ilk oyunda TV yenilenirse geri gelmesin
+    else if (totalRounds > 1) app.saveNight(null);
     for (const p of app.players()) {
       this.everyone.set(p.id, p);
       this.known.add(p.id);
@@ -202,7 +217,7 @@ export class Flow {
         // Sonradan gelen: bir sonraki turda 0 puanla katılır.
         this.known.add(p.id);
         if (this.step === 'photos') this.app.view(p.id, { screen: 'photos', max: PHOTO_MAX_PER_PLAYER });
-        else this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:' });
+        else this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:', intro: this.step === 'intro' });
       }
     }
     if (this.step === 'photos') this.renderPhotoStep();
@@ -443,6 +458,7 @@ export class Flow {
   onAdmin(command: AdminCommand) {
     if (this.paused) return;
     if (command === 'next') {
+      if (!this.skipGuard.pass(performance.now())) return;
       if (this.step === 'intro') {
         // "Beklemeden başla": telefonunu bırakan biri geceyi tutmasın
         this.participants.forEach((pid) => this.introReady.add(pid));
@@ -552,6 +568,8 @@ export class Flow {
       if (this.playClips([{ id: 'tanitim-genel', caption: 'Yılbaşı Partisi başlıyor!', max: MAX_INTRO_SECONDS }], () => this.startPhotoStep())) return;
       return this.startPhotoStep();
     }
+    // Daha ilk oyun bitmeden TV yenilenirse gece baştan sürsün
+    if (this.round === 0) this.save(0);
     if (this.connectedIds().length < MIN_PLAYERS) {
       this.step = 'waiting';
       this.setScreen(`<div class="banner dim"><h1>Bekliyoruz</h1><p>En az ${MIN_PLAYERS} kişi gerekli.<br>Kopan telefonlar geri gelince devam ediyoruz.</p></div>`);
@@ -630,6 +648,7 @@ export class Flow {
     this.app.memes.preload(INSTANTS_OF_GAME[entry.id] ?? [], 'video');
     this.done.clear();
     this.hints.clear();
+    this.refused.clear();
     this.layouts.clear();
     this.alarms.clear();
     this.between = false;
@@ -653,9 +672,10 @@ export class Flow {
         play: (clip, opts) => this.app.memes.playClip(clip, opts),
         skip: () => this.app.memes.skip(),
       },
-      setHint: (pid, hint) => {
+      setHint: (pid, hint, refused) => {
         if (this.game !== game || (this.done.has(pid) && !this.between)) return;
         this.hints.set(pid, hint);
+        if (refused) this.refused.set(pid, (this.refused.get(pid) ?? 0) + 1);
         if (this.between) return;
         if (this.step === 'intro' || this.step === 'play') this.app.view(pid, this.controlsView(game, hint, this.step === 'intro', pid));
       },
@@ -735,7 +755,7 @@ export class Flow {
       </div>`);
     for (const pid of this.known) {
       if (this.participants.includes(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), true, pid));
-      else this.app.view(pid, { screen: 'spectate', title: 'Bu turu izliyorsun', message: 'Bir sonraki turda katılacaksın. Tepki gönder:' });
+      else this.app.view(pid, { screen: 'spectate', ...WATCHING, intro: true });
     }
     this.renderReady();
   }
@@ -826,7 +846,7 @@ export class Flow {
   private controlsView(game: MiniGame, hint: string | undefined, practice: boolean, pid?: string): PhoneView {
     // Tanıtımda oyunun genel düzeni (deneme), oyun sırasında oyuncuya özel düzen varsa o
     const layout = (!practice && pid && this.layouts.get(pid)) || game.layout;
-    const view: PhoneView = { screen: 'controls', title: game.title, game: game.id, layout, hint, practice, alarm: pid && !practice ? this.alarms.get(pid) : undefined };
+    const view: PhoneView = { screen: 'controls', title: game.title, game: game.id, layout, hint, practice, alarm: pid && !practice ? this.alarms.get(pid) : undefined, refused: pid ? this.refused.get(pid) : undefined };
     if (practice && pid) {
       view.ready = this.readyInfo(pid);
       view.hold = gameById(game.id)?.hold;
@@ -851,6 +871,7 @@ export class Flow {
     for (const pid of this.participants) {
       if (!this.done.has(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), false, pid));
     }
+    for (const pid of this.known) if (!this.participants.includes(pid)) this.app.view(pid, { screen: 'spectate', ...WATCHING });
   }
 
   private finishGame() {

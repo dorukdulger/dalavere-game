@@ -218,7 +218,8 @@ export class Lobby {
       this.areaStall('action'),
       { id: 'custom', title: 'Özel Seçim', sub: 'Sırayı sen kur', icons: ['📝'], color: MAVI, tell: ['Özel Seçim', 'Oyunları ve sırayı sen kur'], pick: () => this.startCustom() },
     ]);
-    if (this.app.saved?.night) list.push(this.front(0, 11, { id: 'resume', title: 'Kaldığın yerden devam et', color: PEMBE, ghost: true, hold: 2, pick: () => this.app.resumeNight() }));
+    const can = this.canStart();
+    if (this.app.saved?.night) list.push(this.front(0, 11, { id: 'resume', title: 'Kaldığın yerden devam et', sub: can ? undefined : `En az ${MIN_PLAYERS} kişi gerekli`, color: PEMBE, ghost: true, disabled: !can, hold: 2, pick: () => this.app.resumeNight() }));
     return list;
   }
 
@@ -653,7 +654,7 @@ export class Lobby {
   setPlayers(players: PlayerInfo[]) {
     if (this.wasStartable !== this.canStart()) {
       this.wasStartable = !this.wasStartable;
-      if (this.choice && !this.customPicking) this.layStalls();
+      if (!this.customPicking && (this.choice || (this.app.saved && !this.area))) this.layStalls();
     }
     const onlyFakes = players.every((p) => p.fake);
     this.els.count.innerHTML = `<b>${players.length}/${MAX_PLAYERS}</b>oyuncu`;
@@ -793,7 +794,9 @@ export class Lobby {
       this.ring.position.set(boss.x, 0.08, boss.z);
       this.ring.scale.setScalar(1 + Math.sin(performance.now() / 260) * 0.06);
     }
-    this.stalls.update(dt, boss ? { x: boss.x, z: boss.z, grounded: boss.y <= 0.02 } : null);
+    // Adını, görünümünü seçen yönetici yürüyemez; halıda dursa da seçim yapmaz
+    const choosing = !!bossId && !!players.get(bossId)?.ready;
+    this.stalls.update(dt, boss && choosing ? { id: bossId!, x: boss.x, z: boss.z, grounded: boss.y <= 0.02 } : null);
     if (this.stopTicker) this.renderTell();
     spreadLabels([...this.walkers.values()].map((w) => w.char), this.camera, dt);
   }
