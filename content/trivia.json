@@ -341,5 +341,75 @@
   "q": "Süper Mario'nun yaratıcısı olan Japon oyun şirketi hangisidir?",
   "a": "Nintendo",
   "kind": "other"
+ },
+ {
+  "q": "Star Wars'ta Qui-Gon Jinn'in ustası kimdir?",
+  "a": "Kont Dooku",
+  "kind": "other",
+  "accept": [
+   "Count Dooku",
+   "Dooku",
+   "Darth Tyranus"
+  ]
+ },
+ {
+  "q": "Star Wars'ta Boba Fett'in babası kimdir?",
+  "a": "Jango Fett",
+  "kind": "other",
+  "accept": [
+   "Jango"
+  ]
+ },
+ {
+  "q": "Yüzüklerin Efendisi'nde Gollum'un eski adı nedir?",
+  "a": "Sméagol",
+  "kind": "other",
+  "accept": [
+   "Smeagol"
+  ]
+ },
+ {
+  "q": "Matrix'te Neo'nun gerçek adı nedir?",
+  "a": "Thomas Anderson",
+  "kind": "other",
+  "accept": [
+   "Thomas A. Anderson",
+   "Bay Anderson",
+   "Mr. Anderson"
+  ]
+ },
+ {
+  "q": "Breaking Bad'de Walter White'ın takma adı nedir?",
+  "a": "Heisenberg",
+  "kind": "other"
+ },
+ {
+  "q": "Harry Potter'ın baykuşunun adı nedir?",
+  "a": "Hedwig",
+  "kind": "other"
+ },
+ {
+  "q": "Batman'in uşağının adı nedir?",
+  "a": "Alfred",
+  "kind": "other",
+  "accept": [
+   "Alfred Pennyworth"
+  ]
+ },
+ {
+  "q": "Game of Thrones'ta Jon Snow'un kurdunun adı nedir?",
+  "a": "Hayalet",
+  "kind": "other",
+  "accept": [
+   "Ghost"
+  ]
+ },
+ {
+  "q": "Simpsonlar'da Homer'ın takıldığı barın sahibi kimdir?",
+  "a": "Moe",
+  "kind": "other",
+  "accept": [
+   "Moe Szyslak"
+  ]
  }
 ]

@@ -8,7 +8,7 @@ export const META = {
   id: 'gossip',
   title: 'Dedikodu',
   rule: 'Aranızdan birileri hakkındaki cümlenin boşluğunu doldur; sonra herkes en komik cevabı oylar (kendine oy yok).',
-  icon: '🗣️',
+  icon: '💬',
   tags: ['Sosyal', 'Yazı'],
 };
 
@@ -47,7 +47,7 @@ export function renderPrompt(
       let text = m[2] && isSuffix(m[2]) ? withSuffix(p.name, m[2]) : p.name;
       // Cümle başındaki ad büyük harfle (adlar "ayak yalarım" gibi küçük de yazılmış olabilir)
       if (/^\s*$|[.!?]\s+$/.test(prompt.slice(0, m.index))) text = capitalizeFirst(text);
-      out += opts.html ? `<span class="gossip-who" style="color:${p.color}">${esc(text)}</span>` : text;
+      out += opts.html ? `<span class="gossip-who" style="--c:${p.color}">${esc(text)}</span>` : text;
     } else if (opts.html) {
       out += opts.answer ? `<b class="fill">${esc(opts.answer)}</b>` : '<u class="blank"></u>';
     } else {
@@ -104,11 +104,11 @@ export class Gossip extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['✍️ Cümlenin boşluğunu en komik şekilde doldur', '🗳️ Herkes oy verir, kendi cevabına oy veremezsin', '⭐ Cevabına gelen her oy 1 puan'];
+  controlsLegend = ['Cümlenin boşluğunu en komik şekilde doldur', 'Herkes oy verir, kendi cevabına oy veremezsin', 'Cevabına gelen her oy 1 puan'];
   layout: ControlLayout = {
     key: 'gossip-practice',
     text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
-    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
+    buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
   };
   private deck!: Deck;
   private rounds = ROUNDS;
@@ -189,7 +189,7 @@ export class Gossip extends PartyGame {
   }
 
   private promptCard(small = false) {
-    return `<div class="gossip-card${small ? ' small' : ''}"><span>${this.sentence(true)}</span><i>🗣️ Dedikodu</i></div>`;
+    return `<div class="gossip-card${small ? ' small' : ''}"><span>${this.sentence(true)}</span></div>`;
   }
 
   /** Cümleye girecek oyuncular: en az adı geçenler, eşitlikte rastgele */
@@ -222,8 +222,8 @@ export class Gossip extends PartyGame {
     this.controlsAll({
       key: `gossip-${i}`,
       text: { placeholder: 'Cevabını yaz…', maxLength: 60 },
-      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff3fa4' }],
-    }, `🗣️ ${this.sentence(false)}`);
+      buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
+    }, `${this.sentence(false)}`);
     this.ctx.sfx.beep();
   }
 
@@ -235,7 +235,7 @@ export class Gossip extends PartyGame {
     this.newStep('idle');
     this.order = this.rng.shuffle([...this.answers.entries()].map(([pid, answer]) => ({ pid, answer })));
     this.shown = 0;
-    this.lockAll('📺 Ekrana bak!\nCevaplar açılıyor…');
+    this.lockAll('Ekrana bak!\nCevaplar açılıyor…');
     this.renderRead();
     return this.order.length ? 1.2 + READ_EACH * this.order.length : 0.1;
   }
@@ -270,23 +270,23 @@ export class Gossip extends PartyGame {
 
   private startVote() {
     this.newStep('vote');
-    this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · 🗳️ herkes oyluyor`);
+    this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · herkes oyluyor`);
     this.setMain(`${this.promptCard(true)}<div class="gossip-answers n${Math.min(this.order.length, 12)}">${this.order
       .map((o, k) => `<div class="gossip-answer"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
       .join('')}</div><div class="psub">En komik cevaba oy ver! Kendi cevabına oy veremezsin.</div>`);
-    this.renderChips((pid) => (this.votes.has(pid) ? '🗳️' : undefined));
+    this.renderChips((pid) => (this.votes.has(pid) ? '✓' : undefined));
     const text = this.sentence(false);
     for (const p of this.players) {
       const opts = this.options(p.id);
       if (!opts.length) {
-        this.lock(p.id, '🗳️ Oylanacak başka cevap yok\n\nDiğerleri oyluyor…');
+        this.lock(p.id, 'Oylanacak başka cevap yok\n\nDiğerleri oyluyor…');
         continue;
       }
       this.ctx.setControls(p.id, {
         key: `gossip-vote-${this.round}`,
         grid: true,
         buttons: opts.map((o) => ({ id: `v${o.k}`, label: `${o.k + 1}. ${o.answer}`, side: 'left' as const, variant: 'card' as const })),
-      }, `🗳️ En komiği hangisi? · ${text}`);
+      }, `En komiği hangisi? · ${text}`);
     }
     this.ctx.sfx.beep();
   }
@@ -316,24 +316,20 @@ export class Gossip extends PartyGame {
         const n = this.votesOf(o.pid);
         return `<div class="gr-row${tops.includes(o) ? ' win' : ''}"><b class="gr-pts">${n ? `+${n}` : '0'}</b>`
           + `<div class="gr-body"><span class="gr-ans">${esc(o.answer)}</span>`
-          + `<span class="gr-by"><span style="color:${this.color(o.pid)}">${esc(this.name(o.pid))}</span> · ${n ? `${n} oy` : 'oy yok'}</span></div></div>`;
+          + `<span class="gr-by">${this.av(o.pid)}<span>${esc(this.name(o.pid))}</span> · ${n ? `${n} oy` : 'oy yok'}</span></div></div>`;
       })
       .join('');
     const board = [...this.scores.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([id, sc]) => {
         const g = this.gained.get(id) ?? 0;
-        return `<div><span class="sw" style="background:${this.color(id)}"></span><span>${esc(this.name(id))}</span><b>${sc}${g ? ` <small>+${g}</small>` : ''}</b></div>`;
+        return `<div>${this.av(id)}<span>${esc(this.name(id))}</span><b>${sc}${g ? ` <small>+${g}</small>` : ''}</b></div>`;
       })
       .join('');
-    const who = (o: { pid: string }) => `<span style="color:${this.color(o.pid)}">${esc(this.name(o.pid))}</span>`;
-    const head = soloTop
-      ? `<div class="gossip-sentence">${this.sentence(true, soloTop.answer)}</div><div class="gr-top">🏆 En çok oy: ${who(soloTop)} · ${topVotes} oy</div>`
-      : tops.length
-        ? `${this.promptCard(true)}<div class="gr-top">🤝 Berabere: ${tops.map(who).join(', ')} · ${topVotes} oy</div>`
-        : this.promptCard(true);
-    this.setMain(`${head}<div class="gossip-res"><div class="gr-list">${rows || '<div class="psub">Kimse cevap yazmadı 🤷</div>'}</div>`
-      + `<div class="gr-board"><h3>🏆 Puan durumu</h3><div class="pboard">${board}</div></div></div>`
+    // En çok oy alan(lar) listede altın renkli; ayrıca yazılmaz
+    const head = soloTop ? `<div class="gossip-sentence">${this.sentence(true, soloTop.answer)}</div>` : this.promptCard(true);
+    this.setMain(`${head}<div class="gossip-res"><div class="gr-list">${rows || '<div class="psub">Kimse cevap yazmadı</div>'}</div>`
+      + `<div class="gr-board"><h3>Puan durumu</h3><div class="pboard">${board}</div></div></div>`
       + `<div class="psub gr-wait"></div>`);
     this.renderOks();
     for (const p of this.players) this.sendResult(p.id);
@@ -354,7 +350,7 @@ export class Gossip extends PartyGame {
     this.renderChips((pid) => (this.oks.has(pid) ? '✅' : !this.ctx.isConnected(pid) ? '📴' : '⏳'));
     const wait = this.main.querySelector('.gr-wait');
     const n = this.players.filter((p) => this.oks.has(p.id)).length;
-    if (wait) wait.textContent = `Telefondan ✅ TAMAM deyince sonraki cümleye geçiyoruz (${n}/${this.players.length})`;
+    if (wait) wait.textContent = `Telefondan TAMAM deyince sonraki cümleye geçiyoruz (${n}/${this.players.length})`;
   }
 
   /** Telefonda bu turun sonucu: kazanılan puan, sana kim oy verdi (en üstte, renkli), cevabın, kime oy verdin */
@@ -367,7 +363,7 @@ export class Gossip extends PartyGame {
     const chip = (id: string) => ({ label: this.name(id), color: this.color(id) });
     const rows: NonNullable<Summary['rows']> = [];
     if (mine) {
-      rows.push(vs.length ? { label: 'SANA OY VERENLER', chips: vs.map(chip) } : { label: 'SANA OY VERENLER', text: 'Kimse oy vermedi 😅' });
+      rows.push(vs.length ? { label: 'SANA OY VERENLER', chips: vs.map(chip) } : { label: 'SANA OY VERENLER', text: 'Kimse oy vermedi' });
       rows.push({ label: 'CEVABIN', text: mine, quote: true });
     }
     if (votedFor) rows.push({ label: 'SENİN OYUN', chips: [chip(votedFor.pid)], text: votedFor.answer, small: true });
@@ -379,12 +375,12 @@ export class Gossip extends PartyGame {
       big: g ? `+${g} puan` : mine ? 'Bu tur puan yok' : 'Cevap yazmadın',
       dim: !g,
       rows,
-      foot: ready ? `✅ Hazırsın · ${n}/${this.players.length} · diğerleri bekleniyor` : `Toplam ${total} puan · ${place}. sıradasın`,
+      foot: ready ? `Hazırsın · ${n}/${this.players.length} · diğerleri bekleniyor` : `Toplam ${total} puan · ${place}. sıradasın`,
     };
     this.ctx.setControls(pid, {
       key: `gossip-res-${this.round}`,
       summary,
-      buttons: ready ? [] : [{ id: 'ok', label: '✅ TAMAM', side: 'right', color: '#5dff8a' }],
+      buttons: ready ? [] : [{ id: 'ok', label: 'TAMAM', side: 'right', color: '#ff6fb5' }],
     }, `Cümle ${this.round + 1} / ${this.rounds} sonucu`);
   }
 
@@ -394,7 +390,7 @@ export class Gossip extends PartyGame {
       const text = (input.text ?? '').trim();
       if (!text) return;
       this.answers.set(pid, text);
-      this.lock(pid, `Gönderildi ✅\n\n${text}`);
+      this.lock(pid, `Gönderildi\n\n${text}`);
       this.renderChips((id) => (this.answers.has(id) ? '✓' : undefined));
       this.ctx.sfx.tick();
       return;
@@ -404,8 +400,8 @@ export class Gossip extends PartyGame {
       const o = this.order[k];
       if (!o || o.pid === pid) return;
       this.votes.set(pid, k);
-      this.lock(pid, `Oyun alındı 🗳️\n\n${o.answer}`);
-      this.renderChips((id) => (this.votes.has(id) ? '🗳️' : undefined));
+      this.lock(pid, `Oyun alındı\n\n${o.answer}`);
+      this.renderChips((id) => (this.votes.has(id) ? '✓' : undefined));
       this.ctx.sfx.tick();
       return;
     }

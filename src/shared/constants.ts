@@ -34,3 +34,6 @@ export const FAKE_NAMES: readonly string[] = [
   'Kemal', 'Ayşe', 'Fadime', 'Rıza', 'Necla', 'Cemil',
   'Hayri', 'Sevim', 'Tuncay', 'Zerrin', 'Oktay', 'Bahar',
 ];
+
+/** Oyuna göre telefon tutuşu (tanıtımda TV'de ve telefonda aynı söz) */
+export const HOLD_TEXT = { landscape: 'Telefonu yan çevir', portrait: 'Telefonu dik tut' } as const;

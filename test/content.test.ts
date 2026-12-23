@@ -39,7 +39,9 @@ describe('meme listesi ve oyunlar', () => {
     expect(where('gelin-promosyonu-baldiz')).toEqual(['tanitim-trivia']);
     expect(where('abdullah-avci-bilgi-tecrube')).toEqual(['seri-dogru']);
     expect(where('fatih-tekke-basarisizliktan-korkuyor')).toEqual(['acik-ara-sonuncu']);
-    expect(where('bro-cookin-alevler-icinde')).toEqual(['kart-kazandi']);
+    expect(where('bro-cookin-alevler-icinde')).toEqual(['bomba-patladi', 'kart-kazandi']);
+    // Hediye Bomba'nın her anında en az 2 klip var
+    for (const s of ['tanitim-gift-bomb', 'bomba-patladi', 'birini-dusurme', 'kacin', 'nazar', 'son-iki']) expect(entries.filter((e) => e.situation === s && e.link).length, s).toBeGreaterThan(1);
     expect(entries.filter((e) => e.situation === 'kart-kazandi')).toHaveLength(3);
   });
 
@@ -85,6 +87,6 @@ describe('meme listesi ve oyunlar', () => {
     const odd = [{ name: 'ayak yalarım', color: '' }, { name: 'kanye west', color: '' }];
     expect(renderPrompt('{1}, {2:in} ____ hareketinden nefret ediyor.', odd, { html: false })).toBe("Ayak yalarım, kanye west'in ____ hareketinden nefret ediyor.");
     const html = renderPrompt('{1} ____', [{ name: '<b>', color: '#f00' }], { html: true, answer: 'a&b' });
-    expect(html).toBe('<span class="gossip-who" style="color:#f00">&#60;b&#62;</span> <b class="fill">a&#38;b</b>');
+    expect(html).toBe('<span class="gossip-who" style="--c:#f00">&#60;b&#62;</span> <b class="fill">a&#38;b</b>');
   });
 });

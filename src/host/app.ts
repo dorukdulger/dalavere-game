@@ -1,5 +1,6 @@
 import { PLAYER_COLORS } from '../shared/constants';
 import type { PhoneView, PlayerInfo } from '../shared/protocol';
+import type { NightSave, SavedNight } from '../shared/night';
 import { DebugPanel } from './debug';
 import { Flow, type NightMode } from './flow';
 import { Lobby } from './lobby';
@@ -20,11 +21,13 @@ export class HostApp {
   /** Oyuncu başına yüklenen foto sayısı (2026 foto sunumu) */
   readonly photoCounts = new Map<string, number>();
   private debugPanel: DebugPanel | null = null;
+  /** Yarım kalan gece (lobide "Kaldığın yerden devam et") */
+  saved: SavedNight | null = null;
 
   constructor(readonly debug: boolean) {
     this.stage = new Stage(document.getElementById('stage')!);
     // Deneme videoları yalnızca test modunda kullanılır.
-    this.memes = new MemeManager(this.sfx, debug);
+    this.memes = new MemeManager(this.sfx, debug, () => this.stage.actors());
     this.lobby = new Lobby(this);
     new SettingsPanel({ setMusic: (on) => this.memes.setMusicEnabled(on), toast: (m) => this.toast(m) });
     if (debug) this.debugPanel = new DebugPanel(this);
@@ -43,7 +46,13 @@ export class HostApp {
         case 'host_welcome':
           this.setPlayers(m.players);
           this.lobby.setAddresses(m.addresses, m.port);
+          if (!this.flow) {
+            this.saved = m.saved;
+            this.lobby.renderResume();
+          }
           if (m.phase === 'game' && !this.flow) this.net.send({ type: 'phase', phase: 'lobby' });
+          // Sunucu oyun ortasında yeniden açıldı: gece TV'de sürüyor
+          else if (m.phase === 'lobby' && this.flow) this.net.send({ type: 'phase', phase: 'game' });
           break;
         case 'players':
           this.setPlayers(m.players);
@@ -57,6 +66,9 @@ export class HostApp {
           break;
         case 'intro_ready':
           this.flow?.onIntroReady(m.playerId);
+          break;
+        case 'admin':
+          this.flow?.onAdmin(m.command);
           break;
         case 'photos_done':
           this.flow?.onPhotosDone(m.playerId);
@@ -85,6 +97,20 @@ export class HostApp {
     this.lobby.hide();
     document.body.classList.add('playing');
     this.flow = new Flow(this, rounds, gameIds, mode);
+  }
+
+  /** Yarım kalan geceyi sıradaki turdan sürdür */
+  resumeNight() {
+    const s = this.saved?.night;
+    if (this.flow || !s) return;
+    this.lobby.hide();
+    document.body.classList.add('playing');
+    this.flow = new Flow(this, s.totalRounds, s.gameIds, s.mode as NightMode, s);
+  }
+
+  saveNight(night: NightSave | null) {
+    this.saved = night && { savedAt: Date.now(), night };
+    this.net.send({ type: 'save_night', night });
   }
 
   /** keepChoice: aynı oyunun lobisine dön; değilse ana menü (oyun seçimi). */

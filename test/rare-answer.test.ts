@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { answerNames, buildAnswerIndex, canonicalAnswer, groupAnswers, normalizeAnswer, pointsFor, sameAnswer } from '../src/host/minigames/rare-answer/match';
+import { answerNames, buildAnswerIndex, canonicalAnswer, groupAnswers, normalizeAnswer, rankOf, sameAnswer, shareOf, startsWithLetter, worthOf } from '../src/host/minigames/rare-answer/match';
 
 describe('Nadir Cevap eşleştirme', () => {
   it('Türkçe harf, büyük harf, noktalama ve boşluk farkını yok sayar', () => {
@@ -17,12 +17,20 @@ describe('Nadir Cevap eşleştirme', () => {
     expect(sameAnswer('elma', 'erik')).toBe(false);
   });
 
-  it('gruplar ve puanlar: yalnız 3, ikili 1, kalabalık 0; boş cevap sayılmaz', () => {
+  it('aynı cevaplar gruplanır, boş cevap sayılmaz', () => {
     const g = groupAnswers(new Map([['a', 'Elma'], ['b', 'elma'], ['c', 'Ayva'], ['d', 'ELMA'], ['e', ''], ['f', 'ayva'], ['g', 'Yenidünya']]));
     const by = Object.fromEntries(g.map((x) => [x.key, x.players.length]));
     expect(by).toEqual({ elma: 3, ayva: 2, yenidunya: 1 });
     expect(g[0]!.key).toBe('yenidunya'); // en nadir önce
-    expect([1, 2, 3, 7].map(pointsFor)).toEqual([3, 1, 0, 0]);
+  });
+
+  it('puan bilinirlik sırasından: en bilinen 1, en az bilinen 5; aynı cevabı yazanlar bölüşür', () => {
+    const list = ['Mısır', 'Meksika', 'Malta', 'Mauritius|Morityus'];
+    expect(['Mısır', 'Mauritius', 'Mars'].map((a) => rankOf(a, list))).toEqual([1, 4, 0]);
+    expect(Array.from({ length: 10 }, (_, i) => worthOf(i + 1, 10))).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect([worthOf(1, 63), worthOf(63, 63)]).toEqual([1, 5]);
+    expect(worthOf(0, 10)).toBe(3); // listede yok ama yönetici saymış
+    expect([1, 2, 3, 6].map((n) => shareOf(5, n))).toEqual([5, 2, 1, 0]);
   });
 
   it('listeden seçim: farklı yazılan aynı cevap tek grupta, listede olmayan işaretli', () => {
@@ -36,10 +44,58 @@ describe('Nadir Cevap eşleştirme', () => {
     expect(by).toEqual({ 'Cristiano Ronaldo': [3, true], Kars: [1, true], Kar: [1, true], Hagi: [1, false] });
   });
 
-  it('her sorunun cevap listesi var ve öneriler eş anlamlıları içerir', () => {
-    const prompts: { prompt: string; answers?: string[] }[] = JSON.parse(readFileSync('content/rare-prompts.json', 'utf8'));
-    for (const p of prompts) expect(p.answers?.length ?? 0, p.prompt).toBeGreaterThanOrEqual(40);
-    const futbol = prompts.find((p) => p.prompt === 'Bir futbolcu')!;
-    expect(answerNames(futbol.answers!)).toContain('CR7');
+  it('harfli soruda yanlış harfle başlayan cevap ayırt edilir, Türkçe harfsiz yazan kabul edilir', () => {
+    expect(startsWithLetter('Mısır', 'M')).toBe(true);
+    expect(startsWithLetter('norveç', 'M')).toBe(false);
+    expect(startsWithLetter('Cekya', 'Ç')).toBe(true);
+    expect(startsWithLetter('ispanya', 'İ')).toBe(true);
+    expect(startsWithLetter('  ', 'M')).toBe(false);
+  });
+});
+
+describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
+  const prompts: { prompt: string; starts?: string; answers: string[] }[] = JSON.parse(readFileSync('content/rare-prompts.json', 'utf8'));
+
+  it('sorular dar: her birinde 10-70 geçerli cevap var, soru metni tekrarlanmaz', () => {
+    for (const p of prompts) {
+      expect(p.answers.length, p.prompt).toBeGreaterThanOrEqual(10);
+      expect(p.answers.length, p.prompt).toBeLessThanOrEqual(70);
+    }
+    expect(new Set(prompts.map((p) => p.prompt)).size).toBe(prompts.length);
+    expect(prompts.length).toBeGreaterThanOrEqual(50);
+  });
+
+  it('sıra ölçülen bilinirliği izler: herkesin bildiği başta, az bilinen sonda', () => {
+    const place = (q: string, a: string) => {
+      const list = prompts.find((p) => p.prompt === q)!.answers;
+      return rankOf(a, list) / list.length;
+    };
+    expect(place('M ile başlayan bir ülke', 'Mısır')).toBeLessThan(0.4);
+    expect(place('M ile başlayan bir ülke', 'Mikronezya')).toBeGreaterThan(0.6);
+  });
+
+  it('harfli sorularda her cevap o harfle başlar ve soru metni harfi söyler', () => {
+    for (const p of prompts) {
+      expect(/^.\s+ile başlayan/.test(p.prompt), p.prompt).toBe(Boolean(p.starts));
+      if (!p.starts) continue;
+      expect(p.prompt.startsWith(`${p.starts} ile başlayan`), p.prompt).toBe(true);
+      for (const n of answerNames(p.answers)) expect(n[0]!.toLocaleUpperCase('tr'), `${p.prompt}: ${n}`).toBe(p.starts);
+    }
+  });
+
+  it('aynı ad iki ayrı cevapta geçmez', () => {
+    for (const p of prompts) {
+      const names = p.answers.flatMap((a) => a.split('|').map(normalizeAnswer));
+      expect(names.filter((n, i) => !n || names.indexOf(n) !== i), p.prompt).toEqual([]);
+    }
+  });
+
+  it('listedeki her ad kendi cevabını bulur; öneriler eş anlamlıları içerir', () => {
+    for (const p of prompts) {
+      const idx = buildAnswerIndex(p.answers);
+      for (const a of p.answers) for (const n of a.split('|')) expect(canonicalAnswer(n, idx), `${p.prompt}: ${n}`).toBe(a.split('|')[0]);
+    }
+    const ulke = prompts.find((p) => p.prompt === 'K ile başlayan bir ülke')!;
+    expect(answerNames(ulke.answers)).toContain('KKTC');
   });
 });

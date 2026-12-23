@@ -90,7 +90,27 @@ export function groupAnswers(answers: Map<string, string>, idx?: ReadonlyMap<str
   return groups.sort((a, b) => a.players.length - b.players.length || a.key.localeCompare(b.key));
 }
 
-/** Yalnız sen: 3 · iki kişi: 1 · üç ve fazlası: 0 */
-export function pointsFor(count: number): number {
-  return count === 1 ? 3 : count === 2 ? 1 : 0;
+/** "M ile başlayan ülke": cevap o harfle mi başlıyor? Türkçe harfsiz yazan da geçer (Cekya, Ç için kabul). */
+export function startsWithLetter(raw: string, letter: string): boolean {
+  return normalizeAnswer(raw)[0] === normalizeAnswer(letter)[0];
+}
+
+/** En bilinen cevap 1, en az bilinen bu kadar puan */
+export const MAX_POINTS = 5;
+/** Listede olmayan ama kabul edilen cevap: gerçekten nadir mi, yoksa yanlış mı belli değil */
+export const UNLISTED_POINTS = 3;
+
+/** Cevabın bilinirlik sırası (1: en bilinen). answers ölçülen bilinirliğe göre çoktan aza sıralıdır. Listede yoksa 0 */
+export function rankOf(display: string, answers: readonly string[]): number {
+  return answers.findIndex((a) => a.split('|')[0]!.trim() === display) + 1;
+}
+
+/** Liste beş eşit dilime bölünür: en bilinen beşte bir 1 puan, en az bilinen beşte bir 5 puan */
+export function worthOf(rank: number, total: number): number {
+  return rank < 1 ? UNLISTED_POINTS : 1 + Math.floor(((rank - 1) * MAX_POINTS) / total);
+}
+
+/** Aynı cevabı yazanlar puanı bölüşür (aşağı yuvarlanır) */
+export function shareOf(worth: number, count: number): number {
+  return Math.floor(worth / Math.max(1, count));
 }

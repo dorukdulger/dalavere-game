@@ -12,7 +12,7 @@ export class QuickMath extends TypedQuizGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Ekranda işlem', '🔢 Sonucu yaz', 'Hızlı doğru = çok puan'];
+  controlsLegend = ['Ekranda işlem', 'Sonucu yaz', 'Hızlı doğru = çok puan'];
   protected questionTime = 15;
   protected revealTime = 3;
 

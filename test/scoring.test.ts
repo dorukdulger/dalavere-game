@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, roundPoints, standings,
+  applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, roundPoints, standings, finalRoles,
 } from '../src/host/scoring';
 
 describe('puanlama', () => {
@@ -60,5 +60,27 @@ describe('oyun bloğu sıralaması', () => {
   it('puana göre sıralar, eşitler aynı grupta', () => {
     expect(rankBy({ a: 3, b: 7, c: 3, d: 0 })).toEqual([['b'], ['a', 'c'], ['d']]);
     expect(rankBy({})).toEqual([]);
+  });
+});
+
+describe('gece sonu klipleri kime', () => {
+  const roles = (totals: Record<string, number>) => finalRoles(standings({ totals, places: {} }, Object.keys(totals)));
+
+  it('herkes farklı puanda', () => {
+    expect(roles({ a: 9, b: 7, c: 5, d: 1 })).toEqual({ first: ['a'], second: ['b'], secondLast: 'c', last: 'd' });
+    expect(roles({ a: 9, b: 7, c: 5 })).toEqual({ first: ['a'], second: ['b'], secondLast: null, last: 'c' });
+    expect(roles({ a: 9, b: 7 })).toEqual({ first: ['a'], second: [], secondLast: null, last: 'b' });
+  });
+
+  it('birinci olan sonuncu sayılmaz', () => {
+    expect(roles({ a: 5, b: 5, c: 5, d: 5 })).toEqual({ first: ['a', 'b', 'c', 'd'], second: [], secondLast: null, last: null });
+    expect(roles({ a: 5, b: 5 }).last).toBeNull();
+    expect(roles({ a: 5, b: 5, c: 1 })).toEqual({ first: ['a', 'b'], second: [], secondLast: null, last: 'c' });
+  });
+
+  it('sonda beraberlik varsa sonuncu yok; ikinciler birlikte anılır', () => {
+    expect(roles({ a: 9, b: 7, c: 1, d: 1 })).toEqual({ first: ['a'], second: ['b'], secondLast: null, last: null });
+    expect(roles({ a: 9, b: 4, c: 4 })).toEqual({ first: ['a'], second: ['b', 'c'], secondLast: null, last: null });
+    expect(roles({ a: 9, b: 7, c: 4, d: 4, e: 1 })).toEqual({ first: ['a'], second: ['b'], secondLast: null, last: 'e' });
   });
 });

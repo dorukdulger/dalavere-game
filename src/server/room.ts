@@ -28,6 +28,11 @@ export class Room {
   phase: Phase = 'lobby';
   private players = new Map<string, PlayerRecord>();
   private fakeCounter = 0;
+  /** Odadan düşen ya da önceki oturumdan kalan gerçek oyuncular: aynı kimlikle dönerse adı, rengi, şapkası geri gelir */
+  private former = new Map<string, PlayerInfo>();
+
+  /** Listeden elle seçilen yönetici. Kopunca yetki geçici olarak başkasına geçer, dönünce geri gelir. */
+  private chosenAdmin: string | null = null;
 
   constructor(private makeId: () => string = defaultId) {}
 
@@ -40,7 +45,27 @@ export class Room {
   }
 
   list(): PlayerInfo[] {
-    return [...this.players.values()].map(({ lastSeen: _ignored, ...info }) => info);
+    const admin = this.adminId();
+    return [...this.players.values()].map(({ lastSeen: _ignored, ...info }) => ({ ...info, admin: info.id === admin }));
+  }
+
+  /**
+   * Yönetici: listeden seçilen kişi, yoksa ilk giren gerçek oyuncu. Sahte telefon ancak bağlı
+   * hiç gerçek oyuncu yokken yönetici olur (test).
+   */
+  adminId(): string | null {
+    const online = [...this.players.values()].filter((p) => p.connected);
+    const real = online.filter((p) => !p.fake);
+    const pool = real.length ? real : online;
+    return (pool.find((p) => p.id === this.chosenAdmin) ?? pool[0])?.id ?? null;
+  }
+
+  setAdmin(id: string): boolean {
+    const p = this.players.get(id);
+    if (!p || !p.connected || this.adminId() === id) return false;
+    if (p.fake && [...this.players.values()].some((o) => !o.fake && o.connected)) return false;
+    this.chosenAdmin = id;
+    return true;
   }
 
   join(requestedId: string | undefined, now: number, fake = false): JoinResult {
@@ -60,6 +85,8 @@ export class Room {
         message: `Oda dolu (${MAX_PLAYERS}/${MAX_PLAYERS}). Biri çıkınca tekrar dene.`,
       };
     }
+    const back = requestedId && !fake ? this.former.get(requestedId) : undefined;
+    if (back) return { ok: true, player: this.revive(back, now), resumed: true };
     const id = this.makeId();
     const name = fake ? this.uniqueName(`Sahte ${FAKE_NAMES[this.fakeCounter++ % FAKE_NAMES.length]}`) : this.defaultName();
     const player: PlayerRecord = {
@@ -76,6 +103,37 @@ export class Room {
     return { ok: true, player, resumed: false };
   }
 
+  /** Kayıtlı geceden oyuncuları hatırla (odaya eklemez; telefonu bağlanınca döner) */
+  remember(players: PlayerInfo[]): void {
+    for (const p of players) {
+      if (p.fake || this.players.has(p.id)) continue;
+      this.former.delete(p.id);
+      this.former.set(p.id, p);
+    }
+    // En eskiler unutulur
+    for (const id of this.former.keys()) {
+      if (this.former.size <= MAX_PLAYERS * 3) break;
+      this.former.delete(id);
+    }
+  }
+
+  private revive(old: PlayerInfo, now: number): PlayerRecord {
+    this.former.delete(old.id);
+    const taken = (key: 'colorIndex' | 'hat', v: number) => [...this.players.values()].some((o) => o[key] === v);
+    const player: PlayerRecord = {
+      id: old.id,
+      name: this.uniqueName(cleanName(old.name) || this.defaultName()),
+      colorIndex: taken('colorIndex', old.colorIndex) ? this.firstFree('colorIndex', PLAYER_COLORS.length) : old.colorIndex,
+      hat: taken('hat', old.hat) ? this.firstFree('hat', HAT_NAMES.length) : old.hat,
+      ready: false,
+      connected: true,
+      fake: false,
+      lastSeen: now,
+    };
+    this.players.set(old.id, player);
+    return player;
+  }
+
   disconnect(id: string, now: number): void {
     const p = this.players.get(id);
     if (!p) return;
@@ -87,7 +145,7 @@ export class Room {
     return this.players.delete(id);
   }
 
-  setProfile(id: string, profile: { name?: unknown; colorIndex?: unknown }): boolean {
+  setProfile(id: string, profile: { name?: unknown; colorIndex?: unknown; hat?: unknown }): boolean {
     const p = this.players.get(id);
     if (!p) return false;
     let changed = false;
@@ -98,14 +156,15 @@ export class Room {
         changed = true;
       }
     }
-    const ci = profile.colorIndex;
-    if (typeof ci === 'number' && Number.isInteger(ci) && ci >= 0 && ci < PLAYER_COLORS.length && ci !== p.colorIndex) {
-      const taken = [...this.players.values()].some((o) => o.id !== id && o.colorIndex === ci);
-      if (!taken) {
-        p.colorIndex = ci;
-        changed = true;
-      }
-    }
+    // Renk ve şapka tek kişilik: iki oyuncu aynı renge de aynı şapkaya da giremez
+    const pick = (key: 'colorIndex' | 'hat', value: unknown, count: number) => {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= count || value === p[key]) return;
+      if ([...this.players.values()].some((o) => o.id !== id && o[key] === value)) return;
+      p[key] = value;
+      changed = true;
+    };
+    pick('colorIndex', profile.colorIndex, PLAYER_COLORS.length);
+    pick('hat', profile.hat, HAT_NAMES.length);
     return changed;
   }
 
@@ -123,7 +182,9 @@ export class Room {
     for (const p of this.players.values()) {
       if (!p.connected && now - p.lastSeen > LOBBY_DROP_MS) removed.push(p.id);
     }
+    const gone = removed.map((id) => this.players.get(id)!).map(({ lastSeen: _ignored, ...info }): PlayerInfo => info);
     removed.forEach((id) => this.players.delete(id));
+    this.remember(gone);
     return removed;
   }
 

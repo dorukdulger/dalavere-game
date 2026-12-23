@@ -18,21 +18,38 @@ export const RESULT_SITUATIONS = [
   'dort-puan',
   /** Oyunun sıralamasında sonuncu ikili (tam 2 kişi sonda berabere) */
   'son-ikili',
+  /** Her oyunun sonuncusu (özel bir durum tutmadıysa). Kendi klibi yoksa açık ara sonuncu klipleri çalar */
+  'sonuncu',
   'normal-galibiyet',
 ] as const;
 
 /**
  * Oyun sürerken köşede çalan anlık klipler.
  * kacin: Böcek İstilası'nda sürü, Ters Merdiven'de elektrik kesintisi ·
- * kendi-izine / son-iki / daralma: Zoomies · fuze / roket-yedi / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
+ * bomba-patladi: Hediye Bomba (kacin, son-iki, nazar, birini-dusurme de çalar) · kendi-izine / son-iki / daralma: Zoomies · fuze / roket-yedi / yoldan-cikardi / mor-turbo / roket-start / ters-yon: Pahalı Araba ·
  * cevapsiz / son-saniye / seri-dogru: bilgi oyunları · mukemmel / berbat: Renk Hafızası · kart-kazandi: Dedikodu ·
  * yakin-takip: Pahalı Araba rüzgârlığı ve Zoomies iz dibi · zabita / nazar / metrobus: Pahalı Araba eşyaları
  */
 export const INSTANT_SITUATIONS = [
-  'kestirme', 'purna', 'birini-dusurme', 'bocek-isirdi', 'kacin',
+  'kestirme', 'purna', 'birini-dusurme', 'bomba-patladi', 'bocek-isirdi', 'kacin',
   'kendi-izine', 'son-iki', 'daralma', 'fuze', 'roket-yedi', 'yoldan-cikardi', 'mor-turbo', 'roket-start', 'ters-yon', 'cevapsiz', 'son-saniye', 'mukemmel', 'berbat', 'kart-kazandi',
   'seri-dogru', 'yakin-takip', 'zabita', 'nazar', 'metrobus',
 ] as const;
+/** Oyunun çalabileceği anlık durumlar: klipleri oyun başlarken yüklenir ki an gelince beklemeden çalsın */
+export const INSTANTS_OF_GAME: Record<string, readonly (typeof INSTANT_SITUATIONS)[number][]> = {
+  'expensive-car': ['roket-start', 'yakin-takip', 'purna', 'kestirme', 'fuze', 'roket-yedi', 'yoldan-cikardi', 'mor-turbo', 'ters-yon', 'kacin', 'zabita', 'nazar', 'metrobus'],
+  'reverse-escalator': ['kacin'],
+  'bug-invasion': ['kacin', 'birini-dusurme', 'bocek-isirdi'],
+  'gift-bomb': ['birini-dusurme', 'bomba-patladi', 'kacin', 'nazar', 'son-iki'],
+  zoomies: ['birini-dusurme', 'kendi-izine', 'son-iki', 'daralma', 'yakin-takip'],
+  'color-memory': ['mukemmel', 'berbat'],
+  midnight: ['mukemmel', 'berbat'],
+  'quick-math': ['cevapsiz', 'son-saniye', 'seri-dogru'],
+  trivia: ['cevapsiz', 'son-saniye', 'seri-dogru'],
+  'film-frame': ['cevapsiz', 'son-saniye', 'seri-dogru'],
+  'rare-answer': ['cevapsiz'],
+  gossip: ['kart-kazandi'],
+};
 /** tanitim-genel: gecenin açılışı · jenerik-*: gecenin sonunda, kürsüden önce · foto-sunumu: 2026 foto sunumunun müziği */
 export const EVENT_SITUATIONS = [
   'tanitim-genel', 'foto-sunumu', 'son-3-tur', 'son-tur', 'final-sonuncu', 'final-sondan-ikinci', 'final-cok-ikinci', 'final-birinci',
@@ -41,8 +58,8 @@ export const EVENT_SITUATIONS = [
 
 /** Oyunda AÇIK mini oyunlar (registry.ts ile aynı olmalı; test denetler) */
 export const ACTIVE_GAME_IDS = [
-  'expensive-car', 'reverse-escalator', 'bug-invasion', 'zoomies', 'color-memory', 'quick-math',
-  'film-frame', 'trivia', 'rare-answer', 'year-wrapped', 'gossip',
+  'expensive-car', 'reverse-escalator', 'bug-invasion', 'gift-bomb', 'zoomies', 'color-memory', 'quick-math',
+  'film-frame', 'trivia', 'rare-answer', 'year-wrapped', 'gossip', 'midnight',
 ] as const;
 /** Kapsam dışı bırakılan oyunlar (GAME_DESIGN 9): memes.txt satırları hata sayılmasın diye tanınır, klipleri çalmaz */
 export const DROPPED_GAME_IDS = ['helicopter', 'ice-cream', 'dance', 'finish-the-line'] as const;

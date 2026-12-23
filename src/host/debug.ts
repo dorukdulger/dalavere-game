@@ -4,7 +4,7 @@ import type { NightMode } from './flow';
 import { playPhotoShow, preloadPhotos } from './photo-show';
 import { PHOTO_SHOW_MUSIC } from '../shared/memes';
 import type { PhotoInfo } from '../shared/photos';
-import { MINI_GAMES } from './minigames/registry';
+import { MINI_GAMES, gameById, turnOf } from './minigames/registry';
 import { THEMES, THEME_IDS, THEME_STORE_KEY } from '../shared/expensive-car/themes';
 import { ITEM_FORCE_KEY, ITEM_IDS, ITEM_NAMES } from '../shared/expensive-car/items';
 
@@ -45,9 +45,9 @@ export class DebugPanel {
       this.log(`pist: ${track.value} (sonraki Pahalı Araba yarışı)`);
     };
     const item = this.el.querySelector<HTMLSelectElement>('select.item')!;
-    item.value = localStorage.getItem(ITEM_FORCE_KEY) ?? '';
+    item.value = sessionStorage.getItem(ITEM_FORCE_KEY) ?? '';
     item.onchange = () => {
-      localStorage.setItem(ITEM_FORCE_KEY, item.value);
+      sessionStorage.setItem(ITEM_FORCE_KEY, item.value);
       this.log(`eşya: ${item.value || 'normal'}`);
     };
     this.sel.innerHTML = ALL_SITUATIONS.map((s) => `<option>${s}</option>`).join('');
@@ -60,7 +60,7 @@ export class DebugPanel {
         case 'add3': return app.net.send({ type: 'dev_add_fakes', count: 3 });
         case 'add11': return app.net.send({ type: 'dev_add_fakes', count: 12 });
         case 'rm': return app.net.send({ type: 'dev_remove_fakes' });
-        case 'g1': return this.start(1, [t.dataset.g!], (e as MouseEvent).shiftKey ? 'mixed' : 'single');
+        case 'g1': return this.start(1, [turnOf(t.dataset.g!, gameById(t.dataset.g!)?.rounds && 1)], (e as MouseEvent).shiftKey ? 'mixed' : 'single');
         case 'g3': return this.start(3, [t.dataset.g!], (e as MouseEvent).shiftKey ? 'mixed' : 'single');
         case 'mix': return this.start(6, MINI_GAMES.map((g) => g.id), 'mixed');
         case 'blk': return this.start(4, ['quick-math', 'quick-math', 'color-memory', 'color-memory'], 'custom');

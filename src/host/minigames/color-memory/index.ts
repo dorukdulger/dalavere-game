@@ -46,7 +46,7 @@ export class ColorMemory extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['👀 Rengi aklında tut', '🎚️ Ton · Doygunluk · Açıklık', '✅ Gönder'];
+  controlsLegend = ['Rengi aklında tut', 'Ton · Doygunluk · Açıklık', 'Gönder'];
   layout: ControlLayout = this.pickLayout(0, 0.5);
   private targets: HSB[] = [];
   private round = -1;
@@ -65,7 +65,7 @@ export class ColorMemory extends PartyGame {
         { id: 's', label: 'Doygunluk', value: 0.85 },
         { id: 'l', label: 'Açıklık', value: 0.6 },
       ],
-      buttons: [{ id: 'submit', label: '✅ BU RENK', side: 'right', color: '#5dff8a' }],
+      buttons: [{ id: 'submit', label: 'BU RENK', side: 'right', color: '#ff6fb5' }],
     };
   }
 
@@ -91,7 +91,7 @@ export class ColorMemory extends PartyGame {
           this.setMain(`<div class="cswatch big" style="background:${css(this.targets[i]!)}"></div>`);
           this.renderChips(() => undefined);
           // Hedef renk TELEFONDA gösterilir: TV ile telefon ekranı farklı renk verebilir, ezber ve cevap aynı ekranda olsun
-          for (const p of this.players) this.ctx.setControls(p.id, { buttons: [], fill: css(this.targets[i]!), locked: '👀 Bu rengi aklında tut!' });
+          for (const p of this.players) this.ctx.setControls(p.id, { buttons: [], fill: css(this.targets[i]!), locked: 'Bu rengi aklında tut!' });
           this.ctx.sfx.beep();
         },
       });
@@ -102,8 +102,8 @@ export class ColorMemory extends PartyGame {
           this.pickStart = performance.now();
           this.picking = true;
           this.setLabel(`Renk ${i + 1} / ${ROUNDS} · telefonunda yap`);
-          this.setMain('<div class="cswatch empty">?</div><div class="psub">Kaydırıcılarla rengi yeniden yap, sonra ✅</div>');
-          this.controlsAll(this.pickLayout(i, r.next()), 'Rengi yap, sonra ✅ BU RENK');
+          this.setMain('<div class="cswatch empty">?</div><div class="psub">Kaydırıcılarla rengi yeniden yap, sonra gönder</div>');
+          this.controlsAll(this.pickLayout(i, r.next()), 'Rengi yap, sonra BU RENK');
         },
         done: () => this.sent.size >= this.players.length,
       });
@@ -115,7 +115,7 @@ export class ColorMemory extends PartyGame {
   protected onPress(pid: string, button: string, input: PlayerInput) {
     if (button !== 'submit' || !this.picking || this.sent.has(pid) || !input.values) return;
     this.sent.set(pid, { h: input.values.h ?? 0, s: input.values.s ?? 0, l: input.values.l ?? 0 });
-    this.lock(pid, 'Gönderildi ✅');
+    this.lock(pid, 'Gönderildi');
     this.renderChips((p) => (this.sent.has(p) ? '✓' : undefined));
     this.ctx.sfx.tick();
   }
@@ -137,7 +137,7 @@ export class ColorMemory extends PartyGame {
       <div class="creveal">
         <div class="cswatch target" style="background:${css(target)}"><span>Hedef</span></div>
         <div class="cgrid">${rows
-          .map((r) => `<div class="cguess"><div class="cswatch small" style="background:${r.c ? css(r.c) : '#222'}"></div><span><i class="pdot" style="background:${this.color(r.pid)}"></i>${esc(this.name(r.pid))}</span><b>${r.sc.toFixed(1)}</b></div>`)
+          .map((r) => `<div class="cguess"><div class="cswatch small" style="background:${r.c ? css(r.c) : '#222'}"></div><span>${this.av(r.pid)} ${esc(this.name(r.pid))} <b>${r.sc.toFixed(1)}</b></span></div>`)
           .join('')}</div>
       </div>`);
     this.renderChips((pid) => (this.scores.get(pid) ?? 0).toFixed(1));
@@ -146,7 +146,7 @@ export class ColorMemory extends PartyGame {
       this.ctx.setControls(r.pid, {
         buttons: [],
         swatches: [{ label: 'Hedef', color: css(target) }, { label: 'Senin rengin', color: r.c ? css(r.c) : '#222' }],
-        locked: `${r.sc >= 8 ? '🎯' : r.sc >= 5 ? '👍' : '🙈'} ${r.sc.toFixed(1)} / 10`,
+        locked: `${r.sc.toFixed(1)} / 10`,
       });
     }
     this.ctx.sfx.pickup();

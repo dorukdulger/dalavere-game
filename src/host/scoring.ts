@@ -8,7 +8,8 @@
 export type Ranking = string[][];
 
 export function multiplierFor(roundIndex: number, totalRounds: number): number {
-  return roundIndex >= totalRounds - 3 ? 2 : 1;
+  // 1-3 turluk oyunda "son 3 tur" gecenin tamamı olur: her turun 2 kat olması bir şey değiştirmez, yalnız kafa karıştırır
+  return totalRounds > 3 && roundIndex >= totalRounds - 3 ? 2 : 1;
 }
 
 /** Tura katılan herkes sıralamada olmalı; olmayanlar 0 alır (sonuçta hiç görünmez). */
@@ -106,6 +107,34 @@ export function standings(state: ScoreState, ids: string[]): Standing[] {
     r.place = prev && cmp(prev, r) === 0 ? prev.place : i + 1;
   });
   return rows;
+}
+
+export interface FinalRoles {
+  first: string[];
+  second: string[];
+  secondLast: string | null;
+  last: string | null;
+}
+
+/**
+ * Gece sonu kliplerinin kişileri; listedeki yere değil sıraya bakar.
+ * Birinci olan sonuncu sayılmaz; sonuncu ve sondan ikinci yalnız o sırada tek başına olandır.
+ */
+export function finalRoles(table: Standing[]): FinalRoles {
+  const at = (place: number) => table.filter((r) => r.place === place).map((r) => r.id);
+  const alone = (i: number) => {
+    const r = table[i];
+    return r && r.place > 1 && at(r.place).length === 1 ? r : null;
+  };
+  const last = alone(table.length - 1);
+  const secondLast = last && alone(table.length - 2);
+  return {
+    first: at(1),
+    second: table.length > 2 ? at(2) : [],
+    // İkinciyle aynı kişiyse (3 kişilik gece) bir kez: ikinci olarak
+    secondLast: secondLast && secondLast.place > 2 ? secondLast.id : null,
+    last: last?.id ?? null,
+  };
 }
 
 /** Ara puan tablosu: yalnızca puana göre (eşit puan aynı sıra). */

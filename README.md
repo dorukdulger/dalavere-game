@@ -33,20 +33,22 @@ Port değiştirmek için: `set PORT=4000 && npm start` (PowerShell: `$env:PORT=4
 
 ### Ana menü (hub)
 
-Büyük ekranda "Başlat"tan sonra **"Ne oynuyoruz?"** kartları çıkar: tek bir mini oyun (1/3/5/10 tur) ya da **🎲 Karışık Gece** (tüm oyunlar karışık, 10/20/30 tur). Seçince sol panelde o oyunun lobisi açılır. Final ekranında **Tekrar oyna** aynı oyuna, **Ana menü** kart seçimine döner.
+Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda pazar tezgâhlarıdır ve alanlara ayrılır (Sohbet, Hızlı Oyunlar, Aksiyon): **yönetici** karakteriyle bir alanın önünde durunca oyunları açılır, oyunun önünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, aksiyon oyunları en az 3, **Karışık Gece** 10/20/30 oyun ya da **Özel Seçim**), sonra Başlat tabelasının önünde durur. Fareyle tıklamak da olur.
+
+Yönetici ilk giren kişidir; sağdaki katılımcı listesinde bir isme tıklayınca ya da yöneticinin telefonundan başkasına geçer. Tanıtımda "Beklemeden başla", aralarda "Geç", gece sonunda "Tekrar oyna" / "Başka oyun seç" onun telefonunda çıkar.
 
 Şu an açık oyunlar:
 
 - **🎁 Sosyal:** Dedikodu (oyuncuların adlarıyla kurulan cümlelerde boşluk doldurma), Kimin 2026'sı? (Wrapped kartları), Nadir Cevap (listeden seç)
-- **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Film Karesi, Bilgi Yarışması
-- **🏃 Aksiyon:** Pahalı Araba, Ters Merdiven, Böcek İstilası, Zoomies (ışık motorları; herkes kendi telefon ekranından oynar)
+- **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Film Karesi, Bilgi Yarışması, Gece Yarısı (saat gizlenir, tam sıfırda bas)
+- **🏃 Aksiyon:** Pahalı Araba, Ters Merdiven, Böcek İstilası, Hediye Bomba (elinde patlamadan başkasına geçir), Zoomies (ışık motorları; herkes kendi telefon ekranından oynar). Her biri tek oyundur ama içinde 3 tur (Zoomies'te 5) ve ara puan tablosu vardır
 
 Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin telefonunda kişisel özet) oynar, sonra kürsü.
 
 ### Tek başına denemek
 
 1. `npm run dev`, bilgisayarda `http://localhost:3000/?debug=1` aç, Başlat'a tıkla.
-2. Telefonla QR'ı okut, lobideki "Kontrolü dene" alanıyla karakterini yürüt/zıplat.
+2. Telefonla QR'ı okut, Hazırım'a bas, karakterini çubukla yürüt. Yalnız sahteler varken yönetici sahtedir: yön tuşlarıyla yürür.
 3. Test panelinde oyun simgeli düğmeler (ör. `🏎️ 1`, `🛗 3`): eksik oyuncuları sahte telefonla tamamlar ve o oyunu 1 ya da 3 tur başlatır. Sahte oyuncuları otopilot oynar, sen telefonla katılırsın.
 4. Test panelindeki açılır listeden her meme durumunu tek tek **▶ tam** / **▶ anlık** ile tetikleyebilirsin.
 
@@ -59,8 +61,10 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 | Zoomies (hız, dash, daralma, çarpışma) | `Z` → [zoomies/sim.ts](src/host/minigames/zoomies/sim.ts); tur sayısı, güçler → `T`, `PERKS` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
 | Zoomies görünümü (renkler, zemin temaları, iz yüksekliği) | `THEMES` ve sabitler → [zoomies-world.ts](src/shared/zoomies-world.ts); telefon kamerası `CAM` → [arena3d.ts](src/phone/arena3d.ts); TV kamera açısı `T.camElev`, `T.camAzim` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
 | Böcek İstilası (alan, böcek sıklığı, itme, ilaç, sürü) | `BUG_TUNING` → [bug-invasion/index.ts](src/host/minigames/bug-invasion/index.ts) |
+| Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar; haritalar ve kayganlık) | `B`, `MAPS` → [gift-bomb/sim.ts](src/host/minigames/gift-bomb/sim.ts); karanlık → `DARK` [gift-bomb/index.ts](src/host/minigames/gift-bomb/index.ts) |
+| Aksiyon oyunlarının iç tur sayısı | `rounds` → [registry.ts](src/host/minigames/registry.ts); ara tablo süresi → [series.ts](src/host/minigames/series.ts) |
 | Meme durum eşikleri (4.1) | [situations.ts](src/host/situations.ts) |
-| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (45 sn), köşe boyutu (`CORNER_SIZE`), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `MAX_CORNER_CLIPS_PER_GAME` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
+| Meme süreleri (köşe 12 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (10 sn), köşe boyutu (`CORNER_SIZE`), yer değiştirmesi [corner-spot.ts](src/host/corner-spot.ts), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS`, oyun sonundaki olay klibi sayısı `RESULT_EVENTS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
 
 `npm run dev` açıkken dosyayı kaydet, büyük ekran yenilenir; test panelinden hemen dene.
 
@@ -70,9 +74,13 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 |---|---|
 | `content/films.json` | Film/dizi veritabanı: `{ "tr", "year", "en"?, "aka"?, "series"?, "tv"? }` — Türkçe ve İngilizce ad ve `aka` içindekiler doğru sayılır; aynı `series` kısmi puan alır |
 | `content/emoji-films.json` | Kareler inmemişse Film Karesi'nin yedek emoji soruları: `{ "emoji", "answer", "hint"? }` — `answer` films.json'daki Türkçe ad olmalı; `hint` TV'de 💡 satırı |
-| `content/trivia.json` | Bilgi soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
+| `content/trivia-choice.json` | Bilgi Yarışması'nın şıklı soruları: `{ "q", "a", "wrong": [3 şık], "level": 1-3 }` |
+| `content/trivia-ters.json` | Bilgi Yarışması'nın ters köşe soruları: `{ "q", "a", "wrong": [3 şık], "note"?: "sonuçta çıkan espri", "all"?: true }` (`all`: her şık doğru) |
+| `content/trivia-ozel.json` | İsteğe bağlı, aynı biçim. Git'e girmez: yalnız bu bilgisayarda kalacak sorular için |
+| `content/trivia-words.json` | Bilgi Yarışması'nın kelime soruları: `{ "q": "ipucu", "a": "cevap", "accept"? }` (3-12 harf) |
+| `content/trivia.json` | Bilgi Yarışması'nın yazmalı soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
 | `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |
-| `content/rare-prompts.json` | Nadir Cevap soruları; `answers`: geçerli cevap listesi, eş anlamlılar `\|` ile (`"Cristiano Ronaldo\|Ronaldo\|CR7"`) |
+| `content/rare-prompts.json` | Nadir Cevap soruları (dar tut: 10-70 cevap); `answers`: geçerli cevap listesi, **en bilinenden en az bilinene sıralı** (puan sıradaki yerden gelir, 1-5), eş anlamlılar `\|` ile (`"Kıbrıs\|Kuzey Kıbrıs\|KKTC"`); `source`: `deezer` ya da boş (Vikipedi); `starts`: harfli soruda o harf |
 | `content/year-prompts.json` | Kimin 2026'sı? soruları |
 | `content/gossip.json` | Dedikodu cümleleri: `{1}` `{2}` `{3}` oyuncu adı, `____` boşluk; ad ekleri `{1:in}` Ali'nin, `{1:i}` Ali'yi, `{1:e}` Ali'ye, `{1:de}` Ali'de, `{1:den}` Ali'den, `{1:le}` Ali'yle |
 | `content/memes.txt` | Klip listesi: `durum \| ad \| link \| aralık \| başlık` |
@@ -87,7 +95,7 @@ Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin tele
 
 Klipler internetten derlenmiştir, hakları sahiplerine aittir ve MIT lisansına **dahil değildir**. Bir klibin kaldırılmasını istiyorsan issue aç.
 
-Paketi yenilemek (repo sahibi): `npm run memes` → `npm run memes:pack` → çıkan komutla sürüme yükle → `content/memes-pack.json`'ı commit'le.
+Paketi yenilemek (repo sahibi): `npm run memes` → `npm run memes:pack` → `content/.cache/memes.tar`'ı tarihli yeni bir adla (ör. `memes-2026-12-22.tar`) `memes` sürümüne yükle → `content/memes-pack.json`'da `url`'yi o ada çevirip commit'le. Eski dosyanın üstüne yazma: parmak izini eski `memes-pack.json` ile doğrulayan dallarda indirme bozulur.
 
 ### Kendi listen
 

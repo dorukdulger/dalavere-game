@@ -1,4 +1,5 @@
 import { IMAGE_SECONDS, MAX_CLIP_SECONDS, MAX_IMAGE_SECONDS, MAX_INSTANT_SECONDS, isMusicSituation, isPlayedSituation } from '../shared/memes';
+import { chooseSpot, cornerBox, hides, type Actor, type Block, type Spot } from './corner-spot';
 import { musicEnabled } from './settings';
 import type { Sfx } from './sfx';
 
@@ -13,21 +14,61 @@ interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<str
 
 /**
  * Anlık (köşe) memeler arası en az süre (sn).
- * Kullanıcı kararı (Aralık 20): klipler çoğalınca büyüsü kaçıyordu → 10'dan 45'e (oyun başına sınır: flow.ts).
+ * Kullanıcı kararı (Aralık 20): klipler çoğalınca büyüsü kaçıyordu → 10'dan 45'e; (Aralık 22) az geldi ve geç çalıyordu → 10 (oyun başına sınır: flow.ts).
  */
-const INSTANT_GAP = 45;
+const INSTANT_GAP = 10;
+/** Bu gece görülmüş klip, son köşe klibinden ancak bu kadar sonra tekrar çalar: yer görülmemişlere kalsın */
+const INSTANT_SEEN_GAP = 25;
 /**
  * Bir anlık durumun bütün klipleri görüldüyse aynı durum en erken bu kadar sonra tekrar çalar (sn).
  * Kullanıcı kararı (Aralık 18): 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu → 30.
  */
 const INSTANT_REPEAT_GAP = 30;
 /**
- * Köşe kutusunun en büyük boyu: ekran yüksekliğinin ve genişliğinin bu kadarı.
- * Kullanıcı kararı (Aralık 21): 0,40 "bir tık küçük", 0,50 "biraz fazla büyük" geldi → arası.
+ * Köşe kutusunun en büyük boyu: ekran yüksekliğinin h, genişliğinin w kadarı. Boş köşede açılır, biri yaklaşınca
+ * başka köşeye geçer (corner-spot.ts). Aralık 23, kullanıcı: harita küçülmesin, klip küçülsün ve yer değiştirsin.
  */
-const CORNER_SIZE = 0.43;
+const CORNER_SIZE = { w: 0.25, h: 0.36 };
+/** Kutunun ekran kenarına uzaklığı (ekran yüksekliğinin payı) */
+const CORNER_GAP = 0.025;
+/** Yer kontrolü sıklığı ve iki yer değiştirme arası en az süre (ms). Arada biri altına girerse klip saydamlaşır. */
+const CORNER_CHECK = 100;
+const CORNER_DWELL = 900;
+/** Yazıların yerine bakma sıklığı (ms): oyunculardan yavaş değişir */
+const PAGE_CHECK = 300;
+/** Yazılı oyunda klibin örtmemesi gereken parçalar ve 3B oyunun üstündeki yazılar */
+const PAGE_PARTS = '.party *, .race-hud .pos, .race-hud .timer, .race-hud .lap, .race-hud .minimap, .race-hud .callout, .race-hud .zpanel';
 /** Bu orandan daha dikey görseller (uzun yazı ekran görüntüleri) yukarıdan aşağı kayar */
 const SCROLL_ASPECT = 1.7;
+
+/** Zemini boyalı mı (şık, cevap kartı) */
+function painted(el: HTMLElement): boolean {
+  const c = getComputedStyle(el);
+  return c.backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor);
+}
+
+/** Ekrandaki yazı, resim ve listelerin kutuları (px) */
+function pageBlocks(): Block[] {
+  const out: Block[] = [];
+  const add = (r: DOMRect) => {
+    if (r.width > 2 && r.height > 2) out.push({ x: r.x, y: r.y, w: r.width, h: r.height });
+  };
+  const range = document.createRange();
+  for (const el of document.querySelectorAll<HTMLElement>(PAGE_PARTS)) {
+    if (!el.closest('.party')) {
+      if (el.childNodes.length) add(el.getBoundingClientRect());
+    } else if (/^(img|svg|canvas|video|button)$/i.test(el.tagName) || painted(el)) add(el.getBoundingClientRect());
+    else {
+      // Blok, yazıdan geniş olabilir: yalnız yazının kendisi
+      for (const n of el.childNodes) {
+        if (n.nodeType !== Node.TEXT_NODE || !n.textContent?.trim()) continue;
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) add(r);
+      }
+    }
+  }
+  return out;
+}
 
 /**
  * Meme oynatıcı.
@@ -57,7 +98,8 @@ export class MemeManager {
   /** Çalan müzik oyun müziği mi? (foto sunumunun müziği ayardan etkilenmez) */
   private gameMusic = false;
 
-  constructor(private sfx: Sfx, private useTestClips: boolean) {}
+  /** actors: 3B oyundakilerin ekrandaki yeri (köşe klibi üstlerine binmesin) */
+  constructor(private sfx: Sfx, private useTestClips: boolean, private actors: () => Actor[] = () => []) {}
 
   async refresh(): Promise<void> {
     try {
@@ -191,16 +233,16 @@ export class MemeManager {
   }
 
   /** Sıradaki olası klipleri önceden yükler. */
-  preload(situations: readonly string[]) {
+  preload(situations: readonly string[], kind?: Clip['kind']) {
     for (const s of situations) {
-      const next = this.pick(s, undefined, false) ?? undefined;
+      const next = this.pick(s, kind, false) ?? undefined;
       if (!next || next.kind !== 'video' || this.preloaded.has(next.url)) continue;
       const v = document.createElement('video');
       v.preload = 'auto';
       v.playsInline = true;
       v.src = next.url;
       this.preloaded.set(next.url, v);
-      if (this.preloaded.size > 12) {
+      if (this.preloaded.size > 24) {
         const first = this.preloaded.keys().next().value as string;
         this.preloaded.get(first)?.removeAttribute('src');
         this.preloaded.delete(first);
@@ -339,17 +381,23 @@ export class MemeManager {
       const wrap = document.createElement('div');
       wrap.className = clip.kind === 'image' ? 'meme-full img' : 'meme-full';
       const { el, video } = this.makeMedia(clip);
-      wrap.append(el);
+      // Görüntü üstte kendi kutusunda, yazı altta kendi şeridinde: ikisi hiç üst üste binmez
+      const box = document.createElement('div');
+      box.className = 'meme-media';
+      box.append(el);
+      wrap.append(box);
       const imageTime = Math.min(opts.imageSeconds ?? clip.seconds ?? IMAGE_SECONDS, MAX_IMAGE_SECONDS);
       if (el instanceof HTMLImageElement) {
-        const scroll = () => this.scrollTall(wrap, el, imageTime);
-        if (el.complete && el.naturalWidth) scroll();
+        const scroll = () => this.scrollTall(box, el, imageTime);
+        // Yazı şeridi de eklendikten sonra ölçülsün
+        if (el.complete && el.naturalWidth) queueMicrotask(scroll);
         else el.addEventListener('load', scroll, { once: true });
       }
       const cap = document.createElement('div');
       cap.className = 'meme-cap';
       cap.textContent = opts.caption ?? '';
       if (clip.test) cap.textContent += `  [deneme: ${situation}]`;
+      cap.classList.toggle('long', cap.textContent.length > 70);
       if (cap.textContent) wrap.append(cap);
       const skip = document.createElement('div');
       skip.className = 'meme-skip';
@@ -385,14 +433,14 @@ export class MemeManager {
    * Dikey uzun görsel (uzun yazının ekran görüntüleri): ekran genişliğinin ~%60'ına sığdırılıp
    * yukarıdan aşağı kayar. Başta 4 sn, sonda 3 sn bekler.
    */
-  private scrollTall(wrap: HTMLElement, img: HTMLImageElement, seconds: number) {
+  private scrollTall(box: HTMLElement, img: HTMLImageElement, seconds: number) {
     const aspect = img.naturalHeight / Math.max(1, img.naturalWidth);
     if (aspect < SCROLL_ASPECT) return;
-    const view = window.innerHeight - 16 - 88; // üst boşluk + yazı şeridi
+    const view = box.clientHeight;
     const width = Math.min(window.innerWidth * 0.62, view / 0.55);
     const height = width * aspect;
     if (height <= view * 1.1) return;
-    wrap.classList.add('scroll');
+    box.classList.add('scroll');
     img.style.width = `${Math.round(width)}px`;
     img.style.height = `${Math.round(height)}px`;
     const total = seconds * 1000;
@@ -417,15 +465,20 @@ export class MemeManager {
     if (this.corner || this.current || now - this.lastInstant < INSTANT_GAP || !this.hasKind(situation, 'video')) return false;
     // Bütün klipleri görülmüş durum sık tekrar etmesin
     if (!this.hasUnseen(situation, 'video') && now - (this.lastBySituation.get(situation) ?? -Infinity) < INSTANT_REPEAT_GAP) return false;
+    if (!this.hasUnseen(situation, 'video') && now - this.lastInstant < INSTANT_SEEN_GAP) return false;
     const clip = this.take(situation, 'video');
     if (!clip) return false;
+    this.preload([situation], 'video'); // aynı an yine gelirse sıradaki hazır olsun
     this.lastBySituation.set(situation, now);
     if (this.music) this.music.volume = 0.15; // köşe klibi duyulsun
     this.lastInstant = now;
     const wrap = document.createElement('div');
     wrap.className = 'meme-corner';
     const { el, video } = this.makeMedia(clip);
-    wrap.append(el);
+    const box = document.createElement('div');
+    box.className = 'meme-media';
+    box.append(el);
+    wrap.append(box);
     if (caption) {
       const c = document.createElement('div');
       c.className = 'meme-corner-cap';
@@ -433,26 +486,6 @@ export class MemeManager {
       wrap.append(c);
     }
     document.body.append(wrap);
-    // Kutuyu videonun oranına göre boyutla (CORNER_SIZE sınırına sığdır)
-    const fit = (w: number, h: number) => {
-      if (!w || !h) return;
-      const aspect = w / h;
-      let bh = window.innerHeight * CORNER_SIZE;
-      let bw = bh * aspect;
-      const maxW = window.innerWidth * CORNER_SIZE;
-      if (bw > maxW) {
-        bw = maxW;
-        bh = bw / aspect;
-      }
-      wrap.style.width = `${Math.round(bw)}px`;
-      wrap.style.height = `${Math.round(bh)}px`;
-    };
-    if (video) {
-      if (video.videoWidth) fit(video.videoWidth, video.videoHeight);
-      else video.addEventListener('loadedmetadata', () => fit(video.videoWidth, video.videoHeight), { once: true });
-    } else if (el instanceof HTMLImageElement) {
-      el.addEventListener('load', () => fit(el.naturalWidth, el.naturalHeight), { once: true });
-    }
     let done = false;
     const finish = () => {
       if (done) return;
@@ -461,9 +494,73 @@ export class MemeManager {
       wrap.classList.add('out');
       setTimeout(() => wrap.remove(), 300);
       this.corner = null;
+      clearInterval(watch);
       if (this.music) this.music.volume = MUSIC_VOLUME;
     };
     this.corner = finish;
+    // Yer: önce oyuncuların en uzağındaki boş köşe; biri yaklaşınca sönüp başka köşede açılır
+    let spot: Spot | null = null;
+    let placedAt = 0;
+    let full = { w: window.innerWidth * CORNER_SIZE.w, h: window.innerHeight * CORNER_SIZE.h };
+    let blocks: Block[] = [];
+    let blocksAt = -Infinity;
+    const put = (s: Spot) => {
+      spot = s;
+      placedAt = performance.now();
+      const gap = `${Math.round(window.innerHeight * CORNER_GAP)}px`;
+      wrap.style.left = s.corner[1] === 'l' ? gap : '';
+      wrap.style.right = s.corner[1] === 'r' ? gap : '';
+      wrap.style.top = s.corner[0] === 't' ? gap : '';
+      wrap.style.bottom = s.corner[0] === 'b' ? gap : '';
+      wrap.style.width = `${Math.round(full.w * s.scale)}px`;
+      wrap.style.fontSize = `${s.scale}em`;
+      box.style.height = `${Math.round(full.h * s.scale)}px`;
+    };
+    const place = () => {
+      const screen = { w: window.innerWidth, h: window.innerHeight };
+      const gap = screen.h * CORNER_GAP;
+      const actors = this.actors();
+      const capH = wrap.querySelector<HTMLElement>('.meme-corner-cap')?.offsetHeight ?? 0;
+      const size = { w: full.w, h: full.h + capH / (spot?.scale ?? 1) };
+      const under = spot && hides(cornerBox(spot.corner, size.w * spot.scale, size.h * spot.scale, screen, gap), actors);
+      wrap.classList.toggle('ghost', !!under);
+      if (spot && performance.now() - placedAt < CORNER_DWELL) return;
+      if (performance.now() - blocksAt > PAGE_CHECK) {
+        blocks = pageBlocks();
+        blocksAt = performance.now();
+      }
+      const next = chooseSpot(size, screen, gap, actors, blocks, spot);
+      if (next === spot || (spot && next.corner === spot.corner && next.scale === spot.scale)) return;
+      if (!spot) return put(next);
+      placedAt = performance.now();
+      wrap.classList.add('move');
+      window.setTimeout(() => {
+        put(next);
+        wrap.classList.remove('move', 'ghost');
+      }, 140);
+    };
+    place();
+    const watch = window.setInterval(place, CORNER_CHECK);
+    // Kutuyu videonun oranına göre boyutla (CORNER_SIZE sınırına sığdır)
+    const fit = (w: number, h: number) => {
+      if (!w || !h) return;
+      const aspect = w / h;
+      let bh = window.innerHeight * CORNER_SIZE.h;
+      let bw = bh * aspect;
+      const maxW = window.innerWidth * CORNER_SIZE.w;
+      if (bw > maxW) {
+        bw = maxW;
+        bh = bw / aspect;
+      }
+      full = { w: bw, h: bh };
+      if (spot) put(spot);
+    };
+    if (video) {
+      if (video.videoWidth) fit(video.videoWidth, video.videoHeight);
+      else video.addEventListener('loadedmetadata', () => fit(video.videoWidth, video.videoHeight), { once: true });
+    } else if (el instanceof HTMLImageElement) {
+      el.addEventListener('load', () => fit(el.naturalWidth, el.naturalHeight), { once: true });
+    }
     window.setTimeout(finish, (clip.kind === 'image' ? 2 : MAX_INSTANT_SECONDS) * 1000);
     if (video) {
       video.onended = finish;

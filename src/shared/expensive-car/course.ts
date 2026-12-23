@@ -14,7 +14,7 @@ import { CAR_TUNING as T } from './tuning';
 
 /** Oyunlar arasında paylaşılır, silinmez */
 export const PROP_GEO = {
-  box: new THREE.BoxGeometry(1.6, 1.6, 1.6),
+  box: new THREE.BoxGeometry(2.3, 2.3, 2.3),
   ball: new THREE.IcosahedronGeometry(0.6, 1),
   ice: new THREE.CylinderGeometry(1, 1, 0.08, 20),
   coin: new THREE.CylinderGeometry(0.75, 0.75, 0.16, 18).rotateX(Math.PI / 2),
@@ -159,7 +159,7 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
   // Kutular
   const qTex = questionTexture();
   disposables.push(qTex);
-  const boxMat = new THREE.MeshStandardMaterial({ map: qTex, emissive: '#ffffff', emissiveIntensity: 0.55, emissiveMap: qTex, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.93 });
+  const boxMat = new THREE.MeshStandardMaterial({ map: qTex, emissive: '#ffffff', emissiveIntensity: 0.8, emissiveMap: qTex, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.93 });
   const boxes: Course['boxes'] = [];
   for (let s = 80; s < t.length - 40; s += T.boxSpacing) {
     const i = t.index(s);
@@ -175,7 +175,7 @@ export function createCourse(seed: number, themeId: ThemeId = 'kar'): Course {
 
   // Bozukluklar: yolda 4'lü sıralar (ayrı rastgele akış: pist ve dekor eskisiyle aynı kalır)
   const crng = makeRng((seed ^ 0x51ed27a3) >>> 0);
-  const coinMat = new THREE.MeshStandardMaterial({ color: '#ffc93a', metalness: 0.6, roughness: 0.3, emissive: '#a06a00', emissiveIntensity: 0.5 });
+  const coinMat = new THREE.MeshStandardMaterial({ color: '#ffc93a', metalness: 0.6, roughness: 0.3, emissive: '#e09a00', emissiveIntensity: 0.75 });
   disposables.push(coinMat);
   const coins: Course['coins'] = [];
   const coinS: number[] = [];

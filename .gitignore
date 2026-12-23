@@ -6,6 +6,7 @@ content/frames/
 .env
 .env.*
 *.log
+content/trivia-ozel.json
 content/.cache/
 content/memes-test/
 content/.thumbs/

@@ -52,12 +52,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     name: 'Karlı Şehir',
     icon: '❄️',
     sky: '#0a0f33',
-    fog: { color: '#0a0f33', near: 60, far: 260 },
-    hemi: { sky: '#8fb4ff', ground: '#2a1a40', intensity: 1.3 },
-    sun: { color: '#cfe0ff', intensity: 1.6, x: -40, y: 80, z: -30 },
+    fog: { color: '#2b2f66', near: 60, far: 280 },
+    hemi: { sky: '#dfe9ff', ground: '#7f86b8', intensity: 2.3 },
+    sun: { color: '#eef4ff', intensity: 2.1, x: -40, y: 80, z: -30 },
     fill: { color: '#ff5fb8', intensity: 0.6 },
     ground: '#dfe8ff',
-    road: '#272c48',
+    road: '#4d5580',
     line: '#ffffff',
     edgeL: '#23d5ff',
     edgeR: '#ff3fa4',
@@ -73,18 +73,18 @@ export const THEMES: Record<ThemeId, Theme> = {
     id: 'bogaz',
     name: 'Boğaz Sahili',
     icon: '🌉',
-    sky: '#ff9a6b',
-    fog: { color: '#f7a27a', near: 80, far: 330 },
-    hemi: { sky: '#ffd2a8', ground: '#3a5a7a', intensity: 1.25 },
-    sun: { color: '#ffb070', intensity: 1.9, x: 90, y: 35, z: -120 },
+    sky: '#7cc4f0',
+    fog: { color: '#ffd9b8', near: 90, far: 330 },
+    hemi: { sky: '#fff4e6', ground: '#a9b7c4', intensity: 2.3 },
+    sun: { color: '#fff0dc', intensity: 2.2, x: 90, y: 75, z: -90 },
     fill: { color: '#8a6dff', intensity: 0.45 },
-    ground: '#2f6f9a',
-    road: '#3b3f4f',
+    ground: '#3d93c9',
+    road: '#565c72',
     line: '#ffe9b0',
     edgeL: '#ffffff',
     edgeR: '#e8343a',
-    verge: '#6fae5a',
-    bank: '#4e8a3f',
+    verge: '#7cc163',
+    bank: '#5ea34a',
     offroad: '🌿 Çimlerde!',
     bulbs: ['#ffd27a', '#fff0c0', '#ffb070'],
     post: '#2b2b33',
@@ -97,11 +97,11 @@ export const THEMES: Record<ThemeId, Theme> = {
     icon: '🎈',
     sky: '#9fd3ff',
     fog: { color: '#e8d5b8', near: 70, far: 300 },
-    hemi: { sky: '#cfe9ff', ground: '#b8875a', intensity: 1.35 },
-    sun: { color: '#fff2d8', intensity: 2.0, x: -60, y: 90, z: 40 },
+    hemi: { sky: '#f3f8ff', ground: '#d9b48c', intensity: 2.0 },
+    sun: { color: '#fff6e6', intensity: 2.1, x: -60, y: 90, z: 40 },
     fill: { color: '#ffc58a', intensity: 0.5 },
     ground: '#e0b98a',
-    road: '#5a4a44',
+    road: '#655a5c',
     line: '#fff6e0',
     edgeL: '#ff8a3d',
     edgeR: '#ffffff',
@@ -117,17 +117,17 @@ export const THEMES: Record<ThemeId, Theme> = {
     id: 'neon',
     name: 'Neon Gece',
     icon: '🌃',
-    sky: '#05010f',
-    fog: { color: '#12002a', near: 50, far: 240 },
-    hemi: { sky: '#7a5cff', ground: '#1a0030', intensity: 1.1 },
-    sun: { color: '#b48cff', intensity: 1.1, x: 30, y: 70, z: 50 },
+    sky: '#150a35',
+    fog: { color: '#2a1558', near: 60, far: 270 },
+    hemi: { sky: '#cfc4ff', ground: '#6a4ca8', intensity: 2.1 },
+    sun: { color: '#e6dcff', intensity: 1.8, x: 30, y: 70, z: 50 },
     fill: { color: '#ff3fa4', intensity: 0.9 },
-    ground: '#0b0420',
-    road: '#1c1238',
+    ground: '#1c0f42',
+    road: '#4a3a86',
     line: '#ffd84a',
     edgeL: '#23d5ff',
     edgeR: '#ff3fa4',
-    verge: '#22104a',
+    verge: '#301a66',
     bank: '#8a4dff',
     offroad: '⚡ Pist dışı!',
     bulbs: ['#23d5ff', '#ff3fa4', '#5dff8a'],
@@ -147,10 +147,46 @@ export function pickTheme(seed: number, choice: ThemeChoice = 'rastgele'): Theme
   return THEME_IDS[(h >>> 13) % THEME_IDS.length]!;
 }
 
+const skies = new Map<ThemeId, THREE.Texture>();
+
+/** Ufukta sise karışan, tepede koyulaşan gök; gece temalarında yıldızlı (paylaşılır, temizlenmez) */
+function skyOf(t: Theme): THREE.Texture {
+  const old = skies.get(t.id);
+  if (old) return old;
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const g = c.getContext('2d')!;
+  const top = `#${new THREE.Color(t.sky).multiplyScalar(isNightTheme(t) ? 0.75 : 0.7).getHexString()}`;
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, top);
+  grad.addColorStop(0.38, t.sky);
+  grad.addColorStop(0.5, t.fog.color);
+  grad.addColorStop(1, t.fog.color);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 1024, 512);
+  if (isNightTheme(t)) {
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 420; i++) {
+      const y = ((i * 0.61803) % 1) ** 1.3 * 225;
+      g.globalAlpha = (0.3 + ((i * 0.377) % 1) * 0.7) * (1 - y / 240);
+      g.beginPath();
+      g.arc((i * 397.13) % 1024, y, i % 11 ? 0.7 : 1.3, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  skies.set(t.id, tex);
+  return tex;
+}
+
 /** Temanın gök, sis ve ışıklarıyla boş sahne (TV ve telefon aynı) */
 export function themeScene(t: Theme): THREE.Scene {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(t.sky);
+  scene.background = skyOf(t);
   scene.fog = new THREE.Fog(t.fog.color, t.fog.near, t.fog.far);
   const hemi = new THREE.HemisphereLight(t.hemi.sky, t.hemi.ground, t.hemi.intensity);
   const sun = new THREE.DirectionalLight(t.sun.color, t.sun.intensity);

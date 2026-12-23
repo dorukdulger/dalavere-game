@@ -21,7 +21,7 @@ export class FilmFrame extends TypedQuizGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Kareler zordan kolaya açılır', '✍️ Yaz, listeden seç (tek hakkın var)', 'Türkçe ya da İngilizce ad olur'];
+  controlsLegend = ['Kareler zordan kolaya açılır', 'Yaz, listeden seç (tek hakkın var)', 'Türkçe ya da İngilizce ad olur'];
   protected questionTime = 28;
   protected revealTime = 5;
   private emojis: EmojiEntry[] = [];
@@ -65,7 +65,7 @@ export class FilmFrame extends TypedQuizGame {
       return {
         prompt: '',
         style: 'huge' as const,
-        sub: film.tv ? '📺 Hangi dizi?' : '🎬 Hangi film?',
+        sub: film.tv ? 'Hangi dizi?' : 'Hangi film?',
         frames,
         answer: film.tr,
         accept: filmAliases(film),
@@ -84,7 +84,7 @@ export class FilmFrame extends TypedQuizGame {
       return {
         prompt: e.emoji,
         style: 'huge' as const,
-        sub: e.hint ? `💡 ${e.hint}` : 'Bu emojiler hangi film ya da dizi?',
+        sub: e.hint ? `${e.hint}` : 'Bu emojiler hangi film ya da dizi?',
         answer: e.answer,
         accept: [...filmAliases(film), ...(e.series ? seriesNames(this.films, film) : []), ...(e.accept ?? [])],
         shown: filmLabel(film),

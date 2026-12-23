@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { freshMemory, markPlayed, pickSituations, type RoundFacts } from '../src/host/situations';
+import { clipSlot, freshMemory, markPlayed, pickSituations, type RoundFacts } from '../src/host/situations';
+import { RESULT_SITUATIONS } from '../src/shared/memes';
 
 const P = ['a', 'b', 'c', 'd', 'e', 'f'];
 const zeros = Object.fromEntries(P.map((p) => [p, 0]));
@@ -21,7 +22,7 @@ const ids = (f: RoundFacts, mem = freshMemory()) => pickSituations(f, mem).picks
 describe('durum seçimi', () => {
   it('hiçbir şey tutmazsa normal-galibiyet, özne kazanan', () => {
     const r = pickSituations(facts({}), freshMemory());
-    expect(r.picks).toEqual([{ id: 'normal-galibiyet', subject: 'a' }]);
+    expect(r.picks).toEqual([{ id: 'sonuncu', subject: 'f' }, { id: 'normal-galibiyet', subject: 'a' }]);
   });
 
   it('1. ust-uste-sonuncu: aynı kişi 3 tur tek başına sonuncu, sonra sayaç sıfırlanır', () => {
@@ -114,8 +115,22 @@ describe('durum seçimi', () => {
       mem,
     );
     expect(r.picks.map((p) => p.id)).toEqual([
-      'ust-uste-sonuncu', 'lider-devrildi', 'ezici-galibiyet', 'acik-ara-sonuncu', 'puan-ucurumu', 'normal-galibiyet',
+      'ust-uste-sonuncu', 'lider-devrildi', 'ezici-galibiyet', 'acik-ara-sonuncu', 'puan-ucurumu', 'sonuncu', 'normal-galibiyet',
     ]);
+  });
+
+  it('sonuncu: herkes berabereyse ya da sonda kalabalık varsa yok; iki üç kişilikse adları birlikte', () => {
+    expect(ids(facts({ ranking: [P] }))).not.toContain('sonuncu');
+    expect(ids(facts({ ranking: [['a', 'b'], ['c', 'd', 'e', 'f']] }))).not.toContain('sonuncu');
+    const r = pickSituations(facts({ ranking: [['a'], ['b'], ['c'], ['d', 'e', 'f']] }), freshMemory());
+    expect(r.picks.find((p) => p.id === 'sonuncu')).toEqual({ id: 'sonuncu', subject: 'd', tied: ['d', 'e', 'f'] });
+  });
+
+  it('her sonuç durumunun oyun sonunda bir yeri var: olay, sonuncu ya da birinci', () => {
+    const by = (s: string) => RESULT_SITUATIONS.filter((id) => clipSlot(id) === s);
+    expect(by('last')).toEqual(['ust-uste-sonuncu', 'acik-ara-sonuncu', 'son-ikili', 'sonuncu']);
+    expect(by('winner')).toEqual(['uyanis', 'ezici-galibiyet', 'son-anda', 'normal-galibiyet']);
+    expect(by('event')).toEqual(['lider-devrildi', 'siralamada-dusus', 'basabas-zirve', 'puan-ucurumu', 'orta-sirada', 'dort-puan']);
   });
 
   it('orta-sirada: 4 tur üst üste ortada kalan, kişi başı 1 kez (çalınca)', () => {

@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import { DEFAULT_ROUNDS, HAT_NAMES, MAX_PLAYERS, MIN_PLAYERS, PLAYER_COLORS, ROUND_OPTIONS } from '../shared/constants';
-import { MINI_GAMES, gameById } from './minigames/registry';
+import { avatarSvg } from '../shared/avatar';
+import { DEFAULT_ROUNDS, MAX_PLAYERS, MIN_PLAYERS, ROUND_OPTIONS } from '../shared/constants';
+import { MINI_GAMES, gameById, turnOf, type MiniGameEntry } from './minigames/registry';
 import type { NetAddress, PlayerInfo, PlayerInput } from '../shared/protocol';
-import { Character } from '../shared/characters';
-import { makeRng } from '../shared/rng';
+import { Character, spreadLabels } from '../shared/characters';
 import type { HostApp } from './app';
 import { THEMES, THEME_IDS, THEME_STORE_KEY, isThemeId } from '../shared/expensive-car/themes';
-import { buildings, ground, nightScene, Snowfall, trees } from '../shared/world';
+import { nightScene, Snowfall } from '../shared/world';
+import { Mahalle } from './mahalle';
+import { StallBoard, type Stall } from './lobby-stalls';
 
 interface Walker {
   char: Character;
@@ -24,13 +26,58 @@ interface Walker {
 export interface CustomItem { id: string; rounds: number }
 export type GameChoice = { kind: 'single'; id: string } | { kind: 'mixed' } | { kind: 'custom'; items: CustomItem[] };
 
-/** Tek oyun için tur seçenekleri; karışık gece dokümandaki 10/20/30. */
-const SINGLE_ROUNDS = [1, 3, 5, 10] as const;
+/** Meydanın oyun alanları: önce alan, sonra içindeki oyun seçilir */
+type AreaId = MiniGameEntry['kind'];
+const AREAS: Record<AreaId, { title: string; color: string }> = {
+  social: { title: 'Sohbet', color: '#c9b6ff' },
+  quick: { title: 'Hızlı Oyunlar', color: '#ffdc85' },
+  action: { title: 'Aksiyon', color: '#a9f3cf' },
+};
+const gamesOf = (area: AreaId) => MINI_GAMES.filter((g) => g.kind === area);
+
+/**
+ * Tek oyun için tur seçenekleri; karışık gece dokümandaki 10/20/30 oyun.
+ * Aksiyonda bunlar oyunun iç turlarıdır (series.ts) ve en az 3'tür: gece için yine tek oyun sayılır.
+ */
+const inner = (id: string) => gameById(id)?.rounds;
+const roundOptions = (id: string) => (inner(id) ? [3, 5, 10] : [1, 3, 5, 10]);
+/** Bir oyunun gece sırasındaki yerleri */
+const turnsOf = (id: string, rounds: number) => (inner(id) ? [turnOf(id, rounds)] : Array<string>(rounds).fill(id));
 const DEFAULT_SINGLE_ROUNDS = 3;
 
-const BOUND_X = 17;
-const BOUND_Z0 = -9;
-const BOUND_Z1 = 11;
+/** Tahmini süre: aksiyonun iç turu ~1,3 dk, öteki oyunlar ~2,5, karışık gecede oyun başına ~3 */
+const minutes = (rounds: number, id?: string) => Math.max(2, Math.round(rounds * (!id ? 3 : inner(id) ? 1.3 : 2.5)));
+
+/** Yürüme alanı: tezgâhların önünden kameraya kadar bütün meydan */
+const AREA = { x0: -17, x1: 17, z0: -3.5, z1: 16.5 };
+/** Yeni gelenler buraya düşer, sahteler burada gezer */
+const OPEN = { x0: -14, x1: 14, z0: 3, z1: 15.5 };
+/** Arka sıra hafif yay çizer (uçlar öne gelir), ön sıradaki tabelalar bu derinlikte */
+const BACK_Z = -2.4;
+const FRONT_Z = 11;
+/** Kamera, iki panelin arasındaki boşluğu ortalar: sol panel sağdakinden geniş */
+const CAM_SHIFT = -1.5;
+/** Kar kameranın değil meydanın çevresinde yağar (kamera uzakta) */
+const SNOW_CENTER = new THREE.Vector3(0, 0, 8);
+
+const carTheme = () => {
+  const t = store.get(THEME_STORE_KEY);
+  return isThemeId(t) ? t : ('rastgele' as const);
+};
+
+const css = getComputedStyle(document.documentElement);
+const PEMBE = css.getPropertyValue('--pembe').trim() || '#ff6fb5';
+const MAVI = css.getPropertyValue('--mavi').trim() || '#5cd6f7';
+/** Oyunun pastel rengi theme.css'teki [data-game] kuralından okunur (tek kaynak orası) */
+const gameColor = (id: string) => {
+  const el = document.createElement('i');
+  el.dataset.game = id;
+  document.body.append(el);
+  const c = getComputedStyle(el).getPropertyValue('--oyun').trim();
+  el.remove();
+  return c || MAVI;
+};
+const COLOR_OF = new Map(MINI_GAMES.map((g) => [g.id, gameColor(g.id)]));
 
 const store = {
   get(k: string): string | null {
@@ -49,18 +96,20 @@ const store = {
   },
 };
 
-/** Büyük ekran lobisi: 3D karlı meydan + QR/ayar paneli. */
+/**
+ * Büyük ekran lobisi: solda QR ve ayarlar, ortada karlı meydan, sağda katılımcı listesi.
+ * Oyunlar meydandaki pazar tezgâhlarıdır, alanlara ayrılır: yönetici önünde durarak seçer, bilgisayara dokunmak gerekmez (fare de çalışır).
+ */
 export class Lobby {
   readonly scene = nightScene();
-  readonly camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 400);
+  readonly camera = new THREE.PerspectiveCamera(28, 16 / 9, 0.5, 400);
   private walkers = new Map<string, Walker>();
   private snow = new Snowfall(1400, 45, 30);
-  private bulbs!: THREE.InstancedMesh;
-  private twinkle = 0;
+  private mahalle = new Mahalle();
   private root: HTMLElement;
   private els: {
     qr: HTMLImageElement; addr: HTMLElement; ip: HTMLSelectElement; choice: HTMLElement;
-    hub: HTMLElement; list: HTMLElement; count: HTMLElement;
+    tell: HTMLElement; list: HTMLElement; count: HTMLElement;
   };
   choice: GameChoice | null = null;
   /** Özel seçim kuruluyor: hub'da oyun eklenip sıralanıyor, henüz onaylanmadı */
@@ -73,29 +122,46 @@ export class Lobby {
   private ip = store.get('yp_ip') ?? '';
   private roundsSingle = Number(store.get('yp_rounds_single')) || DEFAULT_SINGLE_ROUNDS;
   private roundsMixed = Number(store.get('yp_rounds')) || DEFAULT_ROUNDS;
+  private stalls = new StallBoard({
+    hold: (k) => this.app.sfx.tone(420 + 420 * k, 0.09, 'triangle', 0.12),
+    chosen: () => this.app.sfx.coin(),
+    move: () => this.stopTicker && this.app.sfx.whoosh(),
+  });
+  /** Açık olan oyun alanı; null: meydanın girişi */
+  private area: AreaId | null = null;
+  private ring: THREE.Mesh;
+  /** Yön tuşları: odada yalnız sahteler varken yöneticiyi bilgisayardan yürütür (test) */
+  private keys = new Set<string>();
+  private focusId = '';
   private stopTicker: (() => void) | null = null;
 
   constructor(private app: HostApp) {
-    this.camera.position.set(0, 13, 25);
-    this.camera.lookAt(0, 2, -1);
-    this.buildScene();
+    this.camera.position.set(CAM_SHIFT, 38, 66);
+    this.camera.lookAt(CAM_SHIFT, 5.4, -3);
+    this.scene.fog = new THREE.Fog('#4a4377', 90, 260); // kamera uzakta: meydan sise girmesin
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.5, 40), new THREE.MeshBasicMaterial({ color: PEMBE, transparent: true, depthWrite: false }));
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.renderOrder = 2;
+    this.ring.visible = false;
+    this.scene.add(this.mahalle.group, this.snow.points, this.stalls.group, this.ring);
     this.root = document.createElement('div');
     this.root.className = 'lobby';
     this.root.innerHTML = `
-      <div class="panel">
-        <h1>Yılbaşı<br><span>Partisi</span> 🎄</h1>
-        <p class="sub">Telefonunla QR'ı okut, kumandan o.</p>
+      <div class="panel yan">
+        <h1>Yılbaşı Partisi</h1>
+        <p class="sub">QR'ı telefonunla okut, kumandan o olsun.</p>
+        <div class="resume" hidden></div>
         <div class="qr"><img alt="QR"></div>
         <div class="addr"></div>
         <div class="row"><label>Telefonlar bağlanamıyorsa başka adres dene:</label><select class="ip"></select></div>
         <div class="choice"></div>
       </div>
-      <div class="hub"></div>
-      <div class="panel"><div class="count"></div><ul class="plist"></ul></div>`;
+      <div class="tell"></div>
+      <div class="panel kisiler"><div class="count"></div><ul class="plist"></ul></div>`;
     const q = <T extends Element>(sel: string) => this.root.querySelector(sel) as T;
     this.els = {
       qr: q('.qr img'), addr: q('.addr'), ip: q('.ip'), choice: q('.choice'),
-      hub: q('.hub'), list: q('.plist'), count: q('.count'),
+      tell: q('.tell'), list: q('.plist'), count: q('.count'),
     };
     this.els.ip.onchange = () => {
       this.ip = this.els.ip.value;
@@ -105,81 +171,257 @@ export class Lobby {
     this.renderChoice();
   }
 
-  // ------------------------------------------------------------ oyun seçimi (hub)
+  private bossId(): string | undefined {
+    return this.app.players().find((p) => p.admin)?.id;
+  }
+
+  // ------------------------------------------------------------ meydandaki tezgâhlar
+  private layStalls() {
+    const w = this.walkers.get(this.bossId() ?? '');
+    const c = this.choice;
+    const list = c && !this.customPicking ? this.settingStalls(c) : this.area ? this.areaStalls(this.area) : this.customPicking ? this.customStalls() : this.menuStalls();
+    this.stalls.set(list, w ? { x: w.x, z: w.z } : null);
+    this.focusId = '-';
+  }
+
+  /** Arka sıra: seçenekler ağacın önünde yan yana, uçlar öne doğru */
+  private row(items: Omit<Stall, 'x' | 'z' | 'w' | 'look'>[], look: Stall['look'] = 'stall'): Stall[] {
+    const n = items.length;
+    const step = Math.min(9.4, 36 / n);
+    return items.map((it, i) => {
+      const x = (i - (n - 1) / 2) * step;
+      return { ...it, look, x, z: BACK_Z + (x / 14) ** 2 * 2.2, w: step - 0.8 };
+    });
+  }
+
+  private front(x: number, w: number, it: Omit<Stall, 'x' | 'z' | 'w' | 'look'>): Stall {
+    return { ...it, look: 'post', x, z: FRONT_Z, w };
+  }
+
+  private areaStall(id: AreaId) {
+    const games = gamesOf(id);
+    const { title, color } = AREAS[id];
+    return { id: `alan-${id}`, title, sub: `${games.length} oyun`, icons: games.map((g) => g.icon), color, tell: [title, games.map((g) => g.title).join(', ')] as [string, string], pick: () => this.openArea(id) };
+  }
+
+  private openArea(id: AreaId | null) {
+    this.area = id;
+    this.renderChoice();
+  }
+
+  /** Meydanın girişi: üç oyun alanı, karışık gece, özel seçim (varsa yarım kalan gece) */
+  private menuStalls(): Stall[] {
+    const list = this.row([
+      this.areaStall('social'),
+      this.areaStall('quick'),
+      { id: 'mixed', title: 'Karışık Gece', sub: 'Hepsi, karışık', icons: ['🎲', '🎄', '🎲'], color: PEMBE, tell: ['Karışık Gece', 'Bir sakin oyun, bir aksiyon oyunu'], pick: () => this.setChoice({ kind: 'mixed' }) },
+      this.areaStall('action'),
+      { id: 'custom', title: 'Özel Seçim', sub: 'Sırayı sen kur', icons: ['📝'], color: MAVI, tell: ['Özel Seçim', 'Oyunları ve sırayı sen kur'], pick: () => this.startCustom() },
+    ]);
+    const can = this.canStart();
+    if (this.app.saved?.night) list.push(this.front(0, 11, { id: 'resume', title: 'Kaldığın yerden devam et', sub: can ? undefined : `En az ${MIN_PLAYERS} kişi gerekli`, color: PEMBE, ghost: true, disabled: !can, hold: 2, pick: () => this.app.resumeNight() }));
+    return list;
+  }
+
+  /** Bir alanın oyunları; özel seçimde oyun sıraya eklenir */
+  private areaStalls(area: AreaId): Stall[] {
+    const custom = this.customPicking;
+    const n = this.customItems.length;
+    const inOrder = (id: string) => this.customItems.filter((it) => it.id === id).reduce((sum, it) => sum + it.rounds, 0);
+    const list = this.row(gamesOf(area).map((g) => ({
+      id: g.id, title: g.title, icons: [g.icon], color: COLOR_OF.get(g.id)!, sub: custom && inOrder(g.id) ? `Sırada ×${inOrder(g.id)}` : undefined,
+      pick: () => (custom ? this.addCustom(g.id) : this.setChoice({ kind: 'single', id: g.id })),
+    })));
+    list.push(this.front(-11.5, 7.5, { id: 'back', title: '← Meydan', color: MAVI, ghost: true, tell: ['Meydana dön', 'Öteki alanlara bak'], pick: () => this.openArea(null) }));
+    if (custom && n) list.push(this.front(11.5, 7.5, { id: 'confirm', title: 'Onayla', sub: `${n} oyun`, color: PEMBE, pick: () => this.confirmCustom() }));
+    return list;
+  }
+
+  /** Oyun seçildi: arkada tur sayısı, önde başlat, geri ve (yarışta) pist */
+  private settingStalls(c: GameChoice): Stall[] {
+    const list: Stall[] = [];
+    const color = c.kind === 'single' ? COLOR_OF.get(c.id)! : PEMBE;
+    if (c.kind !== 'custom') {
+      const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : roundOptions(c.id);
+      const unit = c.kind === 'mixed' ? 'oyun' : 'tur';
+      list.push(...this.row(options.map((r) => ({ id: `r${r}`, title: `${r} ${unit}`, sub: `~${minutes(r, c.kind === 'single' ? c.id : undefined)} dk`, color, ghost: r !== this.rounds, on: r === this.rounds, pick: () => this.setRounds(r) })), 'post'));
+    }
+    const can = this.canStart();
+    list.push(this.front(0, 11, { id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} ${c.kind === 'mixed' ? 'oyun' : 'tur'}` : undefined, color: PEMBE, disabled: !can, hold: 2, pick: () => this.start() }));
+    list.push(this.front(-11.5, 7.5, { id: 'back', title: c.kind === 'custom' ? '← Sırayı düzenle' : '← Geri', color: MAVI, ghost: true, pick: () => this.goBack() }));
+    if (c.kind === 'single' && c.id === 'expensive-car') {
+      const now = carTheme();
+      const opts = ['rastgele', ...THEME_IDS];
+      list.push(this.front(11.5, 7.5, {
+        id: 'theme', title: now === 'rastgele' ? 'Rastgele' : THEMES[now].name, sub: 'Pisti değiştir', color: MAVI, ghost: true,
+        pick: () => {
+          store.set(THEME_STORE_KEY, opts[(opts.indexOf(now) + 1) % opts.length]!);
+                this.renderChoice();
+        },
+      }));
+    }
+    return list;
+  }
+
+  /** Özel seçimin girişi: alanlar, onay, geri alma */
+  private customStalls(): Stall[] {
+    const n = this.customItems.length;
+    return [
+      ...this.row([
+        this.areaStall('social'),
+        this.areaStall('quick'),
+        this.areaStall('action'),
+        { id: 'confirm', title: n ? 'Onayla' : 'Önce oyun ekle', sub: n ? `${n} oyun` : undefined, icons: ['✅'], color: PEMBE, disabled: !n, pick: () => this.confirmCustom() },
+      ]),
+      this.front(-11.5, 7.5, { id: 'cancel', title: 'Vazgeç', color: MAVI, ghost: true, pick: () => this.cancelCustom() }),
+      ...(n ? [this.front(11.5, 7.5, { id: 'undo', title: 'Sonuncuyu çıkar', color: MAVI, ghost: true, pick: () => this.removeCustom(n - 1) })] : []),
+    ];
+  }
+
+  private startCustom() {
+    this.customItems = [];
+    this.editingIndex = null;
+    this.customPicking = true;
+    this.area = null;
+    this.renderChoice();
+  }
+
+  private addCustom(id: string) {
+    this.customItems.push({ id, rounds: inner(id) ?? 1 });
+    this.editingIndex = null;
+    this.renderChoice();
+  }
+
+  private removeCustom(i: number) {
+    this.customItems.splice(i, 1);
+    this.editingIndex = null;
+    this.renderChoice();
+  }
+
+  private cancelCustom() {
+    this.customPicking = false;
+    this.area = null;
+    this.editingIndex = null;
+    if (this.choice?.kind !== 'custom') this.choice = null;
+    this.renderChoice();
+  }
+
+  private confirmCustom() {
+    if (!this.customItems.length) return;
+    this.choice = { kind: 'custom', items: this.customItems.map((it) => ({ ...it })) };
+    this.customPicking = false;
+    this.editingIndex = null;
+    this.renderChoice();
+  }
+
+  private goBack() {
+    const c = this.choice;
+    if (c?.kind !== 'custom') {
+      // Tek oyundan oyunun alanına, karışık geceden meydana dönülür
+      this.choice = null;
+      return this.openArea(c?.kind === 'single' ? gameById(c.id)!.kind : null);
+    }
+    this.customItems = c.items.map((it) => ({ ...it }));
+    this.editingIndex = null;
+    this.area = null;
+    this.customPicking = true;
+    this.renderChoice();
+  }
+
+  private setRounds(r: number) {
+    if (this.choice?.kind === 'mixed') {
+      this.roundsMixed = r;
+      store.set('yp_rounds', String(r));
+    } else {
+      this.roundsSingle = r;
+      store.set('yp_rounds_single', String(r));
+    }
+    this.renderChoice();
+  }
+
+  private start() {
+    const c = this.choice;
+    if (!c || !this.canStart()) return;
+    const ids = this.gameIds();
+    // Tek oyunda aksiyon: turlar oyunun içinde, gece tek oyunluk
+    const turns = c.kind === 'mixed' ? this.rounds : c.kind === 'custom' ? ids.length : inner(c.id) ? 1 : this.rounds;
+    this.app.startGame(turns, ids, c.kind);
+  }
+
+  /** Meydanın üstündeki tek satır: yönetici ne yapacak, ya da üstünde durduğu oyunun kuralı */
+  private renderTell(force = false) {
+    const done = this.stalls.chosen;
+    const t = done ?? this.stalls.focus;
+    const boss = this.app.players().find((p) => p.admin);
+    const key = `${t?.id ?? ''}|${boss?.name ?? ''}|${boss?.fake ?? ''}|${this.customPicking}|${this.area}|${!!this.choice}|${this.stalls.stuck}|${!!done}`;
+    if (!force && key === this.focusId) return;
+    this.focusId = key;
+    const game = t && gameById(t.id);
+    const el = this.els.tell;
+    el.dataset.game = game?.id ?? '';
+    el.innerHTML = '<b></b><span></span>';
+    const [title, text] = done ? [`✓ ${done.title.replace('← ', '')}`, 'Seçildi']
+      : game ? [game.title, game.rule]
+      : t?.tell ? t.tell
+      : this.stalls.stuck ? ['Halıdan bir çık', 'Sonra seçmek istediğinin önünde dur']
+      : !boss ? ['Hoş geldiniz', 'QR kodu telefonunla okut']
+      : this.customPicking ? [`Sırayı ${boss.name} kuruyor`, 'Eklemek için oyunun önünde dur']
+      : this.choice ? [`${boss.name} başlatacak`, `${this.choice.kind === 'mixed' ? 'Oyun' : 'Tur'} sayısının, sonra Başlat’ın önünde dur`]
+      : [`Oyunu ${boss.name} seçiyor`, boss.fake ? 'Test: yön tuşlarıyla yürüt, bir tezgâhın önünde dur' : 'Bir tezgâhın önünde dur'];
+    el.querySelector('b')!.textContent = title;
+    el.querySelector('span')!.textContent = text;
+  }
+
+  private onMouse = (e: MouseEvent) => {
+    const canvas = this.app.stage.renderer.domElement;
+    const on = e.target === canvas;
+    const tile = this.stalls.hover(on ? new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2) : null, this.camera);
+    canvas.style.cursor = tile ? 'pointer' : '';
+    if (e.type === 'click' && tile) this.stalls.choose(tile.id);
+  };
+
+  private onKey = (e: KeyboardEvent) => {
+    if (!e.key.startsWith('Arrow') || e.target instanceof HTMLSelectElement) return;
+    e.preventDefault();
+    if (e.type === 'keydown') this.keys.add(e.key);
+    else this.keys.delete(e.key);
+  };
+
+  // ------------------------------------------------------------ oyun seçimi (sol panel)
   setChoice(choice: GameChoice | null) {
     this.choice = choice;
+    this.area = null;
     this.customPicking = false;
-    this.app.sfx.pickup();
     this.renderChoice();
   }
 
   private get rounds(): number {
     if (this.choice?.kind === 'mixed') return this.roundsMixed;
     if (this.choice?.kind === 'custom') return this.choice.items.reduce((sum, it) => sum + it.rounds, 0);
-    return this.roundsSingle;
+    return Math.max(this.roundsSingle, this.choice && inner(this.choice.id) ? 3 : 1);
   }
 
   private renderChoice() {
-    if (this.customPicking) return this.renderCustomPicker();
+    this.layStalls();
     const c = this.choice;
-    this.root.classList.toggle('picked', !!c);
-    // Orta: oyun kartları
-    this.els.hub.innerHTML = '';
-    if (!c) {
-      const title = document.createElement('h2');
-      title.textContent = 'Ne oynuyoruz?';
-      this.els.hub.append(title);
-      const mixed = this.card('🎲', 'Karışık Gece', `${MINI_GAMES.length} oyun karışık sırayla, puanlar birikir. Asıl parti modu.`, ['10 · 20 · 30 tur'], () => this.setChoice({ kind: 'mixed' }));
-      mixed.classList.add('wide');
-      const custom = this.card('🧩', 'Özel Seçim', 'Hangi oyunların oynanacağını ve sırasını sen belirle.', ['Kendi sıran'], () => {
-        this.customItems = [];
-        this.editingIndex = null;
-        this.customPicking = true;
-        this.app.sfx.pickup();
-        this.renderChoice();
-      });
-      custom.classList.add('wide');
-      this.els.hub.append(mixed, custom);
-      const groups: [string, 'action' | 'quick' | 'social'][] = [['🎁 Sosyal', 'social'], ['⚡ Kısa oyunlar', 'quick'], ['🏃 Aksiyon', 'action']];
-      for (const [label, kind] of groups) {
-        const h = document.createElement('div');
-        h.className = 'cgroup';
-        h.textContent = label;
-        const grid = document.createElement('div');
-        grid.className = 'cards';
-        for (const g of MINI_GAMES.filter((x) => x.kind === kind)) {
-          grid.append(this.card(g.icon, g.title, g.rule, g.tags, () => this.setChoice({ kind: 'single', id: g.id })));
-        }
-        this.els.hub.append(h, grid);
-      }
-    }
+    this.root.classList.toggle('picked', !!c || this.customPicking);
+    if (this.customPicking) return this.renderCustomOrderPanel();
     // Sol: seçilen oyunun ayarları
     const box = this.els.choice;
     box.innerHTML = '';
-    if (!c) {
-      box.innerHTML = '<div class="pick-hint">👉 Ortadan bir oyun seç</div>';
-      return;
-    }
+    if (!c) return;
     const meta = c.kind === 'single' ? gameById(c.id) : null;
     const head = document.createElement('div');
     head.className = 'chosen';
+    head.dataset.game = meta?.id ?? '';
     head.innerHTML = `<span class="ic">${meta?.icon ?? (c.kind === 'custom' ? '🧩' : '🎲')}</span><div><b></b><small></small></div>`;
     head.querySelector('b')!.textContent = meta?.title ?? (c.kind === 'custom' ? 'Özel Seçim' : 'Karışık Gece');
     head.querySelector('small')!.textContent = meta?.rule
-      ?? (c.kind === 'custom' ? c.items.map((it) => `${gameById(it.id)?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}`).join(' → ') : 'Tüm oyunlar sırayla');
+      ?? (c.kind === 'custom' ? c.items.map((it) => `${gameById(it.id)?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}`).join(' → ') : 'Bir sakin oyun, bir aksiyon oyunu');
     const back = document.createElement('button');
     back.className = 'back';
     back.textContent = c.kind === 'custom' ? '← Sırayı düzenle' : '← Oyun değiştir';
-    back.onclick = () => {
-      if (c.kind === 'custom') {
-        this.customItems = c.items.map((it) => ({ ...it }));
-        this.editingIndex = null;
-        this.customPicking = true;
-        this.renderChoice();
-      } else {
-        this.setChoice(null);
-      }
-    };
+    back.onclick = () => this.goBack();
     box.append(head, back);
     if (c.kind === 'custom') {
       const note = document.createElement('p');
@@ -191,24 +433,15 @@ export class Lobby {
     } else {
       const row = document.createElement('div');
       row.className = 'row';
-      row.innerHTML = '<label>Kaç tur?</label>';
+      row.innerHTML = `<label>Kaç ${c.kind === 'mixed' ? 'oyun' : 'tur'}?</label>`;
       const seg = document.createElement('div');
       seg.className = 'seg';
-      const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : SINGLE_ROUNDS;
+      const options: readonly number[] = c.kind === 'mixed' ? ROUND_OPTIONS : roundOptions(c.id);
       for (const r of options) {
         const b = document.createElement('button');
-        b.innerHTML = `${r}<small>~${Math.max(2, Math.round(r * 2.5))} dk</small>`;
+        b.innerHTML = `${r}<small>~${minutes(r, c.kind === 'single' ? c.id : undefined)} dk</small>`;
         b.classList.toggle('on', r === this.rounds);
-        b.onclick = () => {
-          if (c.kind === 'mixed') {
-            this.roundsMixed = r;
-            store.set('yp_rounds', String(r));
-          } else {
-            this.roundsSingle = r;
-            store.set('yp_rounds_single', String(r));
-          }
-          this.renderChoice();
-        };
+        b.onclick = () => this.setRounds(r);
         seg.append(b);
       }
       row.append(seg);
@@ -217,66 +450,21 @@ export class Lobby {
     }
     const start = document.createElement('button');
     start.className = 'startbtn';
-    start.onclick = () => {
-      if (this.canStart()) this.app.startGame(this.rounds, this.gameIds(), c.kind);
-    };
+    start.onclick = () => this.start();
     box.append(start);
     this.updateStart();
   }
 
   // ------------------------------------------------------------ özel seçim kurulumu
-  private renderCustomPicker() {
-    this.root.classList.add('picked');
-    this.els.hub.innerHTML = '';
-    const editing = this.editingIndex !== null ? this.customItems[this.editingIndex] : undefined;
-    if (editing) this.renderCustomItemSettings(editing);
-    else this.renderCustomGrid();
-    this.renderCustomOrderPanel();
-  }
-
-  /** hub: tüm oyunlar, tıklanınca sıraya eklenir */
-  private renderCustomGrid() {
-    const title = document.createElement('h2');
-    title.textContent = 'Hangi oyunlar, hangi sırayla?';
-    this.els.hub.append(title);
-    const hint = document.createElement('p');
-    hint.className = 'cgroup';
-    hint.style.textTransform = 'none';
-    hint.style.letterSpacing = 'normal';
-    hint.textContent = 'Bir karta tıkla, sıraya eklensin (aynı oyunu birden fazla kez de ekleyebilirsin)';
-    this.els.hub.append(hint);
-    const grid = document.createElement('div');
-    grid.className = 'cards';
-    for (const g of MINI_GAMES) {
-      grid.append(this.card(g.icon, g.title, g.rule, g.tags, () => {
-        this.customItems.push({ id: g.id, rounds: 1 });
-        this.editingIndex = this.customItems.length - 1;
-        this.app.sfx.pickup();
-        this.renderChoice();
-      }));
-    }
-    this.els.hub.append(grid);
-  }
-
-  /** hub: sıradaki tek bir oyunun kaç tur oynanacağı */
-  private renderCustomItemSettings(item: CustomItem) {
-    const g = gameById(item.id);
-    const i = this.editingIndex!;
-    const head = document.createElement('div');
-    head.className = 'chosen';
-    head.innerHTML = `<span class="ic">${g?.icon ?? '❓'}</span><div><b></b><small></small></div>`;
-    head.querySelector('b')!.textContent = `${i + 1}. ${g?.title ?? item.id}`;
-    head.querySelector('small')!.textContent = g?.rule ?? '';
-    head.style.margin = '0 0 1rem';
-    this.els.hub.append(head);
-    const row = document.createElement('div');
-    row.className = 'row';
-    row.innerHTML = '<label>Bu oyun kaç tur oynansın?</label>';
+  /** Sıradaki tek bir oyunun kaç tur oynanacağı (satırın altında açılır) */
+  private itemSettings(item: CustomItem): HTMLElement {
+    const box = document.createElement('div');
+    box.className = 'duzen';
     const seg = document.createElement('div');
     seg.className = 'seg';
-    for (const r of SINGLE_ROUNDS) {
+    for (const r of roundOptions(item.id)) {
       const b = document.createElement('button');
-      b.innerHTML = `${r}<small>~${Math.max(2, Math.round(r * 2.5))} dk</small>`;
+      b.innerHTML = `${r}<small>tur</small>`;
       b.classList.toggle('on', r === item.rounds);
       b.onclick = () => {
         item.rounds = r;
@@ -284,17 +472,9 @@ export class Lobby {
       };
       seg.append(b);
     }
-    row.append(seg);
-    this.els.hub.append(row);
-    if (item.id === 'expensive-car') this.els.hub.append(this.carThemeRow(() => this.renderChoice(), true));
-    const exit = document.createElement('button');
-    exit.className = 'back';
-    exit.textContent = '← Çıkış (listeye dön)';
-    exit.onclick = () => {
-      this.editingIndex = null;
-      this.renderChoice();
-    };
-    this.els.hub.append(exit);
+    box.append(seg);
+    if (item.id === 'expensive-car') box.append(this.carThemeRow(() => this.renderChoice(), true));
+    return box;
   }
 
   /**
@@ -302,8 +482,7 @@ export class Lobby {
    * Rastgele: her yarışta tohumdan. Ayar bütün Pahalı Araba yarışları için geçerli, saklanır.
    */
   private carThemeRow(rerender: () => void, note = false): HTMLElement {
-    const cur = store.get(THEME_STORE_KEY);
-    const now = isThemeId(cur) ? cur : 'rastgele';
+    const now = carTheme();
     const row = document.createElement('div');
     row.className = 'row';
     row.innerHTML = `<label>Pist${note ? ' <small>(bütün Pahalı Araba yarışları)</small>' : ''}</label>`;
@@ -333,7 +512,7 @@ export class Lobby {
     head.style.margin = '0 0 .6rem';
     box.append(head);
     if (!this.customItems.length) {
-      box.innerHTML += '<div class="pick-hint" style="font-size:.9rem">👉 Ortadan oyun ekle</div>';
+      box.innerHTML += '<div class="pick-hint">Meydandan oyun ekle →</div>';
     } else {
       const list = document.createElement('div');
       list.className = 'custom-order';
@@ -344,7 +523,7 @@ export class Lobby {
         if (i === this.editingIndex) row.classList.add('on');
         row.innerHTML = `<b>${i + 1}</b><span class="ic">${g?.icon ?? '❓'}</span><span class="nm">${g?.title ?? it.id}${it.rounds > 1 ? ` ×${it.rounds}` : ''}</span>`;
         row.onclick = () => {
-          this.editingIndex = i;
+          this.editingIndex = this.editingIndex === i ? null : i;
           this.renderChoice();
         };
         const btns = document.createElement('span');
@@ -369,58 +548,31 @@ export class Lobby {
           this.editingIndex = null;
           this.renderChoice();
         }));
-        btns.append(mk('✕', 'Listeden çıkar', () => {
-          this.customItems.splice(i, 1);
-          if (this.editingIndex !== null) this.editingIndex = null;
-          this.renderChoice();
-        }));
+        btns.append(mk('✕', 'Listeden çıkar', () => this.removeCustom(i)));
         row.append(btns);
         list.append(row);
+        if (i === this.editingIndex) list.append(this.itemSettings(it));
       });
       box.append(list);
     }
     const back = document.createElement('button');
     back.className = 'back';
     back.textContent = '← Vazgeç';
-    back.onclick = () => {
-      this.customPicking = false;
-      this.editingIndex = null;
-      if (this.choice?.kind !== 'custom') this.choice = null;
-      this.renderChoice();
-    };
+    back.onclick = () => this.cancelCustom();
     const go = document.createElement('button');
     go.className = 'startbtn';
     go.disabled = !this.customItems.length;
-    go.textContent = this.customItems.length ? `✓ Onayla (${this.customItems.length} oyun)` : 'En az 1 oyun ekle';
-    go.onclick = () => {
-      if (!this.customItems.length) return;
-      this.choice = { kind: 'custom', items: this.customItems.map((it) => ({ ...it })) };
-      this.customPicking = false;
-      this.editingIndex = null;
-      this.app.sfx.pickup();
-      this.renderChoice();
-    };
+    go.textContent = this.customItems.length ? `Onayla (${this.customItems.length} oyun)` : 'En az 1 oyun ekle';
+    go.onclick = () => this.confirmCustom();
     box.append(back, go);
-  }
-
-  private card(icon: string, title: string, rule: string, tags: string[], onClick: () => void): HTMLElement {
-    const el = document.createElement('button');
-    el.className = 'gcard';
-    el.innerHTML = '<span class="ic"></span><b></b><small></small><span class="tags"></span>';
-    el.querySelector('.ic')!.textContent = icon;
-    el.querySelector('b')!.textContent = title;
-    el.querySelector('small')!.textContent = rule;
-    el.querySelector('.tags')!.innerHTML = tags.map((t) => `<i>${t}</i>`).join('');
-    el.onclick = onClick;
-    return el;
   }
 
   gameIds(): string[] {
     const c = this.choice;
     if (!c) return [];
     if (c.kind === 'mixed') return MINI_GAMES.map((g) => g.id);
-    if (c.kind === 'custom') return c.items.flatMap((it) => Array<string>(it.rounds).fill(it.id));
-    return [c.id];
+    if (c.kind === 'custom') return c.items.flatMap((it) => turnsOf(it.id, it.rounds));
+    return [turnsOf(c.id, this.rounds)[0]!];
   }
 
   private updateStart() {
@@ -429,7 +581,7 @@ export class Lobby {
     const connected = this.app.players().filter((p) => p.connected).length;
     const can = connected >= MIN_PLAYERS;
     btn.disabled = !can;
-    btn.textContent = can ? `▶ Başlat (${this.rounds} tur)` : `En az ${MIN_PLAYERS} kişi gerekli (${connected}/${MIN_PLAYERS})`;
+    btn.textContent = can ? `Başlat (${this.rounds} ${this.choice?.kind === 'mixed' ? 'oyun' : 'tur'})` : `En az ${MIN_PLAYERS} kişi gerekli (${connected}/${MIN_PLAYERS})`;
   }
 
   show() {
@@ -437,12 +589,39 @@ export class Lobby {
     this.app.stage.show(this);
     this.stopTicker ??= this.app.stage.addTicker((dt) => this.update(dt));
     this.setPlayers(this.app.players());
+    this.stalls.clear();
+    this.renderResume();
+    this.layStalls();
+    for (const t of ['mousemove', 'click'] as const) window.addEventListener(t, this.onMouse);
+    for (const t of ['keydown', 'keyup'] as const) window.addEventListener(t, this.onKey);
+  }
+
+  /** Yarım kalan gece varsa QR'ın üstünde devam kartı */
+  renderResume() {
+    const box = this.root.querySelector<HTMLElement>('.resume')!;
+    const s = this.app.saved?.night;
+    if (!this.choice && !this.customPicking) this.layStalls();
+    box.hidden = !s;
+    if (!s) return;
+    const top = Object.entries(s.scores.totals).sort((a, b) => b[1] - a[1])[0];
+    const leader = top && s.players.find((p) => p.id === top[0])?.name;
+    box.innerHTML = '<b>Kaldığın yerden devam et</b><span></span><button class="startbtn">Devam et</button><button class="back">Kaydı sil</button>';
+    box.querySelector('span')!.textContent = `${s.round < s.totalRounds ? `Sıradaki ${s.mode === 'single' ? 'tur' : 'oyun'} ${s.round + 1}/${s.totalRounds}` : 'Oyunlar bitti, sıra finalde'}${leader ? ` · Önde: ${leader} (${top[1]})` : ''}`;
+    box.querySelector<HTMLButtonElement>('.startbtn')!.onclick = () => this.app.resumeNight();
+    box.querySelector<HTMLButtonElement>('.back')!.onclick = () => {
+      this.app.saveNight(null);
+      this.renderResume();
+    };
   }
 
   hide() {
     this.root.remove();
     this.stopTicker?.();
     this.stopTicker = null;
+    for (const t of ['mousemove', 'click'] as const) window.removeEventListener(t, this.onMouse);
+    for (const t of ['keydown', 'keyup'] as const) window.removeEventListener(t, this.onKey);
+    this.keys.clear();
+    this.app.stage.renderer.domElement.style.cursor = '';
   }
 
   setAddresses(addresses: NetAddress[], port: number) {
@@ -470,31 +649,43 @@ export class Lobby {
     return this.app.players().filter((p) => p.connected).length >= MIN_PLAYERS;
   }
 
+  private wasStartable = false;
+
   setPlayers(players: PlayerInfo[]) {
-    this.els.count.innerHTML = `Oyuncular <b>${players.length}</b>/${MAX_PLAYERS}`;
+    if (this.wasStartable !== this.canStart()) {
+      this.wasStartable = !this.wasStartable;
+      if (!this.customPicking && (this.choice || (this.app.saved && !this.area))) this.layStalls();
+    }
+    const onlyFakes = players.every((p) => p.fake);
+    this.els.count.innerHTML = `<b>${players.length}/${MAX_PLAYERS}</b>oyuncu`;
     this.updateStart();
     this.els.list.innerHTML = '';
     if (!players.length) {
       const li = document.createElement('li');
-      li.style.cssText = 'opacity:.5;font-weight:600';
-      li.textContent = 'Henüz kimse yok. QR\'ı okutun!';
+      li.className = 'bos';
+      li.textContent = 'Henüz kimse yok. İlk gelen sen ol!';
       this.els.list.append(li);
     }
     for (const p of players) {
       const li = document.createElement('li');
-      li.className = p.connected ? '' : 'off';
-      const color = PLAYER_COLORS[p.colorIndex]?.hex ?? '#888';
-      const sw = document.createElement('span');
-      sw.className = 'sw';
-      sw.style.background = color;
-      sw.style.color = color;
+      li.className = !p.connected ? 'off' : p.ready ? 'ok' : '';
       const nm = document.createElement('span');
       nm.className = 'nm';
       nm.textContent = p.name;
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = !p.connected ? 'bağlantı yok' : p.ready ? '✅ hazır' : HAT_NAMES[p.hat] ?? '';
-      li.append(sw, nm, tag);
+      li.innerHTML = avatarSvg(p);
+      li.append(nm);
+      if (p.admin) {
+        li.classList.add('admin');
+        li.insertAdjacentHTML('beforeend', '<span class="tag">Yönetici</span>');
+      } else if (p.connected && (!p.fake || onlyFakes)) {
+        // Tek tıkla yönetici yap
+        const b = document.createElement('button');
+        b.className = 'tag';
+        b.textContent = 'Yönetici yap';
+        li.append(b);
+        li.classList.add('can');
+        li.onclick = () => this.app.net.send({ type: 'set_admin', playerId: p.id });
+      }
       this.els.list.append(li);
     }
 
@@ -511,8 +702,8 @@ export class Lobby {
       let w = this.walkers.get(p.id);
       if (!w) {
         const char = new Character(p);
-        const x = (Math.random() - 0.5) * 20;
-        const z = Math.random() * 10 - 3;
+        const { x, z } = this.openPoint();
+        char.setLabelScale(1.35);
         w = { char, x, z, y: 14, vy: 0, face: 0, speed: 0, input: null, prevJump: false, wander: { x, z, t: 0 } };
         this.walkers.set(p.id, w);
         this.scene.add(char.root);
@@ -523,34 +714,38 @@ export class Lobby {
     }
   }
 
+  private openPoint() {
+    return { x: OPEN.x0 + Math.random() * (OPEN.x1 - OPEN.x0), z: OPEN.z0 + Math.random() * (OPEN.z1 - OPEN.z0) };
+  }
+
   onInput(id: string, input: PlayerInput) {
     const w = this.walkers.get(id);
     if (w) w.input = input;
   }
 
   update(dt: number) {
-    this.snow.update(dt, this.camera.position);
-    this.twinkle -= dt;
-    if (this.twinkle <= 0 && this.bulbs) {
-      this.twinkle = 0.35;
-      const c = new THREE.Color();
-      const colors = ['#ff3fa4', '#23d5ff', '#ffd84a', '#5dff8a', '#ffffff'];
-      for (let i = 0; i < this.bulbs.count; i++) {
-        if (Math.random() < 0.3) this.bulbs.setColorAt(i, c.set(colors[Math.floor(Math.random() * colors.length)]!));
-      }
-      if (this.bulbs.instanceColor) this.bulbs.instanceColor.needsUpdate = true;
-    }
+    this.snow.update(dt, SNOW_CENTER);
+    this.mahalle.update(dt);
+    const area = AREA;
+    const bossId = this.bossId();
     const players = new Map(this.app.players().map((p) => [p.id, p]));
     for (const [id, w] of this.walkers) {
       const info = players.get(id);
       let mx = 0;
       let mz = 0;
       let jump = false;
-      if (info?.fake) {
+      if (info?.fake && id === bossId) {
+        const on = (k: string) => (this.keys.has(k) ? 1 : 0);
+        mx = on('ArrowRight') - on('ArrowLeft');
+        mz = on('ArrowDown') - on('ArrowUp');
+        const d = Math.hypot(mx, mz) || 1;
+        mx /= d;
+        mz /= d;
+      } else if (info?.fake) {
         // geliştirme: sahte oyuncular rastgele dolaşır
         w.wander.t -= dt;
         if (w.wander.t <= 0) {
-          w.wander = { x: (Math.random() - 0.5) * 2 * BOUND_X, z: BOUND_Z0 + Math.random() * (BOUND_Z1 - BOUND_Z0), t: 2 + Math.random() * 4 };
+          w.wander = { ...this.openPoint(), t: 2 + Math.random() * 4 };
           jump = Math.random() < 0.3;
         }
         const dx = w.wander.x - w.x;
@@ -567,9 +762,14 @@ export class Lobby {
         jump = j && !w.prevJump;
         w.prevJump = j;
       }
-      const speed = 9;
-      w.x = Math.max(-BOUND_X, Math.min(BOUND_X, w.x + mx * speed * dt));
-      w.z = Math.max(BOUND_Z0, Math.min(BOUND_Z1, w.z + mz * speed * dt));
+      const speed = 10;
+      // Alan daralınca dışarıda kalan ışınlanmaz, hızlıca içeri kayar
+      const keep = (v: number, a: number, b: number) => (v < a ? Math.min(a, v + 14 * dt) : v > b ? Math.max(b, v - 14 * dt) : v);
+      w.x = keep(w.x + mx * speed * dt, area.x0, area.x1);
+      w.z = keep(w.z + mz * speed * dt, area.z0, area.z1);
+      // Yerden çıkan tezgâh üstündekini öne iter, ışınlamaz
+      const front = this.stalls.block(w.x, w.z);
+      if (front > w.z) w.z = Math.min(front, w.z + 20 * dt);
       const mag = Math.min(1, Math.hypot(mx, mz));
       if (mag > 0.05) {
         const target = Math.atan2(mx, mz);
@@ -577,7 +777,7 @@ export class Lobby {
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         w.face += diff * Math.min(1, dt * 12);
       }
-      if (jump && w.y <= 0.001) {
+      if (jump && w.y <= 0.02) {
         w.vy = 9;
         if (!info?.fake) this.app.sfx.jump();
       }
@@ -586,53 +786,18 @@ export class Lobby {
       if (w.y === 0) w.vy = 0;
       w.char.root.position.set(w.x, w.y, w.z);
       w.char.root.rotation.y = w.face;
-      w.char.animate(dt, mag, w.y > 0.01);
+      w.char.animate(dt, mag, w.y > 0.05);
     }
-  }
-
-  private buildScene() {
-    const rng = makeRng(2026);
-    this.scene.add(ground(400));
-    this.scene.add(this.snow.points);
-    // Noel ağacı
-    const tree = new THREE.Group();
-    const green = new THREE.MeshLambertMaterial({ color: '#17603f', flatShading: true });
-    [[6, 6, 3], [4.8, 5, 6.2], [3.4, 4, 9]].forEach(([r, h, y]) => {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), green);
-      c.position.y = y!;
-      tree.add(c);
-    });
-    const star = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: '#ffd84a' }));
-    star.position.y = 11.6;
-    tree.add(star);
-    const bulbGeo = new THREE.SphereGeometry(0.25, 8, 6);
-    this.bulbs = new THREE.InstancedMesh(bulbGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' }), 60);
-    const m = new THREE.Matrix4();
-    for (let i = 0; i < 60; i++) {
-      const y = 1 + Math.random() * 9.5;
-      const r = (11 - y) * 0.55 + 0.3;
-      const a = Math.random() * Math.PI * 2;
-      m.makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r);
-      this.bulbs.setMatrixAt(i, m);
-      this.bulbs.setColorAt(i, new THREE.Color('#ffd84a'));
+    const boss = this.walkers.get(bossId ?? '');
+    this.ring.visible = !!boss;
+    if (boss) {
+      this.ring.position.set(boss.x, 0.08, boss.z);
+      this.ring.scale.setScalar(1 + Math.sin(performance.now() / 260) * 0.06);
     }
-    tree.add(this.bulbs);
-    tree.position.set(0, 0, -16);
-    this.scene.add(tree);
-    // Çevredeki binalar
-    const specs = [];
-    for (let i = 0; i < 26; i++) {
-      const a = Math.PI * (0.9 + (i / 25) * 1.2);
-      const d = rng.range(42, 60);
-      specs.push({ x: Math.cos(a) * d, z: Math.sin(a) * d + 6, w: rng.range(8, 14), d: rng.range(8, 14), h: rng.range(12, 40), rot: -a });
-    }
-    this.scene.add(buildings(specs, rng));
-    const tspecs = [];
-    for (let i = 0; i < 30; i++) {
-      const a = Math.PI * (0.85 + Math.random() * 1.3);
-      const d = rng.range(26, 36);
-      tspecs.push({ x: Math.cos(a) * d, z: Math.sin(a) * d + 6, s: rng.range(0.8, 1.6) });
-    }
-    this.scene.add(trees(tspecs));
+    // Adını, görünümünü seçen yönetici yürüyemez; halıda dursa da seçim yapmaz
+    const choosing = !!bossId && !!players.get(bossId)?.ready;
+    this.stalls.update(dt, boss && choosing ? { id: bossId!, x: boss.x, z: boss.z, grounded: boss.y <= 0.02 } : null);
+    if (this.stopTicker) this.renderTell();
+    spreadLabels([...this.walkers.values()].map((w) => w.char), this.camera, dt);
   }
 }

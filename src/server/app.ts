@@ -1,14 +1,15 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import QRCode from 'qrcode';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
-  CLOSE_REPLACED, CLOSE_ROOM_FULL, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
+  ADMIN_COMMANDS, CLOSE_REPLACED, CLOSE_ROOM_FULL, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
   type HostToServer, type PhoneToServer, type PhoneView, type ServerToHost, type ServerToPhone,
 } from '../shared/protocol';
 import { EMOJIS, MAX_PLAYERS } from '../shared/constants';
 import { parseMemesTxt, videoSources } from '../shared/memes';
+import { parseNight, parseSaved, type SavedNight } from '../shared/night';
 import { listAddresses } from './network';
 import { scanClips, scanFrames, serveMedia } from './media';
 import { Room } from './room';
@@ -53,6 +54,17 @@ export async function createApp(opts: AppOptions): Promise<App> {
   let viewCounter = 0;
   let broadcastView: { n: number; view: PhoneView } | null = null;
   const personalViews = new Map<string, { n: number; view: PhoneView }>();
+
+  // Yarım kalan gece: TV yenilense de sunucu kapansa da buradan sürer
+  const nightFile = join(root, 'data', 'night.json');
+  let saved: SavedNight | null = null;
+  try {
+    saved = parseSaved(JSON.parse(await readFile(nightFile, 'utf8')), Date.now());
+    if (saved) {
+      room.remember(saved.night.players);
+      log(`Yarım kalan gece bulundu (${saved.night.round}/${saved.night.totalRounds} tur); lobide "Kaldığın yerden devam et" çıkacak`);
+    }
+  } catch { /* kayıt yok ya da bozuk */ }
 
   // 2026 foto sunumu: fotolar yalnızca bu bilgisayarda (data/photos)
   const photos = new PhotoStore(join(root, 'data', 'photos'), log);
@@ -335,6 +347,12 @@ export async function createApp(opts: AppOptions): Promise<App> {
         case 'photos_done':
           sendHost({ type: 'photos_done', playerId: id });
           break;
+        case 'admin':
+          if (room.adminId() === id && ADMIN_COMMANDS.includes(msg.command)) sendHost({ type: 'admin', command: msg.command });
+          break;
+        case 'set_admin':
+          if (room.adminId() === id && typeof msg.playerId === 'string' && room.setAdmin(msg.playerId)) broadcastPlayers();
+          break;
       }
     });
     ws.on('close', () => {
@@ -359,7 +377,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
         if (host && host !== ws) host.close(CLOSE_REPLACED, 'replaced');
         host = ws;
         const players = room.list();
-        sendHost({ type: 'host_welcome', addresses: listAddresses(), port: app.port, players, phase: room.phase });
+        sendHost({ type: 'host_welcome', addresses: listAddresses(), port: app.port, players, phase: room.phase, saved });
         // Ekran açıldığında bağlı telefonlar için girdiyi sıfırla.
         for (const p of players) sendHost({ type: 'input', playerId: p.id, state: emptyInput() });
         return;
@@ -415,8 +433,11 @@ export async function createApp(opts: AppOptions): Promise<App> {
           }
           broadcastPlayers();
           break;
-        case 'save_scores':
-          void saveScores(msg.data);
+        case 'set_admin':
+          if (typeof msg.playerId === 'string' && room.setAdmin(msg.playerId)) broadcastPlayers();
+          break;
+        case 'save_night':
+          saveNight(msg.night);
           break;
         case 'photos_open':
           void (async () => {
@@ -451,14 +472,19 @@ export async function createApp(opts: AppOptions): Promise<App> {
     ws.on('error', () => undefined);
   }
 
-  async function saveScores(data: unknown) {
-    try {
-      const dir = join(root, 'data');
-      await mkdir(dir, { recursive: true });
-      await writeFile(join(dir, 'last-game.json'), JSON.stringify({ savedAt: new Date().toISOString(), data }, null, 2));
-    } catch (err) {
-      log(`Skor kaydedilemedi: ${String(err)}`);
-    }
+  /** Gece kaydı. Yarım yazılmış dosya kalmasın diye önce yana yazılır; yazmalar sıraya girer. */
+  let writing: Promise<unknown> = Promise.resolve();
+  function saveNight(raw: unknown) {
+    const night = parseNight(raw);
+    if (raw !== null && !night) return log('Gece kaydı bozuk geldi, yok sayıldı');
+    saved = night && { savedAt: Date.now(), night };
+    const body = saved && JSON.stringify(saved);
+    writing = writing.then(async () => {
+      if (body === null) return rm(nightFile, { force: true });
+      await mkdir(dirname(nightFile), { recursive: true });
+      await writeFile(`${nightFile}.tmp`, body);
+      await rename(`${nightFile}.tmp`, nightFile);
+    }).catch((err) => log(`Gece kaydedilemedi: ${String(err)}`));
   }
 
   await new Promise<void>((res) => server.listen(opts.port, opts.host ?? '0.0.0.0', res));
@@ -474,6 +500,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
       wss.close();
       await vite?.close();
       await new Promise<void>((res) => server.close(() => res()));
+      await writing;
     },
   };
   return app;
