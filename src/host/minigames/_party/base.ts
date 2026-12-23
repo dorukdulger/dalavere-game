@@ -145,7 +145,7 @@ export abstract class PartyGame implements MiniGame {
     const max = Math.max(1, this.maxScore());
     const performance: Record<string, number> = {};
     for (const [id, sc] of this.scores) performance[id] = Math.max(0, Math.min(100, Math.round((sc / max) * 100)));
-    return { ranking, performance };
+    return { ranking, performance, scores: Object.fromEntries(this.scores) };
   }
 
   dispose(): void {

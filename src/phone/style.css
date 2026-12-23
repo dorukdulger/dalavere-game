@@ -115,6 +115,7 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .big-center .emoji { font-size: 84px; line-height: 1; }
 .big-center h1 { margin: 0; font-weight: 800; letter-spacing: -.02em; font-size: 36px; line-height: 1.05; }
 .big-center p { margin: 0; font-size: 18px; line-height: 1.4; }
+.big-center .kicker { font-size: 18px; font-weight: 700; color: var(--mavi); }
 .me { font-size: 92px; line-height: 1; margin-bottom: 14px; }
 .me.happy { animation: hop .9s ease-in-out infinite; }
 @keyframes hop { 40% { transform: translateY(-18px) rotate(-4deg); } }

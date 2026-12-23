@@ -45,7 +45,7 @@ uyanis | fatih-terim-yeniden-basliyoruz | https://x.com/NihoArsiv/status/1889341
 orta-sirada | ali-koc-rabbim-bizi-test-ediyor | https://x.com/spensfnx/status/2131181402724901110 |  | Ali Koç: belki de Rabbim bizi test ediyordur
 orta-sirada | safak-sezer-mahsur-kalma | https://x.com/MutlakFedaykin/status/2129654902091853981 | 0:00-0:35 | Şafak Sezer: mahsur kalma
 orta-sirada | ali-koc-orkestra-sefi-yok | https://x.com/Virtuoz_arsiv/status/2010795696115630211 |  | Ali Koç: yapının orkestra şefi yok (Ali, Mourinho, Acun)
-# dort-puan: bir oyunun (blok) toplamında tam 4 puan alan (tek turluk oyunda o oyunun birincisi hariç)
+# dort-puan: bir oyunun kendi içinde tam 4 puan toplayan
 dort-puan | ahmet-cakar-gs-puan-tahmini | https://x.com/OWHarchive/status/2097997966049005863 |  | Ahmet Çakar: Galatasaray'ın puan tahmini
 # son-ikili: oyunun sıralamasında sonda tam 2 kişi berabere kaldı
 son-ikili | mourinho-materazzi-veda | https://x.com/Virtuoz_arsiv/status/2048891802418024896 |  | Mourinho Inter'den ayrılırken Materazzi'ye sarılıyor

@@ -29,10 +29,13 @@ export function boardRow(r: BoardRow): string {
       <span class="gain">${r.gain ?? ''}</span><span class="tot">${r.total}</span></div>`;
 }
 
+/** Tablo neyin tablosu: tek oyunun mu, gecenin mi. gameId: oyunun rengi */
+export interface BoardOf { scope: 'Bu oyun' | 'Genel'; gameId?: string }
+
 /** title ve small hazır metin (kaçışı burada yapılır) */
-export function boardHtml(title: string, small: string, rows: BoardRow[], gameId?: string): string {
+export function boardHtml(title: string, small: string, rows: BoardRow[], of: BoardOf): string {
   const n = Math.max(1, rows.length);
-  return `<div class="board"${gameId ? ` data-game="${gameId}"` : ''}><h2>${escapeHtml(title)}<small>${escapeHtml(small)}</small></h2>
+  return `<div class="board"${of.gameId ? ` data-game="${of.gameId}"` : ''}><h2><span class="scope${of.scope === 'Genel' ? ' genel' : ''}">${of.scope}</span>${escapeHtml(title)}<small>${escapeHtml(small)}</small></h2>
       <div class="rows" style="--rh: min(3.9rem, calc((100vh - 13rem) / ${n})); height: calc(var(--rh) * ${rows.length})">${rows.map(boardRow).join('')}</div></div>`;
 }
 

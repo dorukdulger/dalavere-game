@@ -124,7 +124,8 @@ export type PhoneView =
     }
   /** intro: tanıtım ekranı açık; yönetici bu turu izliyorsa da "Beklemeden başla" diyebilsin */
   | { screen: 'spectate'; title: string; message?: string; intro?: boolean }
-  | { screen: 'result'; title: string; place: number | null; points: number; total: number }
+  /** kicker: neyin sonucu (oyunun adı ya da "Genel sıralama"). small: büyük sayının altındaki yazı. place yoksa yalnız başlık */
+  | { screen: 'result'; kicker: string; title: string; place: number | null; big: string; small: string }
   | { screen: 'watch' }
   /** 2026 foto sunumu için foto yükleme (gecenin başında) */
   | { screen: 'photos'; max: number }

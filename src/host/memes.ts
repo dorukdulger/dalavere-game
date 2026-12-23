@@ -9,6 +9,9 @@ interface Clip { name: string; url: string; kind: 'video' | 'image'; test: boole
 /** Meme Kartları için: kütüphanedeki bir klip */
 export interface MediaClip { situation: string; name: string; url: string; kind: 'video' | 'image'; title: string; thumb?: string; seconds?: number }
 
+/** Tam ekran klibin üstündeki etiket: neyi anlatıyor (biten oyun ya da genel sıralama). gameId: oyunun rengi */
+export interface ClipScope { text: string; gameId?: string }
+
 const MUSIC_VOLUME = 0.55;
 interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<string, Omit<Clip, 'test'>[]>; sources?: string[] }
 
@@ -273,7 +276,7 @@ export class MemeManager {
   }
 
   /** Tam ekran klip. Bittiğinde (ya da geçilince / hata olunca) çözülür. Klip yoksa hemen false. */
-  playFull(situation: string, opts: { caption?: string; maxSeconds?: number; kind?: Clip['kind'] } = {}): Promise<boolean> {
+  playFull(situation: string, opts: { caption?: string; scope?: ClipScope; maxSeconds?: number; kind?: Clip['kind'] } = {}): Promise<boolean> {
     const clip = this.take(situation, opts.kind);
     if (!clip) return Promise.resolve(false);
     return this.showFull(clip, opts, situation);
@@ -374,7 +377,7 @@ export class MemeManager {
     return !!this.music && !this.music.paused;
   }
 
-  private showFull(clip: Clip, opts: { caption?: string; maxSeconds?: number; imageSeconds?: number }, situation: string): Promise<boolean> {
+  private showFull(clip: Clip, opts: { caption?: string; scope?: ClipScope; maxSeconds?: number; imageSeconds?: number }, situation: string): Promise<boolean> {
     this.current?.finish();
     this.music?.pause(); // tam ekran klipte müzik durur
     return new Promise((resolve) => {
@@ -398,6 +401,13 @@ export class MemeManager {
       cap.textContent = opts.caption ?? '';
       if (clip.test) cap.textContent += `  [deneme: ${situation}]`;
       cap.classList.toggle('long', cap.textContent.length > 70);
+      if (opts.scope) {
+        const tag = document.createElement('span');
+        tag.className = opts.scope.gameId ? 'scope' : 'scope genel';
+        tag.textContent = opts.scope.text;
+        if (opts.scope.gameId) tag.dataset.game = opts.scope.gameId;
+        cap.prepend(tag);
+      }
       if (cap.textContent) wrap.append(cap);
       const skip = document.createElement('div');
       skip.className = 'meme-skip';
