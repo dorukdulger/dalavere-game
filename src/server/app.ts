@@ -344,6 +344,9 @@ export async function createApp(opts: AppOptions): Promise<App> {
         case 'intro_ready':
           sendHost({ type: 'intro_ready', playerId: id });
           break;
+        case 'press':
+          sendHost({ type: 'press', playerId: id, choice: typeof msg.choice === 'string' ? msg.choice.slice(0, 40) : undefined });
+          break;
         case 'photos_done':
           sendHost({ type: 'photos_done', playerId: id });
           break;

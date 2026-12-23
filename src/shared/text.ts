@@ -39,24 +39,43 @@ export function levenshtein(a: string, b: string, cap = 3): number {
   return prev[b.length]!;
 }
 
+/** Öneri satırı: "Ad|diğer adı|bir diğeri". Listede yalnız ilk ad görünür, öteki adlar da aranır */
+export const suggestionName = (item: string): string => item.split('|')[0]!;
+
+/** Alfabetik, yalnız görünen ada göre; "Buz Devri" < "Buz Devri 2" */
+export const byName = (a: string, b: string): number => suggestionName(a).localeCompare(suggestionName(b), 'tr', { numeric: true });
+
+export interface Suggestion {
+  name: string;
+  /** Yazılan, asıl ada değil bu diğer ada uyuyorsa o ad ("Ice Age 2" → Buz Devri 2) */
+  via?: string;
+}
+
 /**
- * Öneri listesi. Sıra: baştan eşleşen > yazılan her kelime bir kelimenin başıyla eşleşen (sıra önemsiz:
+ * Öneri listesi: her cevap TEK satır (kullanıcı, Aralık 24: "hem Buz Devri hem Buz Devri 1 var").
+ * Sıra: baştan eşleşen > yazılan her kelime bir kelimenin başıyla eşleşen (sıra önemsiz:
  * "prince half" = "Half-Blood Prince") > içinde geçen.
  */
-export function suggest(list: readonly string[], query: string, limit = 6): string[] {
+export function suggestItems(list: readonly string[], query: string, limit = 6): Suggestion[] {
   const q = foldText(query);
   if (!q) return [];
   const qWords = q.split(' ');
-  const starts: string[] = [];
-  const words: string[] = [];
-  const contains: string[] = [];
-  for (const item of list) {
-    const f = foldText(item);
+  const rank = (name: string): 0 | 1 | 2 | 3 => {
+    const f = foldText(name);
+    if (f.startsWith(q)) return 0;
     const fw = f.split(' ');
-    if (f.startsWith(q)) starts.push(item);
-    else if (qWords.every((w) => fw.some((x) => x.startsWith(w)))) words.push(item);
-    else if (f.includes(q)) contains.push(item);
-    if (starts.length >= limit) break;
+    if (qWords.every((w) => fw.some((x) => x.startsWith(w)))) return 1;
+    return f.includes(q) ? 2 : 3;
+  };
+  const out: Suggestion[][] = [[], [], []];
+  for (const item of list) {
+    const names = item.split('|');
+    const ranks = names.map(rank);
+    const best = Math.min(...ranks) as 0 | 1 | 2 | 3;
+    if (best < 3) out[best]!.push({ name: names[0]!, via: ranks[0] === 3 ? names[ranks.indexOf(best)] : undefined });
+    if (out[0]!.length >= limit) break;
   }
-  return [...starts, ...words, ...contains].slice(0, limit);
+  return out.flat().slice(0, limit);
 }
+
+export const suggest = (list: readonly string[], query: string, limit = 6): string[] => suggestItems(list, query, limit).map((s) => s.name);

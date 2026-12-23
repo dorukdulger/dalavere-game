@@ -9,6 +9,10 @@ export interface GameContext {
   seed: number;
   /** İçinde tur olan oyunda (series.ts) kaçıncı tur, 1'den */
   round?: number;
+  /** İlk turun tohumu: turlar arasında tekrar etmesin diye (araba temaları) */
+  firstSeed?: number;
+  /** Game Show: tek oyun ayarları (seçili pist gibi) geçmez, çeşit olsun */
+  free?: boolean;
   stage: Stage;
   sfx: Sfx;
   /** Mini oyunun kendi DOM katmanı (HUD). dispose'da temizlenir. */

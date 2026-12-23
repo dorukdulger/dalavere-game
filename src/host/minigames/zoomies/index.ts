@@ -81,7 +81,7 @@ export class Zoomies implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Kendi motorunu telefonundan izle', 'SOL · SAĞ : 90° dön', 'Dash: kısa süre hızlan', 'İze ya da duvara çarpan elenir'];
+  controlsLegend = ['Kendi motorunu *telefonundan* izle', '[SOL] [SAĞ] 90° döner', '[DASH] kısa süre hızlandırır', '*İze ya da duvara* çarpan elenir'];
   layout = PLAY_LAYOUT;
 
   private ctx!: GameContext;
@@ -163,7 +163,7 @@ export class Zoomies implements MiniGame {
     for (const r of this.riders.values()) r.prev = {};
     this.world.newRound(this.round);
     this.place(0);
-    if (this.reversed) this.callout('TERS TUR! SOL SAĞ yer değiştirdi');
+    if (this.reversed) this.callout('TERS TUR! SOL SAĞ yer değiştirdi', true);
   }
 
   /** Turların yarısından sonraki ilk tur: SOL sağa, SAĞ sola döndürür */
@@ -345,8 +345,6 @@ export class Zoomies implements MiniGame {
       if (!r) continue;
       this.ctx.sfx.boost();
       if (this.calloutT <= 0) this.callout(`${r.info.name} iz dibinde!`);
-      // Köşe klibi: başkasının izine yapışmış gidiyor (tur başına 1 kez)
-      this.meme('yakin-takip', r.info.id);
     }
   }
 
@@ -576,7 +574,8 @@ export class Zoomies implements MiniGame {
     this.hud.callout.style.display = 'none';
   }
 
-  private callout(text: string) {
+  private callout(text: string, big = false) {
+    this.hud.callout.classList.toggle('big', big);
     this.hud.callout.textContent = text;
     this.hud.callout.style.display = 'block';
     this.hud.callout.style.animation = 'none';

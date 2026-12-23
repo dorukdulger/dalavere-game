@@ -139,12 +139,19 @@ export const THEMES: Record<ThemeId, Theme> = {
 
 export const isThemeId = (v: unknown): v is ThemeId => typeof v === 'string' && (THEME_IDS as readonly string[]).includes(v);
 
-/** Ayar "rastgele" ise tohumdan (aynı tohum → aynı tema), değilse seçilen tema */
-export function pickTheme(seed: number, choice: ThemeChoice = 'rastgele'): ThemeId {
-  if (choice !== 'rastgele' && isThemeId(choice)) return choice;
-  // tohumun yüksek bitlerini karıştır: ardışık tohumlar farklı temaya düşsün
-  const h = Math.imul((seed >>> 0) ^ 0x5bd1e995, 0x27d4eb2d) >>> 0;
-  return THEME_IDS[(h >>> 13) % THEME_IDS.length]!;
+/**
+ * Aynı oyunun art arda yarışları hep başka temada (kullanıcı, Aralık 23: "3 tur aynı haritada yarıştık").
+ * seed: ilk yarışın tohumu · race: kaçıncı yarış, 1'den. Dört yarışta dört tema, sonra yeniden.
+ */
+export function raceTheme(seed: number, race: number): ThemeId {
+  const order = [...THEME_IDS];
+  let h = (seed ^ 0x5bd1e995) >>> 0;
+  for (let i = order.length - 1; i > 0; i--) {
+    h = (Math.imul(h ^ (h >>> 15), 0x27d4eb2d) + 0x9e3779b9) >>> 0;
+    const j = (h >>> 11) % (i + 1);
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order[(race - 1) % order.length]!;
 }
 
 const skies = new Map<ThemeId, THREE.Texture>();

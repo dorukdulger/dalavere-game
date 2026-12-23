@@ -1,4 +1,10 @@
-/** Dosyasız, sentezlenmiş ses efektleri. İlk "Başlat" tıklamasıyla açılır. */
+/** Gerçek kayıtlar (public/sounds, kaynakları KAYNAKLAR.md); oyun içi kısa efektler dosyasız, sentezlenir */
+const SAMPLES = ['trampet', 'dum-tis', 'vizt', 'fanfar', 'kazanan'] as const;
+export type SampleName = (typeof SAMPLES)[number];
+/** Trampet kaydında son vuruşun yeri (sn) */
+const ROLL_HIT = 4.04;
+
+/** Ses efektleri. İlk "Başlat" tıklamasıyla açılır. */
 export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -6,6 +12,7 @@ export class Sfx {
   private engineGain: GainNode | null = null;
   muted = false;
   private lastPlayed = new Map<string, number>();
+  private samples = new Map<string, AudioBuffer>();
 
   /** Aynı efekt çok sık gelirse (ör. 6 araba aynı anda çarpışınca) tek sefer çalsın. */
   private gate(name: string, gapSec: number): boolean {
@@ -21,8 +28,42 @@ export class Sfx {
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.5;
       this.master.connect(this.ctx.destination);
+      for (const name of SAMPLES) void this.load(name);
     }
     void this.ctx.resume();
+  }
+
+  private async load(name: SampleName) {
+    try {
+      const res = await fetch(`/sounds/${name}.mp3`);
+      this.samples.set(name, await this.ctx!.decodeAudioData(await res.arrayBuffer()));
+    } catch (err) {
+      console.warn(`Ses yüklenemedi: ${name}`, err);
+    }
+  }
+
+  /** Kayıt çalar. from: başlangıç (sn) · seconds: bu kadar çalıp söner. Yüklenmediyse false. */
+  sample(name: SampleName, o: { vol?: number; from?: number; seconds?: number } = {}): boolean {
+    const ctx = this.ctx;
+    const buf = this.samples.get(name);
+    if (!ctx || !this.master || this.muted || !buf) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    const vol = o.vol ?? 1;
+    const t = ctx.currentTime;
+    g.gain.setValueAtTime(vol, t);
+    src.connect(g).connect(this.master);
+    const from = o.from ?? 0;
+    if (o.seconds !== undefined && o.seconds < buf.duration - from) {
+      const fade = Math.min(1.2, o.seconds * 0.5);
+      g.gain.setValueAtTime(vol, t + o.seconds - fade);
+      g.gain.linearRampToValueAtTime(0, t + o.seconds);
+    }
+    // stop, start'tan önce çağrılırsa tarayıcı hata verir
+    src.start(t, from);
+    if (o.seconds !== undefined) src.stop(t + o.seconds + 0.05);
+    return true;
   }
 
   setVolume(v: number) {
@@ -116,8 +157,13 @@ export class Sfx {
     this.noise(0.5, 0.25, 1800);
   }
   fanfare() {
+    if (this.sample('fanfar', { vol: 0.8 })) return;
     const notes = [523, 523, 523, 659, 784, 659, 784, 1047];
     notes.forEach((f, i) => this.tone(f, 0.22, 'square', 0.2, undefined, i * 0.16));
+  }
+  /** Trampet: son vuruşu tam seconds sonra gelir */
+  drumroll(seconds = 2) {
+    this.sample('trampet', { from: Math.max(0.2, ROLL_HIT - seconds) });
   }
   whoosh() {
     if (!this.gate('whoosh', 0.5)) return;

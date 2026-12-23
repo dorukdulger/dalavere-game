@@ -1,7 +1,7 @@
 import { INPUT_HZ } from '../shared/constants';
 import { hslToCss } from '../shared/color';
 import { SIZE_MIN, SIZE_SPAN, type ControlLayout, type PlayerInput, type Summary } from '../shared/protocol';
-import { suggest } from '../shared/text';
+import { suggestItems } from '../shared/text';
 import { mountArena, type Arena } from './arena';
 
 const STICK_RADIUS = 56;
@@ -29,7 +29,7 @@ const hsl = (h: number, s: number, l: number) => hslToCss({ h, s, l });
  */
 export function mountControls(container: HTMLElement, layout: ControlLayout, send: (state: PlayerInput) => void, playerId?: string): Controls {
   const pad = document.createElement('div');
-  pad.className = 'pad';
+  pad.className = layout.exact ? 'pad tek' : 'pad';
   container.append(pad);
 
   for (const key of memory.keys()) if (key !== layout.key) memory.delete(key);
@@ -196,18 +196,19 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     const renderSugg = () => {
       sugg.innerHTML = '';
       if (!list.length || input.value.trim().length < from) return;
-      const items = suggest(list, input.value, 6);
+      const items = suggestItems(list, input.value, 8); // en uzun seri 8 film (Harry Potter)
       // Tam yazılmış olanı tekrar önerme
-      if (items.length === 1 && items[0] === input.value) return;
-      for (const item of items) {
+      if (items.length === 1 && items[0]!.name === input.value) return;
+      for (const { name, via } of items) {
         const b = document.createElement('button');
         b.className = 'sug';
-        b.textContent = item;
+        b.textContent = name;
+        if (via) b.append(Object.assign(document.createElement('small'), { textContent: via }));
         // pointerdown'da seç: klavye kapanmasın
         b.addEventListener('pointerdown', (e) => {
           e.preventDefault();
-          input.value = item;
-          state.text = item;
+          input.value = name;
+          state.text = name;
           remember();
           schedule();
           renderSugg();
@@ -328,6 +329,8 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
       state.buttons[b.id] = false;
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        // Kullanıcı (Aralık 23): süre oyununda düğmenin yanına değmek de basmak sayılıyordu
+        if (layout.exact && el.firstElementChild && !el.firstElementChild.contains(e.target as Node)) return;
         el.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { kind: 'btn', id: b.id });
         setButton(b.id, true);

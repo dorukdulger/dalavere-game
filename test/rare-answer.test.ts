@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { suggest, suggestItems } from '../src/shared/text';
 import { answerNames, buildAnswerIndex, canonicalAnswer, groupAnswers, normalizeAnswer, rankOf, sameAnswer, shareOf, startsWithLetter, worthOf } from '../src/host/minigames/rare-answer/match';
 
 describe('Nadir Cevap eşleştirme', () => {
@@ -79,7 +80,7 @@ describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
       expect(/^.\s+ile başlayan/.test(p.prompt), p.prompt).toBe(Boolean(p.starts));
       if (!p.starts) continue;
       expect(p.prompt.startsWith(`${p.starts} ile başlayan`), p.prompt).toBe(true);
-      for (const n of answerNames(p.answers)) expect(n[0]!.toLocaleUpperCase('tr'), `${p.prompt}: ${n}`).toBe(p.starts);
+      for (const n of p.answers.flatMap((a) => a.split('|'))) expect(n[0]!.toLocaleUpperCase('tr'), `${p.prompt}: ${n}`).toBe(p.starts);
     }
   });
 
@@ -90,12 +91,13 @@ describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
     }
   });
 
-  it('listedeki her ad kendi cevabını bulur; öneriler eş anlamlıları içerir', () => {
+  it('listedeki her ad kendi cevabını bulur; öneride her cevap tek satır, eş anlamlıyla da aranır', () => {
     for (const p of prompts) {
       const idx = buildAnswerIndex(p.answers);
       for (const a of p.answers) for (const n of a.split('|')) expect(canonicalAnswer(n, idx), `${p.prompt}: ${n}`).toBe(a.split('|')[0]);
     }
     const ulke = prompts.find((p) => p.prompt === 'K ile başlayan bir ülke')!;
-    expect(answerNames(ulke.answers)).toContain('KKTC');
+    expect(suggestItems(answerNames(ulke.answers), 'kktc')).toEqual([{ name: 'Kıbrıs', via: 'KKTC' }]);
+    expect(suggest(answerNames(ulke.answers), 'kıb')).toEqual(['Kıbrıs']);
   });
 });

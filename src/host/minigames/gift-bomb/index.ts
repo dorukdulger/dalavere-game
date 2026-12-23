@@ -66,10 +66,10 @@ export class GiftBomb implements MiniGame {
   title = META.title;
   rule = META.rule;
   controlsLegend = [
-    'Yön çubuğu: kovala ya da kaç · ATIL: kısa hamle',
-    'Telefonun kırmızı yanarsa hediye sende!',
-    `☕ Kahve: ${B.coffeeTime} saniye çok hızlısın`,
-    '🧿 Nazar boncuğu: hediyeyi bir kez geri çevirir',
+    '*Telefonun kırmızı yanarsa hediye sende:* birine değ, kurtul',
+    'Çubukla koş, [ATIL] kısa hamle',
+    `☕ Kahve: ${B.coffeeTime} saniye *çok hızlısın*`,
+    '🧿 Nazar boncuğu: hediyeyi *bir kez geri çevirir*',
   ];
   layout = {
     stick: true,
@@ -328,7 +328,7 @@ export class GiftBomb implements MiniGame {
       this.darkAt = 0;
       this.dark = DARK.red + DARK.black;
       this.ctx.sfx.zap();
-      this.callout('Işıklar söndü!');
+      this.callout('Işıklar söndü!', 2.2, true);
       this.ctx.emit('kacin', undefined, 'Işıklar söndü, kaçın!');
     }
     const on = this.dark <= 0;
@@ -529,7 +529,8 @@ export class GiftBomb implements MiniGame {
     return Math.min(0.3, this.hud.list.getBoundingClientRect().right / window.innerWidth);
   }
 
-  private callout(text: string, seconds = 2.2) {
+  private callout(text: string, seconds = 2.2, big = false) {
+    this.hud.callout.classList.toggle('big', big);
     this.hud.callout.textContent = text;
     this.hud.callout.style.display = 'block';
     this.calloutT = seconds;

@@ -1,8 +1,9 @@
 export const MAX_PLAYERS = 12;
 export const MIN_PLAYERS = 3;
 export const INPUT_HZ = 30;
-export const ROUND_OPTIONS = [10, 20, 30] as const;
-export const DEFAULT_ROUNDS = 10;
+/** Game Show uzunlukları. İlki oyun sayısı kadar: her oyun tam bir kez (test denetler) */
+export const ROUND_OPTIONS = [13, 20, 26] as const;
+export const DEFAULT_ROUNDS = ROUND_OPTIONS[0];
 export const NAME_MAX_LENGTH = 12;
 /** Lobide kopan oyuncu bu süre içinde dönmezse listeden silinir. */
 export const LOBBY_DROP_MS = 2 * 60_000;

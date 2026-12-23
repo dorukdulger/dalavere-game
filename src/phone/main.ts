@@ -1,5 +1,6 @@
 import './style.css';
 import { avatarSvg } from '../shared/avatar';
+import { markHtml } from '../shared/mark';
 import { EMOJIS, HAT_NAMES, HOLD_TEXT, NAME_MAX_LENGTH, PLAYER_COLORS } from '../shared/constants';
 import type { AdminCommand, ControlLayout, Phase, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
 import { preloadArena } from './arena';
@@ -225,7 +226,11 @@ function setIntroCard(full: HTMLElement, v: ControlsScreen) {
   if (!card) {
     card = el('div', 'intro-card');
     const list = el('ul');
-    for (const line of v.legend ?? []) list.append(el('li', undefined, line));
+    for (const line of v.legend ?? []) {
+      const li = el('li');
+      li.innerHTML = markHtml(line);
+      list.append(li);
+    }
     const btn = el('button', 'ready-btn');
     btn.append(el('span'), el('small'));
     btn.onclick = () => {
@@ -336,6 +341,41 @@ function render(force = false): void {
         row.append(b);
       }
       c.append(row);
+      break;
+    }
+    case 'press': {
+      app.classList.remove('watch');
+      const c = el('div', 'press-screen');
+      if (view.kicker) c.append(el('div', 'kicker', view.kicker));
+      c.append(el('h1', undefined, view.title));
+      if (view.options) {
+        if (view.small) c.append(el('p', undefined, view.small));
+        const list = el('div', 'picks');
+        for (const o of view.options) {
+          const b = el('button', 'pick', o.label);
+          b.dataset.game = o.id;
+          b.append(el('small', undefined, o.note));
+          b.onclick = () => {
+            net.send({ type: 'press', choice: o.id });
+            navigator.vibrate?.(25);
+            for (const x of list.querySelectorAll('button')) x.disabled = true;
+            b.classList.add('secildi');
+          };
+          list.append(b);
+        }
+        c.append(list);
+      } else {
+        const b = el('button', 'ready-btn', view.button);
+        if (view.small) b.append(el('small', undefined, view.small));
+        const { once } = view;
+        b.onclick = () => {
+          net.send({ type: 'press' });
+          navigator.vibrate?.(25);
+          if (once) b.disabled = true;
+        };
+        c.append(b);
+      }
+      app.append(c);
       break;
     }
     case 'result': {

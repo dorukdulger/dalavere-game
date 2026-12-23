@@ -60,6 +60,8 @@ export interface ControlLayout {
   key?: string;
   stick?: boolean;
   buttons: ButtonSpec[];
+  /** Yalnız düğmenin kendisine dokunmak sayılır (zamanlama oyunu); yoksa bütün sütun dokunma alanıdır */
+  exact?: boolean;
   /** Düğmeleri 2x2 ızgara olarak diz (şıklar) */
   grid?: boolean;
   sliders?: SliderSpec[];
@@ -72,7 +74,7 @@ export interface ControlLayout {
     maxLength: number;
     /** Sayı klavyesi */
     numeric?: boolean;
-    /** Yazarken çıkan öneri listesi (telefonda süzülür) */
+    /** Yazarken çıkan öneri listesi (telefonda süzülür). "Ad|diğer ad": diğer adlar aranır ama satır olmaz */
     suggestions?: string[];
     /** Öneriler en az bu kadar harften sonra çıksın (varsayılan 1) */
     suggestFrom?: number;
@@ -127,6 +129,8 @@ export type PhoneView =
   /** kicker: neyin sonucu (oyunun adı ya da "Genel sıralama"). small: büyük sayının altındaki yazı. place yoksa yalnız başlık */
   | { screen: 'result'; kicker: string; title: string; place: number | null; big: string; small: string }
   | { screen: 'watch' }
+  /** Tek büyük düğme (Game Show: selam ver, hazırım) ya da oyun seçimi. once: basınca söner */
+  | { screen: 'press'; kicker?: string; title: string; button?: string; small?: string; once?: boolean; /** Tek düğme yerine oyun seçimi (Game Show) */ options?: { id: string; label: string; note: string }[] }
   /** 2026 foto sunumu için foto yükleme (gecenin başında) */
   | { screen: 'photos'; max: number }
   | { screen: 'final'; title: string; place: number; total: number; lines?: string[]; /** Kürsü ekranı: gece bitti, yönetici yeni oyuna geçebilir */ over?: boolean };
@@ -143,6 +147,8 @@ export type PhoneToServer =
   | { type: 'emoji'; emoji: string }
   /** Oyun tanıtımında "Hazırım" */
   | { type: 'intro_ready' }
+  /** 'press' ekranındaki düğme */
+  | { type: 'press'; choice?: string }
   /** Yalnız yöneticiden kabul edilir */
   | { type: 'admin'; command: AdminCommand }
   | { type: 'set_admin'; playerId: string }
@@ -183,6 +189,7 @@ export type ServerToHost =
   | { type: 'input'; playerId: string; state: PlayerInput }
   | { type: 'emoji'; playerId: string; emoji: string }
   | { type: 'intro_ready'; playerId: string }
+  | { type: 'press'; playerId: string; choice?: string }
   | { type: 'admin'; command: AdminCommand }
   | { type: 'photos_done'; playerId: string }
   /** Oyuncunun foto sayısı değişti (yükleme/silme) */

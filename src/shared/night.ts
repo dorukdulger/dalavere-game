@@ -8,7 +8,7 @@ export interface NightSave {
   totalRounds: number;
   mode: string;
   gameIds: string[];
-  /** Karışık gecede torbada kalan oyunlar */
+  /** Game Show'da torbada kalan oyunlar */
   bag: string[];
   lastGameId: string | null;
   scores: { totals: Record<string, number>; places: Record<string, number[]> };

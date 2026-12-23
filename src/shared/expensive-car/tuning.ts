@@ -45,7 +45,7 @@ export const CAR_TUNING = {
 
   // --- Roket start ---
   /** "BAŞLA!"dan önceki bu kadar sn içinde GÜÇ'e basan hızlanır */
-  rocketWindow: 0.5,
+  rocketWindow: 1,
   rocketBoost: 1.2,
   /** Bundan erken basan motoru boğar: bu kadar sn yavaş kalkar */
   stallBefore: 2,

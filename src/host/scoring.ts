@@ -83,8 +83,10 @@ export function emptyScores(): ScoreState {
   return { totals: {}, places: {} };
 }
 
-export function applyRound(state: ScoreState, ranking: Ranking, win: number, multiplier: number): Record<string, number> {
+/** boost: bazı oyuncuların bu oyundaki puan çarpanı (Game Show'da oyunu seçenin kozu) */
+export function applyRound(state: ScoreState, ranking: Ranking, win: number, multiplier: number, boost: Record<string, number> = {}): Record<string, number> {
   const pts = roundPoints(ranking, win, multiplier);
+  for (const [id, k] of Object.entries(boost)) if (pts[id] !== undefined) pts[id] = Math.round(pts[id] * k);
   const places = placesFromRanking(ranking);
   for (const [id, p] of Object.entries(pts)) state.totals[id] = (state.totals[id] ?? 0) + p;
   for (const [id, pl] of Object.entries(places)) (state.places[id] ??= []).push(pl);

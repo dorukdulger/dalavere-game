@@ -2,6 +2,7 @@ import { hslToCss, hslToRgb, type HSL } from '../../../shared/color';
 
 type HSB = HSL;
 import type { ControlLayout, PlayerInput } from '../../../shared/protocol';
+import type { Rng } from '../../../shared/rng';
 import { PartyGame, esc, type PartyStep } from '../_party/base';
 
 export const META = {
@@ -20,6 +21,37 @@ const REVEAL = 5;
 /** Köşe klibi eşikleri (10 üzerinden) */
 const PERFECT = 9;
 const AWFUL = 2.5;
+
+/**
+ * Hedef renkler elle seçildi (kullanıcı, Aralık 23: "çoğu renk aynı gibiydi"): rastgele tonda yeşil ile mavi
+ * çok yer kaplıyordu. Ton derece, doygunluk ve açıklık yüzde. Aile: bir oyunda aynı aileden iki renk gelmez.
+ */
+const PALETTE: Record<string, [number, number, number][]> = {
+  kirmizi: [[352, 88, 52], [2, 78, 42]],
+  turuncu: [[24, 98, 54], [14, 92, 66]],
+  sari: [[50, 98, 54], [44, 100, 70]],
+  fistik: [[78, 80, 50], [92, 72, 66]],
+  yesil: [[140, 72, 38], [150, 68, 56]],
+  turkuaz: [[176, 82, 42], [184, 78, 66]],
+  mavi: [[212, 92, 52], [204, 92, 70]],
+  lacivert: [[232, 72, 40], [236, 82, 66]],
+  mor: [[268, 78, 54], [276, 72, 74]],
+  eflatun: [[304, 76, 54], [312, 82, 74]],
+  pembe: [[334, 92, 60], [340, 90, 78]],
+  kahve: [[24, 62, 34], [30, 55, 62]],
+};
+/** Yan yana iki tur birbirine benzemesin diye ardışık ton farkı en az bu (derece) */
+const HUE_GAP = 60;
+
+export function pickColors(r: Pick<Rng, 'shuffle' | 'pick'>): HSB[] {
+  const draw = () => r.shuffle(Object.keys(PALETTE)).slice(0, ROUNDS).map((k) => r.pick(PALETTE[k]!));
+  const gap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  const calm = (l: ReturnType<typeof draw>) => l.every((c, i) => !i || gap(c[0], l[i - 1]![0]) >= HUE_GAP);
+  let order = draw();
+  // Bazı yedililer hiç dizilemez (kırmızı, turuncu, kahve, sarı bir arada); o yüzden her denemede renkler de yeniden çekilir
+  for (let k = 0; k < 2000 && !calm(order); k++) order = draw();
+  return order.map(([h, s, l]) => ({ h: h / 360, s: s / 100, l: l / 100 }));
+}
 
 /** Telefonla AYNI formül (shared/color.ts) */
 export const css = (c: HSL) => hslToCss(c);
@@ -46,7 +78,7 @@ export class ColorMemory extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Rengi aklında tut', 'Ton · Doygunluk · Açıklık', 'Gönder'];
+  controlsLegend = ['Rengi *aklında tut*', 'Ton, doygunluk ve açıklıkla aynısını yap', '[BU RENK] ile gönder'];
   layout: ControlLayout = this.pickLayout(0, 0.5);
   private targets: HSB[] = [];
   private round = -1;
@@ -75,8 +107,7 @@ export class ColorMemory extends PartyGame {
 
   protected buildSteps(): PartyStep[] {
     const r = this.rng;
-    // Kullanıcı: renkler koyu duruyordu → açık ve canlı aralık (açıklık %50-80, doygunluk %60-100)
-    this.targets = Array.from({ length: ROUNDS }, () => ({ h: r.next(), s: r.range(0.6, 1), l: r.range(0.5, 0.8) }));
+    this.targets = pickColors(r);
     const steps: PartyStep[] = [];
     for (let i = 0; i < ROUNDS; i++) {
       steps.push({

@@ -7,7 +7,7 @@ import { makeRng, type Rng } from '../../../shared/rng';
 import { disposeTree, type Snowfall } from '../../../shared/world';
 import { themeParticles } from '../../../shared/expensive-car/decor';
 import { SKID_GEO, SkidMarks } from '../../../shared/expensive-car/skid';
-import { THEMES, THEME_STORE_KEY, isNightTheme, isThemeId, pickTheme, themeScene, type ThemeChoice, type ThemeId } from '../../../shared/expensive-car/themes';
+import { THEMES, THEME_STORE_KEY, isNightTheme, isThemeId, raceTheme, themeScene, type ThemeChoice, type ThemeId } from '../../../shared/expensive-car/themes';
 import { Bursts, HintThrottle, Shake } from '../../fx';
 import { SunShadow, markShadows } from '../../sun-shadow';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
@@ -124,7 +124,7 @@ export class ExpensiveCar implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Arabanı telefonundan arkadan izle', 'SOL · SAĞ direksiyon, gaz otomatik', 'GÜÇ: eşya kullan', `Bozukluk topla: her biri +%${Math.round(T.coinBonus * 100)} hız`];
+  controlsLegend = ['*Geri sayımda 1 yazınca* [GÜÇ]: roket gibi kalkarsın', '[SOL] [SAĞ] direksiyon, gaz otomatik', '[GÜÇ] kutudan çıkan eşyayı kullanır', `Bozukluk topla: her biri *+%${Math.round(T.coinBonus * 100)} hız*`];
   layout = PLAY_LAYOUT;
 
   private ctx!: GameContext;
@@ -195,7 +195,9 @@ export class ExpensiveCar implements MiniGame {
     this.ctx = ctx;
     this.rng = makeRng(ctx.seed);
     // Pist teması: lobideki / test panelindeki ayar, "rastgele" ise tohumdan (Faz C)
-    this.themeId = pickTheme(ctx.seed, readThemeChoice());
+    // Seçilmiş pist yalnız Tek Oyun ve Özel Seçim'de geçer; yoksa her yarış başka temada
+    const choice = ctx.free ? 'rastgele' : readThemeChoice();
+    this.themeId = choice === 'rastgele' ? raceTheme(ctx.firstSeed ?? ctx.seed, ctx.round ?? 1) : choice;
     const theme = THEMES[this.themeId];
     this.scene = themeScene(theme);
     // Parkur aynı tohum + temayla telefonda da birebir kurulur (createCourse)
@@ -269,7 +271,8 @@ export class ExpensiveCar implements MiniGame {
         this.lastCount = n;
         if (n > 0) {
           this.ctx.sfx.beep();
-          this.hud.count.innerHTML = `<span>${n}</span>`;
+          // Roket start: tam bu anda söylenir, ezberlemek gerekmez
+          this.hud.count.innerHTML = `<span>${n}<small>${n === 1 ? 'Şimdi <b class="tus">GÜÇ</b>' : '1\'de <b class="tus">GÜÇ</b>'}</small></span>`;
         } else {
           this.ctx.sfx.go();
           this.hud.count.innerHTML = '<span>BAŞLA!</span>';
@@ -1251,6 +1254,7 @@ export class ExpensiveCar implements MiniGame {
     if (!this.finalLapCalled && lead.lap + 1 >= T.laps) {
       this.finalLapCalled = true;
       this.callout('SON TUR!');
+      this.hud.callout.classList.add('big');
       // Mario Kart gibi: son turda müzik hızlanır
       this.ctx.musicRate?.(1.12);
       this.ctx.sfx.whoosh();
@@ -1285,6 +1289,7 @@ export class ExpensiveCar implements MiniGame {
 
   private callout(text: string, important = true) {
     if (!important && this.calloutT > -1.5) return; // ekranı duyuruya boğma
+    this.hud.callout.classList.remove('big');
     this.hud.callout.innerHTML = '';
     const span = document.createElement('span');
     span.textContent = text;

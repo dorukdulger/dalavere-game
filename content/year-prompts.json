@@ -1,177 +1,288 @@
 [
  {
-  "emoji": "🎧",
-  "prompt": "2026'da en çok dinlediğin şarkıcı ya da grup?",
-  "card": "bu yıl en çok bunu dinledi:",
+  "prompt": "Arkadaşların seni taklit etse hangi lafını söyler?",
+  "card": "taklit edilse bu lafı söylenir:",
   "examples": [
-   "Tarkan",
-   "Sezen Aksu",
-   "Mabel Matiz",
-   "Taylor Swift",
-   "Duman",
-   "Manifest",
-   "Coldplay",
-   "Barış Manço"
+   "Ben demiştim",
+   "Beş dakikaya oradayım",
+   "Aynen aynen",
+   "Hesabı bölüşelim mi",
+   "Abi bir saniye"
   ]
  },
  {
-  "emoji": "✈️",
-  "prompt": "2026'da gittiğin en güzel yer?",
-  "card": "bu yılın en güzel yolculuğu:",
+  "prompt": "Buluşmaya geç kalınca hazır bahanen ne?",
+  "card": "geç kalınca bahanesi:",
   "examples": [
-   "Kapadokya",
-   "Roma",
-   "Kaş",
-   "Paris",
-   "Bodrum",
-   "Tokyo",
-   "Karadeniz",
-   "Amsterdam"
+   "Trafik vardı",
+   "Alarm çalmadı",
+   "Kedi anahtarı saklamış",
+   "Yoldayım (evde)",
+   "Otobüsü kaçırdım"
   ]
  },
  {
-  "emoji": "📺",
-  "prompt": "2026'da izlediğin en iyi dizi ya da film?",
-  "card": "bu yıl izlediği en iyisi:",
+  "prompt": "Hangi konuyu açarlarsa bir saat susmazsın?",
+  "card": "bu konu açılınca susmuyor:",
   "examples": [
-   "Kalamar Oyunu",
-   "Wednesday",
-   "Behzat Ç.",
-   "Dune",
-   "Kızıl Goncalar",
-   "Stranger Things"
+   "Fenerbahçe",
+   "Kahve çekirdekleri",
+   "Uzay",
+   "Eski sevgilim",
+   "Kira fiyatları"
   ]
  },
  {
-  "emoji": "🍽️",
-  "prompt": "2026'da keşfettiğin en iyi yemek ya da mekan?",
-  "card": "bu yılın lezzet keşfi:",
+  "prompt": "Seni 5 saniyede sinir eden şey ne?",
+  "card": "buna 5 saniyede sinirleniyor:",
   "examples": [
-   "Ciğerci",
-   "Sushi",
-   "Mantı",
-   "Hünkar beğendi",
-   "Pizza",
-   "Kokoreç"
+   "Ağzını şapırdatanlar",
+   "Sesli mesaj",
+   "Yavaş yürüyenler",
+   "Şarjım bitince",
+   "Kapıyı açık bırakanlar"
   ]
  },
  {
-  "emoji": "📱",
-  "prompt": "2026'da en çok kullandığın uygulama?",
-  "card": "bu yıl en çok buna gömüldü:",
+  "prompt": "Bu gruptakilerin bildiği en ünlü rezilliğin ne?",
+  "card": "gruptaki en ünlü rezilliği:",
   "examples": [
-   "Instagram",
-   "TikTok",
-   "WhatsApp",
-   "YouTube",
-   "Spotify",
-   "Getir"
+   "Düğünde yere kapaklandım",
+   "Yanlış eve girdim",
+   "Hocaya anne dedim",
+   "Cam kapıya çarptım",
+   "Kendi doğum günümde uyudum"
   ]
  },
  {
-  "emoji": "😅",
-  "prompt": "2026'da yaşadığın en komik ya da utandırıcı an? (kısa)",
-  "card": "bu yılın en komik anı:",
+  "prompt": "2026'da nereye, neye saçma para harcadın?",
+  "card": "2026'da parayı buna gömdü:",
   "examples": [
-   "Asansörde mahsur kaldım",
-   "Yanlış gruba mesaj attım",
-   "Toplantıda uyuyakaldım",
-   "Valizim kayboldu"
-  ]
- },
- {
-  "emoji": "🎯",
-  "prompt": "2026'da başardığın bir şey?",
-  "card": "bu yıl bunu başardı:",
-  "examples": [
-   "Spora başladım",
-   "Ehliyet aldım",
-   "Kitap okudum",
-   "Taşındım",
-   "Yeni iş buldum"
-  ]
- },
- {
-  "emoji": "🛒",
-  "prompt": "2026'da aldığın en gereksiz şey?",
-  "card": "bu yıl bunu aldı (neden?):",
-  "examples": [
-   "Air fryer",
-   "Kamp sandalyesi",
-   "Elektrikli scooter",
+   "Hiç gitmediğim spor salonu",
    "Üçüncü kulaklık",
-   "Dev peluş"
+   "Dev peluş",
+   "Elektrikli scooter",
+   "Mum koleksiyonu"
   ]
  },
  {
-  "emoji": "🔢",
-  "prompt": "2026'da kaç kitap okudun? (sayı)",
-  "card": "bu yıl bu kadar kitap okudu:",
+  "prompt": "Bu yıl neye fena sardın?",
+  "card": "bu yıl buna fena sardı:",
   "examples": [
-   "0",
-   "3",
-   "7",
-   "12",
-   "25"
+   "Ekşi mayalı ekmek",
+   "Padel",
+   "Kore dizileri",
+   "Yapboz",
+   "Balkonda domates"
   ]
  },
  {
-  "emoji": "🌍",
-  "prompt": "2026'da kaç farklı şehir gezdin? (sayı)",
-  "card": "bu yıl bu kadar şehir gezdi:",
+  "prompt": "Restoranda menüye bakmadan ne söylersin?",
+  "card": "menüye bakmadan bunu söylüyor:",
   "examples": [
-   "1",
-   "3",
-   "5",
-   "8",
-   "12"
+   "Adana, acılı",
+   "Tavuk şinitzel",
+   "Mantarlı makarna",
+   "Mercimek çorbası",
+   "Karışık pizza"
   ]
  },
  {
-  "emoji": "☕",
-  "prompt": "Günde kaç bardak çay/kahve? (sayı)",
-  "card": "günde bu kadar çay/kahve:",
+  "prompt": "Herkesin bayıldığı ama senin sevmediğin şey?",
+  "card": "herkes bayılıyor, o sevmiyor:",
   "examples": [
-   "2",
-   "4",
-   "6",
-   "10"
+   "Yaz tatili",
+   "Sushi",
+   "Yüzüklerin Efendisi",
+   "Lahmacun",
+   "Kediler"
   ]
  },
  {
-  "emoji": "✨",
-  "prompt": "2027 için tek kelimelik dileğin?",
-  "card": "2027 dileği:",
+  "prompt": "Dinlediğini gizlediğin şarkı ya da şarkıcı kim?",
+  "card": "gizli gizli bunu dinliyor:",
   "examples": [
-   "Huzur",
-   "Tatil",
-   "Sağlık",
-   "Para",
-   "Aşk",
-   "Terfi"
+   "Aleyna Tilki",
+   "Serdar Ortaç",
+   "Çocuk şarkıları",
+   "Ankara havası",
+   "Justin Bieber"
   ]
  },
  {
-  "emoji": "🙈",
-  "prompt": "Bu yıl kimsenin bilmediği gizli yeteneğin?",
-  "card": "gizli yeteneği:",
+  "prompt": "Evdekiler ya da arkadaşların en çok hangi huyundan şikâyetçi?",
+  "card": "herkes bu huyundan şikâyetçi:",
   "examples": [
-   "Yemek yaparım",
-   "Rubik küpü çözerim",
-   "Taklit yaparım",
-   "Ters yazarım"
+   "Bulaşığı ıslatıp bırakıyorum",
+   "Geç cevap yazıyorum",
+   "Her yerde uyuyorum",
+   "Çok yüksek sesle gülüyorum",
+   "Lafı bölüyorum"
   ]
  },
  {
-  "emoji": "🎤",
-  "prompt": "Karaokede kesin söyleyeceğin şarkı?",
-  "card": "karaoke şarkısı:",
+  "prompt": "Zombiler gelse ilk ne yaparsın?",
+  "card": "zombiler gelince ilk işi:",
   "examples": [
-   "Şımarık",
-   "Bohemian Rhapsody",
-   "Firuze",
-   "Gülpembe",
-   "Despacito"
+   "Annemi ararım",
+   "Buzdolabını boşaltırım",
+   "Çatıya çıkarım",
+   "Uyumaya devam ederim",
+   "Hemen teslim olurum"
+  ]
+ },
+ {
+  "prompt": "Piyango çıksa alacağın ilk saçma şey?",
+  "card": "piyango çıksa ilk bunu alır:",
+  "examples": [
+   "Dondurma arabası",
+   "Midilli",
+   "Evin içine kaydırak",
+   "Boş bir ada",
+   "Dev televizyon"
+  ]
+ },
+ {
+  "prompt": "Hangi yarışma ya da programa katılsan efsane olursun?",
+  "card": "bu programa katılsa efsane olur:",
+  "examples": [
+   "Survivor",
+   "MasterChef",
+   "Kim Milyoner Olmak İster",
+   "Gelin görümce",
+   "O Ses Türkiye"
+  ]
+ },
+ {
+  "prompt": "Çocukken hayalin ne olmaktı?",
+  "card": "çocukken bunu olmak istiyordu:",
+  "examples": [
+   "Astronot",
+   "Çöp kamyonu şoförü",
+   "Balerin",
+   "Futbolcu",
+   "Dinozor"
+  ]
+ },
+ {
+  "prompt": "Kimse yokken evde ne yaparsın?",
+  "card": "evde tek kalınca:",
+  "examples": [
+   "Aynaya konuşurum",
+   "Dans ederim",
+   "Tencereden yerim",
+   "Koltukları yatak yaparım",
+   "Bütün ışıkları açarım"
+  ]
+ },
+ {
+  "prompt": "Uykusuz ya da çakırkeyif olunca ne yaparsın?",
+  "card": "kafası güzelken ya da uykusuzken:",
+  "examples": [
+   "Eski sevgiliye yazarım",
+   "Herkese sarılırım",
+   "Felsefe yaparım",
+   "Yemek söylerim",
+   "Susup gülerim"
+  ]
+ },
+ {
+  "prompt": "Çantandan ya da cebinden çıkan en garip şey?",
+  "card": "çantasından bu çıkar:",
+  "examples": [
+   "Yedek çorap",
+   "Üç yıllık fiş",
+   "Tornavida",
+   "Ketçap paketi",
+   "Tek küpe"
+  ]
+ },
+ {
+  "prompt": "Hangi konuda \"bana sorun\" dersin?",
+  "card": "bu konuda \"bana sorun\" diyor:",
+  "examples": [
+   "Uçak bileti",
+   "Dizi önerisi",
+   "Araba lastiği",
+   "Dedikodu",
+   "Makarna sosu"
+  ]
+ },
+ {
+  "prompt": "Seni hangi ünlüye ya da çizgi karaktere benzetiyorlar?",
+  "card": "buna benzetiyorlar:",
+  "examples": [
+   "Kemal Sunal",
+   "Shrek",
+   "Rapunzel",
+   "Sinirli Kuş",
+   "Tarkan"
+  ]
+ },
+ {
+  "prompt": "2026'da en çok hangi yalanı söyledin?",
+  "card": "2026'daki en büyük yalanı:",
+  "examples": [
+   "Yoldayım",
+   "Diyetteyim",
+   "Mesajını görmedim",
+   "Bir bölüm izleyip yatacağım",
+   "Param yok"
+  ]
+ },
+ {
+  "prompt": "2027'de yapacağım deyip kesin yapmayacağın şey?",
+  "card": "2027'de de yapmayacağı şey:",
+  "examples": [
+   "Spora başlamak",
+   "İngilizce kursu",
+   "Erken kalkmak",
+   "Sigarayı bırakmak",
+   "Para biriktirmek"
+  ]
+ },
+ {
+  "prompt": "Bir günlüğüne görünmez olsan ne yaparsın?",
+  "card": "bir gün görünmez olsa:",
+  "examples": [
+   "Uçağa bedava binerim",
+   "Patronu dinlerim",
+   "Arkadaşları korkuturum",
+   "Mutfağa dalarım",
+   "Yine uyurum"
+  ]
+ },
+ {
+  "prompt": "WhatsApp'ta en çok kullandığın emoji ya da kelime?",
+  "card": "mesajlarında hep bu var:",
+  "examples": [
+   "Kanka",
+   "sjsjsj",
+   "Tamamdır",
+   "Ağlayan gülen surat",
+   "Hadi ya"
+  ]
+ },
+ {
+  "prompt": "Hangi konuda herkesten iyisin, ama hiçbir işe yaramıyor?",
+  "card": "işe yaramayan yeteneği:",
+  "examples": [
+   "Parmak çıtlatmak",
+   "Plaka ezberlemek",
+   "Kulak oynatmak",
+   "Reklam cıngılları",
+   "Geğirerek konuşmak"
+  ]
+ },
+ {
+  "prompt": "Bu gece masadan ilk ne biter senin yüzünden?",
+  "card": "bu gece bunu o bitirecek:",
+  "examples": [
+   "Sarma",
+   "Çekirdek",
+   "Rus salatası",
+   "Kola",
+   "Mandalina"
   ]
  }
 ]

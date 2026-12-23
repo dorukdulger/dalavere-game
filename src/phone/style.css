@@ -59,6 +59,9 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .intro-card h1 { margin: 0; color: var(--oyun); font-size: 34px; line-height: 1.1; font-weight: 800; }
 .intro-card ul { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; margin: 0; padding: 0; list-style: none; font-size: 21px; font-weight: 600; line-height: 1.3; }
 .intro-card li { padding: 13px 0; border-top: 1px solid #ffffff2e; }
+/* Anlatımda vurgu (shared/mark.ts) */
+.vurgu { color: var(--altin); font-weight: 800; }
+.tus { display: inline-block; padding: 0 .5em; border-radius: .5em; background: var(--pembe); color: var(--murekkep); font-weight: 800; line-height: 1.35; }
 .ready-btn { flex: none; width: 100%; height: 34%; min-height: 150px; border-radius: 30px; background: var(--pembe); color: var(--murekkep); font-size: 40px; font-weight: 800; }
 .ready-btn small { display: block; margin-top: 6px; font-size: 18px; font-weight: 700; }
 .ready-btn:active { filter: brightness(1.1); }
@@ -96,6 +99,9 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .pad .side.center { flex: .8; }
 .pad .side.center:only-child { flex: 1; }
 .pad .side:only-child .cap { font-size: 40px; height: min(100%, 420px); }
+/* Tek anlık düğme (Gece Yarısı): elin kenardan değmediği yerde, yuvarlak; yalnız kendisi basılır */
+.pad.tek .side:only-child .cap { place-self: center; width: min(66vw, 46vh, 280px); height: min(66vw, 46vh, 280px); min-height: 0; border-radius: 50%; }
+.pad.tek .btn { align-items: center; justify-items: center; }
 .btn.acik, .btn.acik .cap { color: var(--murekkep); }
 .stick-zone { flex: 1; border-radius: 22px; background: #ffffff0f; position: relative; overflow: hidden; }
 .stick-zone .label { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; opacity: .75; font-weight: 700; font-size: 15px; pointer-events: none; }
@@ -115,7 +121,16 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .big-center .emoji { font-size: 84px; line-height: 1; }
 .big-center h1 { margin: 0; font-weight: 800; letter-spacing: -.02em; font-size: 36px; line-height: 1.05; }
 .big-center p { margin: 0; font-size: 18px; line-height: 1.4; }
-.big-center .kicker { font-size: 18px; font-weight: 700; color: var(--mavi); }
+.press-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+.press-screen h1 { margin: 0; font-weight: 800; font-size: 34px; line-height: 1.1; letter-spacing: -.02em; }
+.press-screen .ready-btn { height: 46%; }
+.press-screen p { margin: 0; font-size: 19px; font-weight: 700; color: var(--altin); }
+.picks { flex: 1; min-height: 0; max-height: 460px; display: flex; flex-direction: column; gap: 14px; }
+.pick { flex: 1; padding: 10px; border-radius: 26px; background: var(--oyun); color: var(--murekkep); font-size: 28px; font-weight: 800; line-height: 1.1; transition: opacity .2s; }
+.pick small { display: block; margin-top: 4px; font-size: 16px; font-weight: 700; }
+.pick:disabled { opacity: .25; }
+.pick.secildi { opacity: 1; box-shadow: 0 0 0 5px var(--altin); }
+.big-center .kicker, .press-screen .kicker { font-size: 18px; font-weight: 700; color: var(--mavi); }
 .me { font-size: 92px; line-height: 1; margin-bottom: 14px; }
 .me.happy { animation: hop .9s ease-in-out infinite; }
 @keyframes hop { 40% { transform: translateY(-18px) rotate(-4deg); } }
@@ -225,6 +240,7 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .btn.inline { flex: none; min-width: 96px; font-size: 18px; padding: 0 12px; border-radius: 12px; }
 .sugg { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .sug { text-align: left; padding: 12px 14px; border-radius: 10px; background: var(--kagit); color: var(--murekkep); font-size: 18px; font-weight: 700; }
+.sug small { display: block; font-size: 14px; opacity: .65; }
 .sug:active { background: var(--altin); }
 .swatches { display: flex; gap: 14px; justify-content: center; margin-bottom: 14px; }
 .swatches div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 16px; }

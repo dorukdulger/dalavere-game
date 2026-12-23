@@ -6,16 +6,17 @@ import { loadContent } from '../_party/content';
 export const META = {
   id: 'year-wrapped',
   title: "Kimin 2026'sı?",
-  rule: 'Herkes yılını anlatır; ekrandaki kartın kime ait olduğunu bil.',
+  rule: 'Herkes kendini ele verir; ekrandaki cevabın kime ait olduğunu bil.',
   icon: '🎁',
   tags: ['Wrapped', 'Sosyal'],
 };
 
-interface Prompt { emoji: string; prompt: string; card: string; examples?: string[] }
+/** Sorular "aha bu kesin o" dedirtmeli (kullanıcı, Aralık 23): sayı ve herkesin aynı şeyi yazacağı soru yok */
+interface Prompt { prompt: string; card: string; examples?: string[] }
 interface Card { owner: string; prompt: Prompt; answer: string }
 
 const PER_PLAYER = 3;
-const WRITE = 60;
+const WRITE = 80;
 const GUESS = 13;
 const REVEAL = 5;
 const MAX_CARDS = 8;
@@ -28,7 +29,7 @@ export class YearWrapped extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Yılını anlat (2 kısa cevap)', 'Kart kimin? Tahmin et', 'Seninkini kimse bilmesin'];
+  controlsLegend = ['Üç soruya *yalnız sana ait* cevaplar yaz', 'Çıkan kart kimin? *Tahmin et*', 'Kendi kartında *belli etme*: yanılan her kişi sana puan'];
   layout: ControlLayout = { key: 'yw-practice', text: { placeholder: 'Kısa cevap…', maxLength: 30 }, buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }] };
   private all: Prompt[] = [];
   private assigned = new Map<string, Prompt[]>();
@@ -73,8 +74,8 @@ export class YearWrapped extends PartyGame {
   private startWriting() {
     this.writing = true;
     this.stepStart = performance.now();
-    this.setLabel('2026 · yılını anlat');
-    this.setMain(`<div class="wrapped w1"><div class="wk">2026</div><div class="wbig">Yılını anlat.</div><div class="wsub">Telefonundaki ${PER_PLAYER} soruyu kısaca cevapla.<br>Sonra kartlar gelecek: <b>kimin yılı?</b></div></div>`);
+    this.setLabel('2026 · kendini ele ver');
+    this.setMain(`<div class="wrapped w1"><div class="wk">2026</div><div class="wbig">Kendini ele ver.</div><div class="wsub">Telefonundaki ${PER_PLAYER} soruya <b class="vurgu">yalnız senin yazacağın</b> cevaplar ver.<br>Sonra herkes soracak: bu kim?</div></div>`);
     for (const p of this.players) {
       const mine = this.rng.shuffle([...this.all]).slice(0, PER_PLAYER);
       this.assigned.set(p.id, mine);
@@ -92,12 +93,11 @@ export class YearWrapped extends PartyGame {
       return;
     }
     const p = prompts[done]!;
-    const numeric = /\(sayı\)/.test(p.prompt);
     this.ctx.setControls(pid, {
       key: `yw-${pid}-${done}`,
-      text: { placeholder: numeric ? 'Sayı…' : 'Kısa cevap…', maxLength: 30, numeric },
+      text: { placeholder: 'Kısa cevap…', maxLength: 36 },
       buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
-    }, `${p.emoji} ${p.prompt} (${done + 1}/${prompts.length})`);
+    }, `${p.prompt} (${done + 1}/${prompts.length})`);
   }
 
   private allWritten() {
@@ -143,7 +143,7 @@ export class YearWrapped extends PartyGame {
         grid: true,
         // Seçenekler: kendin hariç HERKES (kartın sahibi de dahil)
         buttons: this.players.filter((o) => o.id !== p.id).map((o) => ({ id: `p:${o.id}`, label: o.name, side: 'left' as const, color: this.color(o.id) })),
-      }, `${card.prompt.emoji} "${card.answer}" kimin?`);
+      }, `"${card.answer}" kimin?`);
     }
     this.ctx.sfx.beep();
   }
@@ -165,6 +165,8 @@ export class YearWrapped extends PartyGame {
       if (p.id === card.owner) this.lock(p.id, fooled ? `${wrong} kişiyi yanılttın! +${fooled}` : 'Herkes bildi');
       else this.lock(p.id, right.includes(p.id) ? `Bildin! +${GUESS_POINTS}\n${this.name(card.owner)}` : `Bilemedin\nCevap: ${this.name(card.owner)}`);
     }
+    if (this.guesses.size > 1 && !right.length) this.memeOnce('mukemmel', card.owner, `${this.name(card.owner)} herkesi kandırdı`);
+    else if (this.guesses.size > 1 && !wrong) this.memeOnce('berbat', card.owner, `${this.name(card.owner)} hemen belli oldu`);
     this.ctx.sfx.pickup();
   }
 
