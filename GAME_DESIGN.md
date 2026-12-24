@@ -50,7 +50,7 @@ Lobi → Foto adımı → Açılış → [ Bölüm kartı → [ Oyun seçimi →
 | Aşama | Süre | Büyük ekran | Telefon |
 |---|---|---|---|
 | Lobi | serbest | QR, katılanlar, meydandaki tezgâhlar | İsim, renk, "Hazırım"; sonra yürüme çubuğu (yönetici oyunu yürüyerek seçer) |
-| Tanıtım | herkes hazır olunca | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (hazır olmayanın avatarı sönük) | Kural ve kontroller yazıyla + tek başına kocaman "Hazırım" (Aralık 22, kullanıcı isteği; kontroller oyun başlayınca görünür) |
+| Tanıtım | herkes hazır olunca; yarısından fazlası hazırsa en geç 30 sn sonra (Aralık 25) | Oyun adı, tek cümle kural, kontrol görseli, kim hazır (hazır olmayanın avatarı sönük) | Kural ve kontroller yazıyla + tek başına kocaman "Hazırım" (Aralık 22, kullanıcı isteği; kontroller oyun başlayınca görünür) |
 | Mini oyun | sakin oyun 60-90 sn, aksiyon 2-3,5 dk (iç turlarıyla) | Oyun | Kontrol |
 | Sonuç | 5 sn | Sıralama | Kendi sıran ve puanın |
 | Meme | en fazla 30 sn (oyun bitince) | Tam ekran klip | Kilitli: "Ekrana bak" |
@@ -80,7 +80,7 @@ Yalnız Game Show'da (sonuç 7 sn, puan tablosu 8 sn durur):
 **Yönetici ve bilgisayarsız oynama (Aralık 22, kullanıcı isteği: "oyunu oynarken sürekli bilgisayarı meşgul etmemek lazım"):**
 - Oyunlar meydanda **yılbaşı pazarı tezgâhlarıdır** (`lobby-stalls.ts`), alanlara ayrılır: girişte Sohbet, Hızlı Oyunlar, Game Show, Aksiyon, Özel Seçim; bir alanın önünde durunca o alanın oyunları açılır. Tur sayısı, Başlat ve Geri iki direkli tabeladır. Yönetici önündeki yuvarlak halıda **1,5 sn** (Başlat'ta 2) durunca seçilir: halının içi dolar, yükselen tık sesi gelir, dolunca 0,7 sn yeşil tik ve "✓ … Seçildi" görünür. Meydan ondan sonra değişir: eski tezgâhlar yere iner, yeniler sırayla yerden çıkar; yalnız yazısı değişen tezgâh yerinde kalır. **Fareyle tıklanınca beklemeden seçilir (Aralık 24, kullanıcı isteği):** tezgâhın her yeri tıklanır, onay tiki çıkmaz, geçiş iki kat hızlıdır; önceden lobinin görünmez katmanı tıklamaları yutuyordu. Yerleşim değişince ayağının altına gelen halı, çıkana kadar seçilmez; ekranda "Halıdan bir çık" yazar.
 - Yönetici: ilk giren gerçek oyuncu. TV'deki katılımcı listesinden ya da yöneticinin kendi telefonundan tek dokunuşla başkasına geçer. Kopunca geçici olarak sıradaki kişi olur, dönünce geri alır. Sahte telefon ancak bağlı hiç gerçek oyuncu yokken yöneticidir (test; yön tuşlarıyla yürür).
-- Yöneticinin telefonunda ayrıca: "Beklemeden başla" (tanıtım), "Lobiye dön" (foto adımı ve tanıtım; yanlışlıkla olmasın diye iki dokunuş ister), "Geç" (sonuç, klip, tablo), "Tekrar oyna" / "Başka oyun seç" (gece sonu), Nadir Cevap'ta listede olmayan doğru cevabı sayma.
+- Yöneticinin telefonunda ayrıca: "Beklemeden başla" (tanıtım), "Lobiye dön" (foto adımı ve tanıtım; yanlışlıkla olmasın diye iki dokunuş ister), "Oyunu iptal et" (oyun sürerken, iki dokunuş; puansız geçilir, tek oyunluk denemede lobiye dönülür), "Geç" (sonuç, klip, tablo), "Tekrar oyna" / "Başka oyun seç" (gece sonu), Nadir Cevap'ta listede olmayan doğru cevabı sayma.
 - Bilgisayar yalnız en başta gerekir: tarayıcı ses için bir "Başlat" tıklaması ister.
 
 **Telefon tutuşu (Aralık 22, kullanıcı isteği):** her oyunun tercih ettiği tutuş `registry.ts` → `hold`. Tanıtımda TV'de büyük telefon çizimi, telefonda kart: "Telefonu yan çevir" (Pahalı Araba, Zoomies, Ters Merdiven, Böcek İstilası, Hediye Bomba) ya da "Telefonu dik tut" (diğerleri).

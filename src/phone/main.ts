@@ -84,30 +84,39 @@ net.onMessage = (msg) => {
 };
 photos.onChange(() => syncPhotoFab());
 
-/** "Lobiye dön" iki dokunuş ister: ilkinden sonra bu ana kadar ikincisi beklenir (kart arada yeniden çizilebilir) */
-let leaveUntil = 0;
+/** İki dokunuş isteyen düğmeler: ilkinden sonra bu ana kadar ikincisi beklenir (kart arada yeniden çizilebilir) */
+const armedUntil: Partial<Record<AdminCommand, number>> = {};
 
-function leaveButton() {
-  const b = el('button', 'admin-leave');
-  const paint = () => { b.textContent = Date.now() < leaveUntil ? 'Emin misin? Bir daha dokun' : 'Lobiye dön'; };
+function twoTap(cls: string, text: string, sure: string, c: AdminCommand) {
+  const b = el('button', cls);
+  const paint = () => {
+    const armed = Date.now() < (armedUntil[c] ?? 0);
+    b.textContent = armed ? sure : text;
+    b.classList.toggle('emin', armed);
+  };
   b.onclick = () => {
-    if (Date.now() < leaveUntil) {
-      leaveUntil = 0;
-      return command('lobby');
+    if (Date.now() < (armedUntil[c] ?? 0)) {
+      armedUntil[c] = 0;
+      paint();
+      return command(c);
     }
-    leaveUntil = Date.now() + 3000;
+    armedUntil[c] = Date.now() + 3000;
     paint();
     setTimeout(paint, 3050);
   };
   paint();
   return b;
 }
+const leaveButton = () => twoTap('admin-leave', 'Lobiye dön', 'Emin misin? Bir daha dokun', 'lobby');
 
 /**
  * Yöneticinin geceyi bilgisayara dokunmadan yürütmesi için: klip, tablo ve özet ekranlarında üstte "Geç",
- * foto adımında ve tanıtımda "Lobiye dön", tanıtımda kendisi hazır olunca "Beklemeden başla", kürsüde yeni oyun düğmeleri.
+ * foto adımında ve tanıtımda "Lobiye dön", tanıtımda kendisi hazır olunca "Beklemeden başla", oyun sürerken "Oyunu iptal et", kürsüde yeni oyun düğmeleri.
  */
 function syncAdmin() {
+  const playing = isAdmin() && phase !== 'lobby' && ((view?.screen === 'controls' && !view.practice) || (view?.screen === 'spectate' && !!view.playing));
+  // Oyun sürerken bu sık çağrılır: düğme parmağın altından sökülüp takılmasın
+  if (playing && document.querySelector('.admin-cancel')) return;
   document.querySelectorAll('.admin-only').forEach((e) => e.remove());
   if (!isAdmin() || !view || phase === 'lobby') return;
   const button = (cls: string, text: string, c: AdminCommand) => {
@@ -115,6 +124,7 @@ function syncAdmin() {
     b.onclick = () => command(c);
     return b;
   };
+  if (playing) document.body.append(twoTap('admin-only admin-cancel', 'Oyunu iptal et', 'Emin misin?', 'cancel'));
   if (view.screen === 'final' && view.over) {
     const row = el('div', 'admin-only admin-end');
     row.append(button('primary', 'Tekrar oyna', 'again'), button('primary ikinci', 'Başka oyun seç', 'menu'));
@@ -204,6 +214,7 @@ function clear() {
   photoPanel?.destroy();
   photoPanel = null;
   app.innerHTML = '';
+  document.querySelector('.admin-cancel')?.remove(); // app'in dışında durur
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -275,7 +286,10 @@ function nameField(): HTMLElement | null {
 /** Tanıtım kartı: ne yapacağın + kocaman "Hazırım". Kontrollerin üstünü örter; oyun başlayınca kalkar. */
 function setIntroCard(full: HTMLElement, v: ControlsScreen) {
   let card = full.querySelector<HTMLElement>('.intro-card');
-  if (!v.practice || !v.ready) return card?.remove();
+  if (!v.practice || !v.ready) {
+    card?.remove();
+    return syncAdmin();
+  }
   if (!card) {
     card = el('div', 'intro-card');
     const list = el('ul');
@@ -309,7 +323,7 @@ function setIntroCard(full: HTMLElement, v: ControlsScreen) {
   const btn = card.querySelector<HTMLButtonElement>('.ready-btn')!;
   if (mine) btn.disabled = true;
   btn.firstElementChild!.textContent = !mine ? 'Hazırım' : n >= total ? 'Başlıyor' : 'Hazırsın';
-  btn.lastElementChild!.textContent = `${n}/${total} kişi hazır`;
+  btn.lastElementChild!.textContent = `${n}/${total} kişi hazır${v.ready.soon && n < total ? ' · birazdan başlıyor' : ''}`;
   syncAdmin();
 }
 

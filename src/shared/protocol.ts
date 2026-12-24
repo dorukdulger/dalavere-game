@@ -30,9 +30,9 @@ export interface PlayerInfo {
   admin?: boolean;
 }
 
-/** Yöneticinin telefonundan gelen komutlar: ekranı geç · aynı oyunun lobisi · ana menü */
-export type AdminCommand = 'next' | 'again' | 'menu' | 'lobby';
-export const ADMIN_COMMANDS: readonly AdminCommand[] = ['next', 'again', 'menu', 'lobby'];
+/** Yöneticinin telefonundan gelen komutlar: ekranı geç · aynı oyunun lobisi · ana menü · geceyi bırak · süren oyunu iptal et */
+export type AdminCommand = 'next' | 'again' | 'menu' | 'lobby' | 'cancel';
+export const ADMIN_COMMANDS: readonly AdminCommand[] = ['next', 'again', 'menu', 'lobby', 'cancel'];
 
 /** Oyun için rahat telefon tutuşu */
 export type PhoneHold = 'landscape' | 'portrait';
@@ -118,12 +118,12 @@ export type PhoneView =
       /** Telefonu nasıl tutsun (tanıtımda gösterilir) */
       hold?: PhoneHold;
       /** Tanıtımda "Hazırım": me = bu telefon hazır mı, n/total = kaç kişi hazır */
-      ready?: { me: boolean; n: number; total: number };
+      ready?: { me: boolean; n: number; total: number; /** Çoğunluk hazır, geri sayım başladı */ soon?: boolean };
       /** Kaç cevabı geri çevrildi: artınca telefon yazı kutusunu boşaltır (cevap TV'ye ulaşmadan silinmesin) */
       refused?: number;
     }
-  /** intro: tanıtım ekranı açık; yönetici bu turu izliyorsa da "Beklemeden başla" diyebilsin */
-  | { screen: 'spectate'; title: string; message?: string; intro?: boolean }
+  /** intro: tanıtım ekranı açık; yönetici bu turu izliyorsa da "Beklemeden başla" diyebilsin. playing: oyun sürüyor; yönetici iptal edebilsin */
+  | { screen: 'spectate'; title: string; message?: string; intro?: boolean; playing?: boolean }
   /** kicker: neyin sonucu (oyunun adı ya da "Genel sıralama"). small: büyük sayının altındaki yazı. place yoksa yalnız başlık */
   | { screen: 'result'; kicker: string; title: string; place: number | null; big: string; small: string }
   | { screen: 'watch' }
