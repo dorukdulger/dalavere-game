@@ -24,6 +24,7 @@ import {
 import { clipPlan, clipSlot, freshMemory, isNightWide, markPlayed, pickSituations, type ClipSlot, type SituationPick } from './situations';
 import { planNight } from './night-plan';
 import { boardHtml, escapeHtml, moveArrow, settleBoard, type BoardRow } from './board';
+import { INTRO_WAIT, mostReady } from './ready';
 import { SkipGuard } from './skip-guard';
 import { musicEnabled } from './settings';
 import { nightSummary, playSlides, type SlideDeck, type RoundRecord, type Slide } from './wrapped';
@@ -249,7 +250,7 @@ export class Flow {
         this.known.add(p.id);
         if (this.ended) this.app.view(p.id, { screen: 'watch' });
         else if (this.step === 'photos') this.app.view(p.id, { screen: 'photos', max: PHOTO_MAX_PER_PLAYER });
-        else this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:', intro: this.step === 'intro' });
+        else this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:', intro: this.step === 'intro', playing: this.step === 'play' });
       }
     }
     if (this.step === 'photos') this.renderPhotoStep();
@@ -347,7 +348,7 @@ export class Flow {
       if (!this.introGo) {
         // Seçim anında kopuk olan ya da yeni gelen bu oyunu kaçırmasın: oyun onunla yeniden kurulur
         if (this.connectedIds().some((id) => !this.participants.includes(id))) return this.setUpGame(this.turn, true);
-        if (!this.allReady()) return;
+        if (!this.allReady()) return this.waitRest(dt);
         this.introGo = true;
         this.timer = INTRO_GO;
         this.renderReady();
@@ -355,6 +356,33 @@ export class Flow {
     }
     this.timer -= dt;
     if (this.timer <= 0) this.advance();
+  }
+
+  /** Çoğunluk hazırken kalanları bekleme süresi (sn); işlemiyorsa Infinity */
+  private introLeft = Infinity;
+
+  /** Telefonunu bırakan biri (yönetici de olabilir) tanıtımı kilitlemesin: çoğunluk hazırsa geri sayımla başlar */
+  private waitRest(dt: number) {
+    const on = this.participants.filter((id) => this.everyone.get(id)?.connected);
+    const real = on.filter((id) => !this.everyone.get(id)?.fake);
+    if (on.length < MIN_PLAYERS || !mostReady(real.filter((id) => this.introReady.has(id)).length, real.length)) {
+      if (this.introLeft === Infinity) return;
+      this.introLeft = Infinity;
+      return this.refreshReady();
+    }
+    if (this.introLeft === Infinity) {
+      this.introLeft = INTRO_WAIT;
+      return this.refreshReady();
+    }
+    const before = Math.ceil(this.introLeft);
+    this.introLeft -= dt;
+    if (this.introLeft <= 0) return this.readyAll();
+    if (Math.ceil(this.introLeft) !== before) this.renderWait();
+  }
+
+  private readyAll() {
+    this.participants.forEach((pid) => this.introReady.add(pid));
+    this.refreshReady();
   }
 
   private advance() {
@@ -597,7 +625,7 @@ export class Flow {
         return;
       }
       if ((this.step === 'play' || this.step === 'intro') && confirm('Bu turu iptal edip puansız geçelim mi?')) {
-        this.skipRound('Tur iptal edildi, puansız geçiyoruz');
+        this.cancelRound();
       }
     }
   }
@@ -623,12 +651,13 @@ export class Flow {
       return;
     }
     if (this.paused) return;
-    if (command === 'next') {
+    if (command === 'cancel') {
+      if (this.step === 'play') this.cancelRound();
+    } else if (command === 'next') {
       if (!this.skipGuard.pass(performance.now())) return;
       if (this.step === 'intro') {
         // "Beklemeden başla": telefonunu bırakan biri geceyi tutmasın
-        this.participants.forEach((pid) => this.introReady.add(pid));
-        this.refreshReady();
+        this.readyAll();
       } else if (this.step === 'play') this.game?.skip?.();
       else this.skipStep();
     } else if (this.step === 'final') this.app.toLobby(command === 'again');
@@ -973,7 +1002,7 @@ export class Flow {
       markDone: (pid, title) => {
         this.done.add(pid);
         this.alarms.delete(pid);
-        this.app.view(pid, { screen: 'spectate', title, message: 'Diğerleri bitirene kadar tepki gönder:' });
+        this.app.view(pid, { screen: 'spectate', title, message: 'Diğerleri bitirene kadar tepki gönder:', playing: true });
       },
     };
     // Sahne tanıtım klibi/ekranı sırasında yüklenir.
@@ -1000,6 +1029,7 @@ export class Flow {
     this.step = 'intro';
     this.timer = 0;
     if (!keepReady) this.introReady.clear();
+    this.introLeft = Infinity;
     this.introGo = false;
     const mult = multiplierFor(this.round, this.totalRounds);
     const hold = gameById(game.id)?.hold;
@@ -1034,8 +1064,8 @@ export class Flow {
     return this.participants.every((pid) => this.isReady(pid));
   }
 
-  private readyInfo(pid: string): { me: boolean; n: number; total: number } {
-    return { me: this.isReady(pid), n: this.participants.filter((id) => this.isReady(id)).length, total: this.participants.length };
+  private readyInfo(pid: string): { me: boolean; n: number; total: number; soon: boolean } {
+    return { soon: this.introLeft !== Infinity, me: this.isReady(pid), n: this.participants.filter((id) => this.isReady(id)).length, total: this.participants.length };
   }
 
   /** Hazır sayısı değişti: TV çiplerini ve telefonlardaki sayacı güncelle */
@@ -1049,7 +1079,6 @@ export class Flow {
   private renderReady() {
     const box = this.screen.querySelector('.intro .ready-box');
     if (!box) return;
-    const n = this.participants.filter((id) => this.isReady(id)).length;
     const chips = this.participants
       .map((pid) => {
         const p = this.everyone.get(pid);
@@ -1059,8 +1088,16 @@ export class Flow {
       .join('');
     const status = this.introGo
       ? '<div class="go">Herkes hazır</div>'
-      : `<div class="wait">${n}/${this.participants.length} hazır · Telefondan Hazırım deyin</div>`;
+      : '<div class="wait"></div>';
     box.innerHTML = `<div class="chips">${chips}</div>${status}`;
+    this.renderWait();
+  }
+
+  private renderWait() {
+    const el = this.screen.querySelector('.intro .ready-box .wait');
+    if (!el) return;
+    const n = this.participants.filter((id) => this.isReady(id)).length;
+    el.textContent = `${n}/${this.participants.length} hazır · ${this.introLeft === Infinity ? 'Telefondan Hazırım deyin' : `${Math.max(0, Math.ceil(this.introLeft))} sn sonra başlıyor`}`;
   }
 
   /** Köşe dolu olduğu için çalamayan son anlık olay: birkaç saniye içinde köşe boşalırsa çalar */
@@ -1135,7 +1172,7 @@ export class Flow {
     for (const pid of this.participants) {
       if (!this.done.has(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), false, pid));
     }
-    for (const pid of this.known) if (!this.participants.includes(pid)) this.app.view(pid, { screen: 'spectate', ...WATCHING });
+    for (const pid of this.known) if (!this.participants.includes(pid)) this.app.view(pid, { screen: 'spectate', ...WATCHING, playing: true });
   }
 
   private finishGame() {
@@ -1530,6 +1567,13 @@ export class Flow {
     console.error('Mini oyun hatası:', err);
     this.app.log(`HATA: ${err instanceof Error ? err.message : String(err)}`);
     this.skipRound('Mini oyun bozuldu, tur puansız geçiliyor');
+  }
+
+  /** Süren oyunu iptal et (Escape ve yöneticinin telefonu). Tek oyunluk denemede özetlenecek bir şey yok: lobiye */
+  private cancelRound() {
+    if (this.totalRounds > 1) return this.skipRound(`${this.party ? 'Oyun' : 'Tur'} iptal edildi, puansız geçiyoruz`);
+    this.app.toast('Oyun iptal edildi');
+    this.app.toLobby(true);
   }
 
   private skipRound(message: string) {
