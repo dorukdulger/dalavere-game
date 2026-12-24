@@ -8,7 +8,7 @@ const port = Number(process.env.PORT) || DEFAULT_PORT;
 const app = await createApp({ port, mode: prod ? 'prod' : 'dev' });
 const best = listAddresses()[0];
 console.log('');
-console.log('  🎄 Yılbaşı Partisi çalışıyor' + (prod ? '' : ' (geliştirme modu)'));
+console.log('  🎄 Dalavere çalışıyor' + (prod ? '' : ' (geliştirme modu)'));
 console.log(`  Büyük ekran : http://localhost:${app.port}/`);
 console.log(`  Telefonlar  : http://${best?.ip ?? 'localhost'}:${app.port}/play`);
 console.log(`  Başka cihaz : http://${best?.ip ?? 'localhost'}:${app.port}/?tv=${app.tvKey}  (büyük ekran bu bilgisayar değilse)`);

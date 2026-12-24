@@ -74,7 +74,7 @@ export class ShowStage {
       s.add(ring);
     }
     s.add(this.curtain());
-    this.marquee.add(sign('Yılbaşı Partisi', '#17133a', GOLD, 11, 2.1, 0, 9.4, -6.6));
+    this.marquee.add(sign('Dalavere', '#17133a', GOLD, 11, 2.1, 0, 9.4, -6.6));
     s.add(this.marquee);
     const bulb = new THREE.SphereGeometry(0.13, 10, 8);
     for (let i = 0; i < 40; i++) {

@@ -67,7 +67,7 @@ export interface Credits {
 export function creditsHtml(data: CreditsData): string {
   const rows = (list: [string, string][]) => list.map(([role, who]) => `<div class="cr-row"><span>${esc(role)}</span><b>${esc(who)}</b></div>`).join('');
   return `<div class="cr-inner">
-    <div class="cr-title">Yılbaşı Partisi</div>
+    <div class="cr-title">Dalavere</div>
     ${data.list.subtitle ? `<div class="cr-sub">${esc(data.list.subtitle)}</div>` : ''}
     <div class="cr-block">${rows(data.list.crew)}</div>
     ${data.players.length ? `<div class="cr-head">Oynayanlar</div><div class="cr-grid">${data.players.map((p) => `<span>${esc(p)}</span>`).join('')}</div>` : ''}

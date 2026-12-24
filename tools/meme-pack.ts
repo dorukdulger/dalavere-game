@@ -81,7 +81,7 @@ async function pack() {
   const out = join(CACHE, TAR);
   const old = readJson<Partial<PackInfo>>(INFO, {});
   const info: PackInfo = {
-    url: old.url ?? 'https://github.com/dorukdulger/yilbasi-parti/releases/download/memes/memes.tar',
+    url: old.url ?? 'https://github.com/dorukdulger/dalavere-game/releases/download/memes/memes.tar',
     sha256: await sha256(out),
     bytes: statSync(out).size,
     clips: Object.keys(packed).length,

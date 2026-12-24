@@ -148,7 +148,7 @@ export class Lobby {
     this.root.className = 'lobby';
     this.root.innerHTML = `
       <div class="panel yan">
-        <h1>Yılbaşı Partisi</h1>
+        <h1>Dalavere</h1>
         <p class="sub">QR'ı telefonunla okut, kumandan o olsun.</p>
         <div class="resume" hidden></div>
         <div class="qr"><img alt="QR"></div>
