@@ -582,7 +582,7 @@ export class Flow {
     })), { scope: 'Bu oyun', gameId: block.gameId }));
     for (const id of this.known) {
       const place = places[id] ?? null;
-      this.app.view(id, { screen: 'result', kicker: `Bu oyun · ${block.title}`, title: `${block.rounds} turun toplamı`, place, big: `+${block.points[id] ?? 0}`, small: 'puan' });
+      this.app.view(id, { screen: 'result', kicker: `${block.title} oyununda`, title: `${block.rounds} turun toplamı`, place, big: `+${block.points[id] ?? 0}`, small: 'puan' });
     }
   }
 
@@ -991,7 +991,7 @@ export class Flow {
         this.layouts.clear();
         this.hints.clear();
         for (const r of rows) {
-          this.app.view(r.id, { screen: 'result', kicker: `Bu oyun · ${game.title}`, title, place: r.place, big: `+${r.points}`, small: `Oyunda toplam ${r.total}` });
+          this.app.view(r.id, { screen: 'result', kicker: `${game.title} oyununda`, title, place: r.place, big: `+${r.points}`, small: `Oyunda toplam ${r.total}` });
         }
       },
       roundStart: () => {
@@ -1240,7 +1240,7 @@ export class Flow {
       info: this.everyone.get(id), place: places[id]!, total: `+${pts[id] ?? 0}`, index, note: result.notes?.[id],
     })), { scope: 'Bu oyun', gameId: block.gameId }));
     for (const id of this.known) {
-      const kicker = `Bu oyun · ${block.title}`;
+      const kicker = `${block.title} oyununda`;
       if (this.participants.includes(id)) {
         const place = places[id]!;
         const title = place === 1 ? (block.rounds === 1 && this.blockEnds ? 'Kazandın!' : 'Turu kazandın!') : place === this.participants.length ? 'Bu sefer olmadı' : 'İyi iş!';
