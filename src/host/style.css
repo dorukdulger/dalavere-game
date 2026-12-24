@@ -436,8 +436,8 @@ u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid current
 .gossip-card .gossip-who, .gossip-sentence .gossip-who { font-size: inherit; font-weight: 800; text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: .12em; text-underline-offset: .14em; }
 .gossip-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem; width: min(84rem, 94vw); }
 .gossip-answers:has(.gossip-answer:nth-child(7)) { grid-template-columns: repeat(4, 1fr); }
-.gossip-answer { position: relative; min-height: 7rem; padding: 1rem 1.2rem 1.6rem; border-radius: .6rem; background: #ffffff17; font-size: 1.6rem; font-weight: 700; line-height: 1.2; display: flex; align-items: flex-start; }
-.gossip-answers:has(.gossip-answer:nth-child(9)) .gossip-answer { min-height: 6rem; font-size: 1.4rem; padding: .8rem 1rem 1.4rem; }
+.gossip-answer { position: relative; min-height: 7rem; padding: 1rem 1.2rem 2rem; border-radius: .6rem; background: #ffffff17; font-size: 1.6rem; font-weight: 700; line-height: 1.2; display: flex; align-items: flex-start; }
+.gossip-answers:has(.gossip-answer:nth-child(9)) .gossip-answer { min-height: 6rem; font-size: 1.4rem; padding: .8rem 1rem 2rem; }
 .gossip-answer b { position: absolute; right: .8rem; bottom: .35rem; font-size: 1.1rem; font-weight: 600; opacity: .6; }
 .gossip-answer.back { background: #ffffff0d; color: #ffffff60; justify-content: center; align-items: center; font-size: 2.4rem; }
 .gossip-answer.pop { animation: belir .25s ease-out; }
@@ -450,7 +450,7 @@ u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid current
 .gossip-answer.win { z-index: 1; background: var(--altin); color: var(--murekkep); transform: scale(1.08); }
 .gossip-answer.win .oylar i { background: var(--murekkep); }
 .pmain:has(.gossip-answer.win) .psub { opacity: 1; color: var(--altin); font-weight: 800; }
-.gossip-bitti { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--zemin) 82%, transparent); animation: fadein .2s, fadein .25s 1.05s reverse forwards; }
+.gossip-bitti { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--zemin) 94%, transparent); animation: fadein .2s, fadein .25s 1.05s reverse forwards; }
 .gossip-bitti span { font-size: 6rem; font-weight: 800; color: var(--altin); animation: pop .35s cubic-bezier(.3, 1.6, .6, 1); }
 .gossip-sentence { width: min(66rem, 92vw); font-size: 2.6rem; font-weight: 700; line-height: 1.28; text-align: center; }
 .gossip-sentence.big { font-size: 3.2rem; }
@@ -474,6 +474,7 @@ u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid current
 .gr-board .pboard:has(div:nth-child(8)) div { padding: .08rem 0; }
 .gr-list:has(.gr-row:nth-child(8)) .gr-by .av { font-size: .9em; }
 .gr-list:has(.gr-row:nth-child(8)) .gr-row { padding: .3rem 0; }
+.gr-list:has(.gr-row:nth-child(11)) .gr-row { padding: .1rem 0; }
 .gr-list:has(.gr-row:nth-child(8)) .gr-body { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; }
 .gr-list:has(.gr-row:nth-child(8)) .gr-ans { font-size: 1.2rem; }
 .gr-list:has(.gr-row:nth-child(8)) .gr-by { font-size: .95rem; }
