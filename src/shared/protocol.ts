@@ -76,8 +76,6 @@ export interface ControlLayout {
     numeric?: boolean;
     /** Yazarken çıkan öneri listesi (telefonda süzülür). "Ad|diğer ad": diğer adlar aranır ama satır olmaz */
     suggestions?: string[];
-    /** Öneriler en az bu kadar harften sonra çıksın (varsayılan 1) */
-    suggestFrom?: number;
   };
   /** Kilitli ekranın tamamını bu renge boya (Renk Hafızası: hedef renk telefonda gösterilir) */
   fill?: string;

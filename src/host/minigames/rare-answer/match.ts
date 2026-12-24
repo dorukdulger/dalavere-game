@@ -1,5 +1,4 @@
 /** Nadir Cevap: cevapları karşılaştırma (saf, test edilebilir). */
-import { byName } from '../../../shared/text';
 
 const TR: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', i: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
 
@@ -60,26 +59,105 @@ export function buildAnswerIndex(entries: readonly string[]): Map<string, string
   return idx;
 }
 
-/** Telefondaki öneri listesi: her cevap tek satır, eş anlamlısıyla da aranır. Alfabetik: listenin kendi sırası bilinirliği (puanı) ele verir */
-export function answerNames(entries: readonly string[]): string[] {
-  return [...entries].sort(byName);
+/** Kulaktan yazım: "Vaşington" = "Washington", "Maroco" = "Marocco". Yalnız yakınlık ölçerken kullanılır. */
+function bySound(k: string): string {
+  return k
+    .replace(/ /g, '')
+    .replace(/ph/g, 'f')
+    .replace(/([sct])h/g, '$1')
+    .replace(/w/g, 'v')
+    .replace(/x/g, 'ks')
+    .replace(/q|ck/g, 'k')
+    .replace(/(.)\1+/g, '$1');
 }
 
-/** Listedeki asıl ad (5+ harfte tek harf hatası da olur); listede yoksa null */
-export function canonicalAnswer(raw: string, idx: ReadonlyMap<string, string>): string | null {
+/** Harf hatası sayısı: eksik, fazla, yanlış harf ya da yer değiştirmiş iki komşu harf 1 sayılır */
+function typos(a: string, b: string): number {
+  let before: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      let d = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, before[j - 2]! + 1);
+      row.push(d);
+    }
+    before = prev;
+    prev = row;
+  }
+  return prev[b.length]!;
+}
+
+/** Bu uzunluktaki adda kaç harf hatası affedilir: kısa ad başka bir şey olabilir */
+function allowed(length: number): number {
+  return length < 4 ? 0 : length < 7 ? 1 : length < 10 ? 2 : 3;
+}
+
+/** Yazılanın ada uzaklığı (0: aynı okunuyor); çok uzaksa Infinity */
+function distance(typed: string, name: string): number {
+  const a = bySound(typed);
+  const b = bySound(name);
+  // Kısa adda ilk harf tutmalı: "Pars" ile "Kars" başka şey
+  if (Math.min(a.length, b.length) < 6 && a[0] !== b[0]) return Infinity;
+  const d = typos(a, b);
+  return d <= allowed(Math.min(a.length, b.length)) ? d : Infinity;
+}
+
+const letters = (words: string[]) => words.join('').length;
+
+/** Eksik ya da fazla kelimeyle yazılmış mı: "sarı çizmeli" → "Sarı Çizmeli Mehmet Ağa", "Kıbrıs adası" → "Kıbrıs" */
+function partOf(typed: string, name: string, real: boolean): boolean {
+  const t = typed.split(' ');
+  const n = name.split(' ');
+  // Fazla kelime başka bir ad kuruyorsa benzetilmez: "Güney Sudan" → "Sudan" değil
+  if (t.length === n.length || (real && t.length > n.length)) return false;
+  const [few, many] = t.length < n.length ? [t, n] : [n, t];
+  return letters(few) >= 3 && letters(few) / letters(many) >= 0.4 && few.every((w) => many.some((m) => distance(w, m) <= (real ? 0 : 1)));
+}
+
+export interface MatchHints {
+  /** Harfli soru: başka harfle başlayan yazı hiçbir cevaba benzetilmez */
+  starts?: string;
+  /** Oyundaki bütün adlar (normalize): "Nijerya" yazan "Nijer"i yanlış yazmış sayılmaz, başka bir şey demiştir */
+  known?: ReadonlySet<string>;
+}
+
+/** Bütün soruların bütün adları: canonicalAnswer'ın known'ı */
+export function knownNames(lists: readonly (readonly string[])[]): Set<string> {
+  return new Set(lists.flatMap((l) => l.flatMap((e) => e.split('|').map(normalizeAnswer))));
+}
+
+/**
+ * Yazılana en yakın cevap (Aralık 24, kullanıcı isteği: telefonda liste çıkmaz, en yakınını oyun bulur). Sırayla:
+ * birebir → az harf hatası → eksik ya da fazla kelime. Birkaç cevaba eşit yakınsa en bilineni, yani en az puanlısı
+ * sayılır: belirsiz yazmak kazandırmasın. Hiçbirine yakın değilse null.
+ * idx en bilinenden aza sıralıdır.
+ */
+export function canonicalAnswer(raw: string, idx: ReadonlyMap<string, string>, { starts, known }: MatchHints = {}): string | null {
   const k = normalizeAnswer(raw);
   if (!k) return null;
   const hit = idx.get(k);
   if (hit) return hit;
-  for (const [key, canon] of idx) if (sameAnswer(key, k)) return canon;
+  if (starts && !startsWithLetter(raw, starts)) return null;
+  const real = known?.has(k) ?? false;
+  let best = Infinity;
+  let found: string | null = null;
+  if (!real) for (const [name, canon] of idx) {
+    const d = distance(k, name);
+    if (d >= best) continue;
+    best = d;
+    found = canon;
+  }
+  if (found) return found;
+  for (const [name, canon] of idx) if (partOf(k, name, real)) return canon;
   return null;
 }
 
 /** Boş cevaplar gruplanmaz. idx verilirse cevaplar listedeki asıl ada çevrilip öyle gruplanır. */
-export function groupAnswers(answers: Map<string, string>, idx?: ReadonlyMap<string, string>): AnswerGroup[] {
+export function groupAnswers(answers: Map<string, string>, idx?: ReadonlyMap<string, string>, hints?: MatchHints): AnswerGroup[] {
   const groups: AnswerGroup[] = [];
   for (const [pid, raw] of answers) {
-    const canon = idx?.size ? canonicalAnswer(raw, idx) : null;
+    const canon = idx?.size ? canonicalAnswer(raw, idx, hints) : null;
     const listed = !idx?.size || canon !== null;
     const key = normalizeAnswer(canon ?? raw);
     if (!key) continue;

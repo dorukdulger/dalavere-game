@@ -2,7 +2,7 @@ import type { ControlLayout, PlayerInput } from '../../../shared/protocol';
 import type { GameContext } from '../types';
 import { PartyGame, esc, type PartyStep } from '../_party/base';
 import { loadContent } from '../_party/content';
-import { answerNames, buildAnswerIndex, groupAnswers, MAX_POINTS, rankOf, shareOf, startsWithLetter, UNLISTED_POINTS, worthOf, type AnswerGroup } from './match';
+import { buildAnswerIndex, groupAnswers, knownNames, MAX_POINTS, normalizeAnswer, rankOf, shareOf, startsWithLetter, UNLISTED_POINTS, worthOf, type AnswerGroup } from './match';
 
 export const META = {
   id: 'rare-answer',
@@ -13,7 +13,7 @@ export const META = {
 };
 
 /**
- * answers: geçerli cevap listesi, "Asıl ad|eş anlamlı|..." (telefonda öneri olarak çıkar). Ölçülen bilinirliğe göre
+ * answers: geçerli cevap listesi, "Asıl ad|eş anlamlı|...". Telefonda çıkmaz: yazılana en yakınını oyun bulur (match.ts). Ölçülen bilinirliğe göre
  * çoktan aza sıralıdır: puan sıradaki yerden gelir
  * source: bilinirlik nereden ölçüldü (yazılmazsa Türkçe Vikipedi okunması)
  * starts: harfli soru ("M ile başlayan bir ülke"): bu harfle başlamayan cevap geçersizdir
@@ -24,8 +24,10 @@ const SOURCES = { wiki: 'Vikipedi’de okunma', deezer: 'Deezer’da dinlenme' }
 const ROUNDS = 7;
 const WRITE = 22;
 const REVEAL = 10;
+/** Listede olmayan cevap varsa yöneticiye karar için ek süre */
+const JUDGE = 5;
 /** Yöneticinin telefonunda en çok bu kadar "listede yok" cevabı sorulur */
-const MAX_JUDGE = 4;
+const MAX_JUDGE = 8;
 /** Sonuçta gösterilen, kimsenin yazmadığı nadir cevap sayısı */
 const MISSED = 3;
 const SCORING = `En bilinen +1 … en az bilinen +${MAX_POINTS} · aynısını yazanlar bölüşür`;
@@ -34,8 +36,8 @@ export class RareAnswer extends PartyGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Yazmaya başla, *listeden seç*', `Herkesin bildiği +1, *en az bilinen +${MAX_POINTS}*`, 'Aynı cevabı yazanlar puanı *bölüşür*'];
-  layout: ControlLayout = this.writeLayout(-1, []);
+  controlsLegend = ['Cevabı *kendin yaz*, yazım hatası sorun değil', `Herkesin bildiği +1, *en az bilinen +${MAX_POINTS}*`, 'Aynı cevabı yazanlar puanı *bölüşür*'];
+  layout: ControlLayout = this.writeLayout(-1);
   private prompts: Prompt[] = [];
   private all: Prompt[] = [];
   private round = -1;
@@ -48,13 +50,14 @@ export class RareAnswer extends PartyGame {
   private bots = new Map<string, number>();
   private writeStart = 0;
   private index = new Map<string, string>();
+  private known = new Set<string>();
   private missed: string[] = [];
 
-  /** Sorular dar: öneri hemen çıkarsa listeyi ele verir. Harfli soruda verilen harf zaten bedava, bir harf fazla iste. */
-  private writeLayout(round: number, suggestions: string[], letter?: string): ControlLayout {
+  /** Öneri listesi yok (Aralık 24, kullanıcı: "2-3 harf yazıp bilmediğim cevabı seçebiliyorum") */
+  private writeLayout(round: number): ControlLayout {
     return {
       key: `rare-${round}`,
-      text: { placeholder: suggestions.length ? 'Yaz ve listeden seç…' : 'Cevabını yaz…', maxLength: 40, suggestions, suggestFrom: letter ? 3 : 2 },
+      text: { placeholder: 'Cevabını yaz…', maxLength: 40 },
       buttons: [{ id: 'submit', label: 'GÖNDER', side: 'right', color: '#ff6fb5' }],
     };
   }
@@ -62,6 +65,7 @@ export class RareAnswer extends PartyGame {
   async init(ctx: GameContext) {
     this.all = (await loadContent<Prompt[]>('rare-prompts')).filter((p) => p.prompt && p.answers?.length);
     if (!this.all.length) throw new Error('content/rare-prompts.json boş');
+    this.known = knownNames(this.all.map((p) => p.answers));
     await super.init(ctx);
   }
 
@@ -87,12 +91,20 @@ export class RareAnswer extends PartyGame {
           this.setLabel(`Soru ${i + 1} / ${ROUNDS} · en az bilineni yaz!`);
           this.setMain(`<div class="rprompt"><span>${esc(p.emoji ?? '')}</span>${esc(p.prompt)}</div><div class="psub">${SCORING}</div>`);
           this.renderChips(() => undefined);
-          this.controlsAll(this.writeLayout(i, answerNames(p.answers), p.starts), p.prompt);
+          this.controlsAll(this.writeLayout(i), p.prompt);
           this.ctx.sfx.beep();
         },
         done: () => this.answers.size >= this.players.length,
       });
-      steps.push({ duration: REVEAL, enter: () => this.reveal(p), exit: () => this.settle() });
+      const show: PartyStep = {
+        duration: REVEAL,
+        enter: () => {
+          this.reveal(p);
+          show.duration = REVEAL + (this.unlisted.length ? JUDGE : 0);
+        },
+        exit: () => this.settle(),
+      };
+      steps.push(show);
     });
     return steps;
   }
@@ -116,9 +128,10 @@ export class RareAnswer extends PartyGame {
       const t = this.latest.get(pl.id)?.text?.trim();
       if (t) this.answers.set(pl.id, t);
     }
-    this.groups = groupAnswers(this.answers, this.index);
-    for (const g of this.groups) if (!g.listed && p.starts && !startsWithLetter(g.display, p.starts)) this.invalid.add(g.key);
-    this.unlisted = this.groups.filter((g) => !g.listed && !this.invalid.has(g.key)).slice(0, MAX_JUDGE);
+    this.groups = groupAnswers(this.answers, this.index, { starts: p.starts, known: this.known });
+    // Listede yoksa yönetici sayana kadar 0: rastgele yazan puan almasın
+    for (const g of this.groups) if (!g.listed) this.invalid.add(g.key);
+    this.unlisted = this.groups.filter((g) => !g.listed && (!p.starts || startsWithLetter(g.display, p.starts))).slice(0, MAX_JUDGE);
     this.missed = this.pickMissed(p);
     this.setLabel(this.unlisted.length ? 'Sonuç · listede olmayan cevaba yönetici karar verir' : `Sonuç · bilinirlik: ${SOURCES[p.source ?? 'wiki']}`);
     this.renderReveal(p);
@@ -132,10 +145,13 @@ export class RareAnswer extends PartyGame {
   private resultText(pid: string): string {
     const g = this.groups.find((x) => x.players.includes(pid));
     if (!g) return 'Cevap yok';
-    if (this.invalid.has(g.key)) return `"${g.display}"\nGeçersiz, 0`;
+    // Yazım farkı varsa ne yazdığı da görünsün
+    const typed = this.answers.get(pid) ?? '';
+    const answer = normalizeAnswer(typed) === normalizeAnswer(g.display) ? `"${g.display}"` : `"${g.display}" (${typed})`;
+    if (this.invalid.has(g.key)) return `${answer}\n${g.listed ? 'Geçersiz' : 'Listede yok'}: 0`;
     const n = g.players.length;
     const why = g.listed ? `Bilinirlikte ${this.rank(g)}. / ${this.prompts[this.round]!.answers.length}` : 'Listede yok';
-    return `"${g.display}"\n${why}${n > 1 ? `, ${n} kişi bölüştü` : ''}: +${this.points(g)}`;
+    return `${answer}\n${why}${n > 1 ? `, ${n} kişi bölüştü` : ''}: +${this.points(g)}`;
   }
 
   /** 1: en bilinen; listede yoksa 0 */
@@ -164,10 +180,10 @@ export class RareAnswer extends PartyGame {
     const [answer, result] = this.resultText(pid).split('\n');
     this.ctx.setControls(pid, {
       grid: true,
-      summary: { big: result ?? answer, rows: result ? [{ label: 'Cevabın', text: answer }] : [], foot: 'Listede olmayan cevaplar: geçersizse dokun' },
+      summary: { big: result ?? answer, rows: result ? [{ label: 'Cevabın', text: answer }] : [], foot: 'Listede olmayan cevaplar: doğruysa dokun' },
       buttons: this.unlisted.map((g, i) => {
         const bad = this.invalid.has(g.key);
-        return { id: `judge-${i}`, label: `${g.display}\n${bad ? 'geçersiz' : 'geçerli'}`, side: 'right' as const, color: bad ? '#ff8b8b' : '#8ff0c4' };
+        return { id: `judge-${i}`, label: `${g.display}\n${bad ? 'sayılmadı' : `sayıldı, +${this.points(g)}`}`, side: 'right' as const, color: bad ? '#ff8b8b' : '#8ff0c4' };
       }),
     });
   }
@@ -191,7 +207,7 @@ export class RareAnswer extends PartyGame {
       const bad = this.invalid.has(g.key);
       const cls = (bad ? 'bad' : this.worth(g) >= 4 ? 'gem' : this.worth(g) >= UNLISTED_POINTS ? 'pair' : 'crowd') + (g.listed ? '' : ' unlisted');
       const who = g.players.map((pid) => `<i>${this.av(pid)} ${esc(this.name(pid))}</i>`).join('');
-      return `<button class="rcard ${cls}" data-key="${esc(g.key)}"><b>${esc(g.display)}</b><em>${bad ? 'geçersiz' : `${g.listed ? `${this.rank(g)}. / ${p.answers.length}` : 'listede yok'} · +${this.points(g)}`}</em><span>${who}</span></button>`;
+      return `<button class="rcard ${cls}" data-key="${esc(g.key)}"><b>${esc(g.display)}</b><em>${bad ? (g.listed ? 'geçersiz' : 'listede yok · 0') : `${g.listed ? `${this.rank(g)}. / ${p.answers.length}` : 'listede yok'} · +${this.points(g)}`}</em><span>${who}</span></button>`;
     };
     this.setMain(`<div class="rprompt small"><span>${esc(p.emoji ?? '')}</span>${esc(p.prompt)}</div><div class="rcards">${[...this.groups].sort((a, b) => this.points(b) - this.points(a) || this.rank(b) - this.rank(a)).map(card).join('') || '<div class="psub">Kimse yazmadı</div>'}</div>${this.missed.length ? `<div class="psub">Kimsenin yazmadığı nadirler: ${this.missed.map(esc).join(' · ')}</div>` : ''}`);
     this.main.querySelectorAll<HTMLButtonElement>('.rcard').forEach((el) => {

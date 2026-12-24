@@ -192,10 +192,9 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     sugg.className = 'sugg';
     pad.append(sugg);
     const list = layout.text.suggestions ?? [];
-    const from = layout.text.suggestFrom ?? 1;
     const renderSugg = () => {
       sugg.innerHTML = '';
-      if (!list.length || input.value.trim().length < from) return;
+      if (!list.length || !input.value.trim()) return;
       const items = suggestItems(list, input.value, 8); // en uzun seri 8 film (Harry Potter)
       // Tam yazılmış olanı tekrar önerme
       if (items.length === 1 && items[0]!.name === input.value) return;
