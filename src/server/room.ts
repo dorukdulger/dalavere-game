@@ -141,6 +141,16 @@ export class Room {
     p.lastSeen = now;
   }
 
+  /** Yönetici çıkarır: yalnız lobide, kendisi hariç. Yeniden katılırsa adı ve görünümü geri gelir. */
+  kick(by: string, id: string): boolean {
+    const p = this.players.get(id);
+    if (this.phase !== 'lobby' || !p || by === id || this.adminId() !== by) return false;
+    this.players.delete(id);
+    const { lastSeen: _ignored, ...info } = p;
+    this.remember([info]);
+    return true;
+  }
+
   remove(id: string): boolean {
     return this.players.delete(id);
   }

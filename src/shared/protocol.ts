@@ -30,9 +30,9 @@ export interface PlayerInfo {
   admin?: boolean;
 }
 
-/** Yöneticinin telefonundan gelen komutlar: ekranı geç · aynı oyunun lobisi · ana menü · geceyi bırak · süren oyunu iptal et */
-export type AdminCommand = 'next' | 'again' | 'menu' | 'lobby' | 'cancel';
-export const ADMIN_COMMANDS: readonly AdminCommand[] = ['next', 'again', 'menu', 'lobby', 'cancel'];
+/** Yöneticinin telefonundan gelen komutlar: ekranı geç · aynı oyunun lobisi · ana menü · geceyi bırak. Süren oyunu yönetici kesemez. */
+export type AdminCommand = 'next' | 'again' | 'menu' | 'lobby';
+export const ADMIN_COMMANDS: readonly AdminCommand[] = ['next', 'again', 'menu', 'lobby'];
 
 /** Oyun için rahat telefon tutuşu */
 export type PhoneHold = 'landscape' | 'portrait';
@@ -122,8 +122,8 @@ export type PhoneView =
       /** Kaç cevabı geri çevrildi: artınca telefon yazı kutusunu boşaltır (cevap TV'ye ulaşmadan silinmesin) */
       refused?: number;
     }
-  /** intro: tanıtım ekranı açık; yönetici bu turu izliyorsa da "Beklemeden başla" diyebilsin. playing: oyun sürüyor; yönetici iptal edebilsin */
-  | { screen: 'spectate'; title: string; message?: string; intro?: boolean; playing?: boolean }
+  /** intro: tanıtım ekranı açık; yönetici bu turu izliyorsa da "Beklemeden başla" diyebilsin */
+  | { screen: 'spectate'; title: string; message?: string; intro?: boolean }
   /** kicker: neyin sonucu (oyunun adı ya da "Genel sıralama"). small: büyük sayının altındaki yazı. place yoksa yalnız başlık */
   | { screen: 'result'; kicker: string; title: string; place: number | null; big: string; small: string }
   | { screen: 'watch' }
@@ -151,6 +151,8 @@ export type PhoneToServer =
   /** Yalnız yöneticiden kabul edilir */
   | { type: 'admin'; command: AdminCommand }
   | { type: 'set_admin'; playerId: string }
+  /** Oyuncuyu çıkar: yalnız yöneticiden ve yalnız lobide kabul edilir */
+  | { type: 'kick'; playerId: string }
   /** Foto adımında "Bitti" ya da "Fotoğrafım yok, geç" */
   | { type: 'photos_done' }
   /** Bağlantı gerçekten yaşıyor mu (uykudan dönen telefonda ölü soket açık görünebilir) */
@@ -203,6 +205,8 @@ export const CLOSE_REPLACED = 4001;
 export const CLOSE_ROOM_FULL = 4002;
 /** Büyük ekranı açma izni yok (server/access.ts) */
 export const CLOSE_NOT_TV = 4003;
+/** Yönetici lobide çıkardı: telefon kendiliğinden geri bağlanmaz */
+export const CLOSE_KICKED = 4004;
 /** Foto yükleyen ve silen telefon anahtarını bu başlıkla yollar */
 export const PLAYER_KEY_HEADER = 'x-player-key';
 

@@ -3,7 +3,7 @@
  * Tek turluk bir oyunu alır, arka arkaya kurar: tur → ara sıralama → sonraki tur. Gece için hepsi TEK oyundur:
  * bir kez "Hazırım" denir, bir kez puan yazılır (turların toplamına göre).
  */
-import { boardHtml, moveArrow, settleBoard } from '../board';
+import { boardHtml, inGame, moveArrow, settleBoard } from '../board';
 import { placesFromRanking } from '../scoring';
 import type { PlayerInput } from '../../shared/protocol';
 import type { GameContext, MiniGame, MiniGameResult } from './types';
@@ -154,10 +154,10 @@ export class Series implements MiniGame {
     const info = new Map(this.ctx.players.map((p) => [p.id, p]));
     const left = this.rounds - this.round;
     this.board = document.createElement('div');
-    this.board.innerHTML = boardHtml(this.title, `${this.round}. ${this.unit.one} bitti · ${left === 1 ? `sırada son ${this.unit.one}` : `${left} ${this.unit.one} kaldı`}`, ids.map((id) => ({
+    this.board.innerHTML = boardHtml(`${this.round}. ${this.unit.one} bitti`, `${left === 1 ? `Sırada son ${this.unit.one}` : `${left} ${this.unit.one} kaldı`}`, ids.map((id) => ({
       info: info.get(id), place: places[id]!, gain: points[id] ? `+${points[id]}` : '', total: old.get(id)!, index: prevOrder.indexOf(id),
       arrow: this.round > 1 ? moveArrow(before[id]!, places[id]!) : '',
-    })), { scope: 'Bu oyun', gameId: this.id });
+    })), { scope: inGame(this.title), gameId: this.id });
     this.ctx.hud.querySelector('.series-round')?.remove();
     this.ctx.hud.append(this.board);
     const board = this.board;

@@ -108,4 +108,21 @@ describe('Yönetici', () => {
     r.join(b, 10);
     expect(admins(r)).toEqual([b]);
   });
+
+  it('yalnız yönetici, yalnız lobide, kendisi dışında birini çıkarır; dönen eski adıyla gelir', () => {
+    const r = room();
+    const a = join(r);
+    const b = join(r);
+    r.setProfile(b, { name: 'Ece' });
+    r.setReady(b, true);
+    expect(r.kick(b, a)).toBe(false);
+    expect(r.kick(a, a)).toBe(false);
+    expect(r.kick(a, 'yok')).toBe(false);
+    r.phase = 'game';
+    expect(r.kick(a, b)).toBe(false);
+    r.phase = 'lobby';
+    expect(r.kick(a, b)).toBe(true);
+    expect(r.list().map((p) => p.id)).toEqual([a]);
+    expect(r.join(b, 10)).toMatchObject({ ok: true, player: { id: b, name: 'Ece', ready: false } });
+  });
 });

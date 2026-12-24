@@ -4,7 +4,7 @@ import { basename, dirname, extname, join, normalize, resolve, sep } from 'node:
 import QRCode from 'qrcode';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
-  ADMIN_COMMANDS, CLOSE_NOT_TV, CLOSE_REPLACED, CLOSE_ROOM_FULL, PLAYER_KEY_HEADER, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
+  ADMIN_COMMANDS, CLOSE_KICKED, CLOSE_NOT_TV, CLOSE_REPLACED, CLOSE_ROOM_FULL, PLAYER_KEY_HEADER, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
   type HostToServer, type PhoneToServer, type PhoneView, type ServerToHost, type ServerToPhone,
 } from '../shared/protocol';
 import { EMOJIS, MAX_PLAYERS } from '../shared/constants';
@@ -387,6 +387,20 @@ export async function createApp(opts: AppOptions): Promise<App> {
         case 'set_admin':
           if (room.adminId() === id && typeof msg.playerId === 'string' && room.setAdmin(msg.playerId)) broadcastPlayers();
           break;
+        case 'kick': {
+          if (typeof msg.playerId !== 'string') break;
+          const name = room.get(msg.playerId)?.name;
+          if (!room.kick(id, msg.playerId)) break;
+          const gone = phones.get(msg.playerId);
+          if (gone) {
+            gone.playerId = undefined;
+            phones.delete(msg.playerId);
+            gone.close(CLOSE_KICKED, 'kicked');
+          }
+          broadcastPlayers();
+          log(`Çıkarıldı: ${name}`);
+          break;
+        }
       }
     });
     ws.on('close', () => {

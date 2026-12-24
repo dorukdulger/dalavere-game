@@ -23,7 +23,7 @@ import {
 } from './scoring';
 import { clipPlan, clipSlot, freshMemory, isNightWide, markPlayed, pickSituations, type ClipSlot, type SituationPick } from './situations';
 import { planNight } from './night-plan';
-import { boardHtml, escapeHtml, moveArrow, settleBoard, type BoardRow } from './board';
+import { boardHtml, escapeHtml, inGame, moveArrow, settleBoard, type BoardRow } from './board';
 import { INTRO_WAIT, mostReady } from './ready';
 import { SkipGuard } from './skip-guard';
 import { musicEnabled } from './settings';
@@ -250,7 +250,7 @@ export class Flow {
         this.known.add(p.id);
         if (this.ended) this.app.view(p.id, { screen: 'watch' });
         else if (this.step === 'photos') this.app.view(p.id, { screen: 'photos', max: PHOTO_MAX_PER_PLAYER });
-        else this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:', intro: this.step === 'intro', playing: this.step === 'play' });
+        else this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:', intro: this.step === 'intro' });
       }
     }
     if (this.step === 'photos') this.renderPhotoStep();
@@ -577,12 +577,12 @@ export class Flow {
     this.timer = DUR.scoreboard;
     const ranking = rankByPoints(block.points);
     const places = placesFromRanking(ranking);
-    this.setScreen(boardHtml(`${block.title} sıralaması`, `${block.rounds} turun toplamı`, ranking.flat().map((id, index) => ({
+    this.setScreen(boardHtml(`${block.rounds} turun toplamı`, '', ranking.flat().map((id, index) => ({
       info: this.everyone.get(id), place: places[id]!, total: block.points[id] ?? 0, index,
-    })), { scope: 'Bu oyun', gameId: block.gameId }));
+    })), { scope: inGame(block.title), gameId: block.gameId }));
     for (const id of this.known) {
       const place = places[id] ?? null;
-      this.app.view(id, { screen: 'result', kicker: `${block.title} oyununda`, title: `${block.rounds} turun toplamı`, place, big: `+${block.points[id] ?? 0}`, small: 'puan' });
+      this.app.view(id, { screen: 'result', kicker: inGame(block.title), title: `${block.rounds} turun toplamı`, place, big: `+${block.points[id] ?? 0}`, small: 'puan' });
     }
   }
 
@@ -651,14 +651,12 @@ export class Flow {
       return;
     }
     if (this.paused) return;
-    if (command === 'cancel') {
-      if (this.step === 'play') this.cancelRound();
-    } else if (command === 'next') {
+    if (command === 'next') {
       if (!this.skipGuard.pass(performance.now())) return;
       if (this.step === 'intro') {
         // "Beklemeden başla": telefonunu bırakan biri geceyi tutmasın
         this.readyAll();
-      } else if (this.step === 'play') this.game?.skip?.();
+      } else if (this.step === 'play') this.game?.skip?.(); // yalnız iç turlar arasındaki tablo kısalır, oyun kesilmez
       else this.skipStep();
     } else if (this.step === 'final') this.app.toLobby(command === 'again');
   }
@@ -991,7 +989,7 @@ export class Flow {
         this.layouts.clear();
         this.hints.clear();
         for (const r of rows) {
-          this.app.view(r.id, { screen: 'result', kicker: `${game.title} oyununda`, title, place: r.place, big: `+${r.points}`, small: `Oyunda toplam ${r.total}` });
+          this.app.view(r.id, { screen: 'result', kicker: inGame(game.title), title, place: r.place, big: `+${r.points}`, small: `Oyunda toplam ${r.total}` });
         }
       },
       roundStart: () => {
@@ -1002,7 +1000,7 @@ export class Flow {
       markDone: (pid, title) => {
         this.done.add(pid);
         this.alarms.delete(pid);
-        this.app.view(pid, { screen: 'spectate', title, message: 'Diğerleri bitirene kadar tepki gönder:', playing: true });
+        this.app.view(pid, { screen: 'spectate', title, message: 'Diğerleri bitirene kadar tepki gönder:' });
       },
     };
     // Sahne tanıtım klibi/ekranı sırasında yüklenir.
@@ -1172,7 +1170,7 @@ export class Flow {
     for (const pid of this.participants) {
       if (!this.done.has(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), false, pid));
     }
-    for (const pid of this.known) if (!this.participants.includes(pid)) this.app.view(pid, { screen: 'spectate', ...WATCHING, playing: true });
+    for (const pid of this.known) if (!this.participants.includes(pid)) this.app.view(pid, { screen: 'spectate', ...WATCHING });
   }
 
   private finishGame() {
@@ -1236,11 +1234,11 @@ export class Flow {
     this.step = 'result';
     this.timer = this.show ? SHOW_DUR.result : DUR.result;
     this.app.sfx.fanfare();
-    this.setScreen(boardHtml(block.title, `${block.rounds > 1 || !this.blockEnds ? `${block.rounds}. tur sonucu` : 'Sonuç'}${mult > 1 ? ' · 2 kat puan' : ''}`, ranking.flat().map((id, index) => ({
+    this.setScreen(boardHtml(block.rounds > 1 || !this.blockEnds ? `${block.rounds}. tur sonucu` : 'Sonuç', mult > 1 ? '2 kat puan' : '', ranking.flat().map((id, index) => ({
       info: this.everyone.get(id), place: places[id]!, total: `+${pts[id] ?? 0}`, index, note: result.notes?.[id],
-    })), { scope: 'Bu oyun', gameId: block.gameId }));
+    })), { scope: inGame(block.title), gameId: block.gameId }));
     for (const id of this.known) {
-      const kicker = `${block.title} oyununda`;
+      const kicker = inGame(block.title);
       if (this.participants.includes(id)) {
         const place = places[id]!;
         const title = place === 1 ? (block.rounds === 1 && this.blockEnds ? 'Kazandın!' : 'Turu kazandın!') : place === this.participants.length ? 'Bu sefer olmadı' : 'İyi iş!';
@@ -1307,7 +1305,7 @@ export class Flow {
 
   /** Klibin üstündeki etiket: az önce biten oyun */
   private gameScope(): ClipScope | undefined {
-    return this.block ? { text: `${this.block.title} oyununda`, gameId: this.block.gameId } : undefined;
+    return this.block ? { text: inGame(this.block.title), gameId: this.block.gameId } : undefined;
   }
 
   private showScoreboard() {
