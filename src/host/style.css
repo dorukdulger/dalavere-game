@@ -443,8 +443,8 @@ u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid current
 .gossip-answer.pop { animation: belir .25s ease-out; }
 /* Oy sayımı: her oy kartın altına düşen bir nokta; sonda kazanan altın olur, ötekiler söner */
 .gossip-answer { transition: opacity .4s, transform .4s, background .4s, color .4s; }
-.gossip-answer .oylar { position: absolute; left: 1.2rem; bottom: .5rem; display: flex; gap: .3rem; }
-.gossip-answer .oylar i { width: .85rem; height: .85rem; border-radius: 50%; background: var(--oyun); animation: oydus .35s cubic-bezier(.3, 1.6, .6, 1); }
+.gossip-answer .oylar { position: absolute; left: 1.2rem; right: 2.4rem; bottom: .5rem; display: flex; flex-wrap: wrap; gap: .25rem; }
+.gossip-answer .oylar i { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--oyun); animation: oydus .35s cubic-bezier(.3, 1.6, .6, 1); }
 @keyframes oydus { from { opacity: 0; transform: translateY(-4rem) scale(1.8); } }
 .gossip-answer.dim { opacity: .35; }
 .gossip-answer.win { z-index: 1; background: var(--altin); color: var(--murekkep); transform: scale(1.08); }
