@@ -464,7 +464,7 @@ function render(force = false): void {
         // Kişisel Wrapped: satırlar sırayla gelir
         app.classList.remove('watch');
         const box = el('div', 'pwrapped');
-        box.append(el('div', 'pw-k', 'Yılbaşı Partisi · 2026'), el('h1', undefined, view.title));
+        box.append(el('div', 'pw-k', 'Dalavere · 2026'), el('h1', undefined, view.title));
         view.lines.forEach((line, k) => {
           const card = el('div', 'pw-card', line);
           card.style.animationDelay = `${0.3 + k * 0.35}s`;

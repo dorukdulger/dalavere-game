@@ -776,7 +776,7 @@ export class Flow {
     // Gecenin açılışı: ilk turdan önce bir kez (klip yoksa atlanır)
     if (!this.openingPlayed) {
       this.openingPlayed = true;
-      if (this.playClips([{ id: 'tanitim-genel', caption: 'Yılbaşı Partisi başlıyor!', max: MAX_INTRO_SECONDS }], () => this.startPhotoStep())) return;
+      if (this.playClips([{ id: 'tanitim-genel', caption: 'Dalavere başlıyor!', max: MAX_INTRO_SECONDS }], () => this.startPhotoStep())) return;
       return this.startPhotoStep();
     }
     // Daha ilk oyun bitmeden TV yenilenirse gece baştan sürsün
@@ -1307,7 +1307,7 @@ export class Flow {
 
   /** Klibin üstündeki etiket: az önce biten oyun */
   private gameScope(): ClipScope | undefined {
-    return this.block ? { text: `Bu oyun · ${this.block.title}`, gameId: this.block.gameId } : undefined;
+    return this.block ? { text: `${this.block.title} oyununda`, gameId: this.block.gameId } : undefined;
   }
 
   private showScoreboard() {

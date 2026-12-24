@@ -61,7 +61,7 @@ export function nightSummary(history: RoundRecord[], players: SummaryPlayer[], s
     g.n++;
     games.set(r.gameId, g);
   }
-  slides.push({ kicker: 'Yılbaşı Partisi · 2026', big: 'Gecenin Özeti', sub: `${history.length} oyun · ${players.length} oyuncu${games.size < history.length ? ` · ${games.size} farklı oyun` : ''}`, theme: 1 });
+  slides.push({ kicker: 'Dalavere · 2026', big: 'Gecenin Özeti', sub: `${history.length} oyun · ${players.length} oyuncu${games.size < history.length ? ` · ${games.size} farklı oyun` : ''}`, theme: 1 });
 
   const fav = topBy([...games.values()], (g) => g.n);
   if (fav && games.size > 1 && fav.value >= 2) slides.push({ kicker: 'Bu gece en çok oynanan', big: fav.item.title, sub: `${fav.value} tur`, theme: 2 });

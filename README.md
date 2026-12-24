@@ -1,4 +1,4 @@
-# Yılbaşı Partisi
+# Dalavere
 
 Evde, tek büyük ekranın etrafında oynanan parti oyunu. Herkesin telefonu kumanda olur: uygulama yok, hesap yok, QR'ı okutan oyuna girer. 3-12 kişi, 13 mini oyun.
 
@@ -11,8 +11,8 @@ Evde, tek büyük ekranın etrafında oynanan parti oyunu. Herkesin telefonu kum
 [Node.js](https://nodejs.org) 22.12 ya da üstü gerekir (kurulumu aşağıda).
 
 ```sh
-git clone https://github.com/dorukdulger/yilbasi-parti.git
-cd yilbasi-parti
+git clone https://github.com/dorukdulger/dalavere-game.git
+cd dalavere-game
 npm install
 npm run build
 npm start

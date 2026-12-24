@@ -157,7 +157,7 @@ export function playPhotoShow(root: HTMLElement, photos: ShowPhoto[], music: Sho
   };
 
   // Açılış kartı
-  show(`<div class="ps-intro"><div class="k">Yılbaşı Partisi</div><h1>2026 · Bizim yılımız</h1><p>${people} kişi · ${order.length} foto</p></div>`, 'intro');
+  show(`<div class="ps-intro"><div class="k">Dalavere</div><h1>2026 · Bizim yılımız</h1><p>${people} kişi · ${order.length} foto</p></div>`, 'intro');
   music.start();
   raf = requestAnimationFrame(loop);
 
