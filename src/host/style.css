@@ -110,6 +110,7 @@ select { font: inherit; font-size: .9rem; font-weight: 600; background: var(--yu
 .chosen b { display: block; font-size: 1.4rem; line-height: 1.1; font-weight: 800; }
 .chosen small { font-size: .95rem; font-weight: 700; line-height: 1.2; }
 .back { margin-top: .6rem; background: none; color: var(--mavi); font-size: 1.05rem; font-weight: 700; padding: 0; text-align: left; }
+.back.home { margin-left: 1.4rem; }
 .back:hover { text-decoration: underline; text-underline-offset: .2em; }
 .duzen { padding: .2rem .2rem .5rem; }
 .custom-order { display: flex; flex-direction: column; gap: .35rem; max-height: 40vh; overflow-y: auto; scrollbar-width: none; }
@@ -281,6 +282,7 @@ body:has(.meme-full, .meme-corner) .settings { opacity: 0; pointer-events: none;
 .settings-panel h3 { margin: 0 0 .7rem; font-size: 1.2rem; }
 .settings-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; padding: .7rem .8rem; border-radius: 1rem; background: var(--yuzey); font-size: 1.1rem; font-weight: 800; }
 .settings-row + .settings-row { margin-top: .5rem; }
+body:not(.playing) .settings-leave { display: none; }
 .settings-row:hover { background: var(--yuzey-2); }
 .settings-row small { display: block; margin-top: .15rem; font-size: .8rem; font-weight: 600; color: var(--muted); }
 .settings-sw { flex: none; position: relative; width: 3rem; height: 1.7rem; border-radius: 1rem; background: var(--cizgi); transition: background .2s; }

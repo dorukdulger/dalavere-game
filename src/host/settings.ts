@@ -25,6 +25,8 @@ interface SettingsHost {
   /** Ayar değişti: çalan müziğe hemen uygula */
   setMusic(on: boolean): void;
   toast(msg: string): void;
+  /** Oyunu bırak, ana lobiye dön */
+  leave(): void;
 }
 
 export class SettingsPanel {
@@ -40,6 +42,7 @@ export class SettingsPanel {
       <div class="settings-panel" hidden>
         <h3>⚙️ Ayarlar</h3>
         <button class="settings-row" role="switch"><span>🎵 Oyun müziği<small>Oyun oynanırken arkada çalan müzik · kısayol: M</small></span><i class="settings-sw"></i></button>
+        <button class="settings-row settings-leave"><span>Lobiye dön<small>Oyunu bırakır; bitmiş oyunların puanı durur</small></span></button>
       </div>
       <button class="settings-gear" title="Ayarlar" aria-label="Ayarlar">⚙️</button>`;
     this.panel = this.el.querySelector('.settings-panel')!;
@@ -52,6 +55,13 @@ export class SettingsPanel {
     this.music.onclick = () => {
       this.toggleMusic();
       this.music.blur();
+    };
+    const leave = this.el.querySelector<HTMLButtonElement>('.settings-leave')!;
+    leave.onclick = () => {
+      leave.blur();
+      if (!confirm('Oyunu bırakıp lobiye dönelim mi?')) return;
+      this.panel.hidden = true;
+      this.host.leave();
     };
     window.addEventListener('pointerdown', (e) => {
       if (!this.el.contains(e.target as Node)) this.panel.hidden = true;

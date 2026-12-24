@@ -222,6 +222,7 @@ export class Flow {
     this.app.memes.stopMusic();
     this.clipToken++;
     this.app.memes.skip();
+    this.app.memes.stopInstant();
     this.disposeGame();
     this.finalScene?.dispose();
     this.finalScene = null;
@@ -587,6 +588,11 @@ export class Flow {
 
   /** Yöneticinin telefonu: bilgisayara dokunmadan geceyi yürütür */
   onAdmin(command: AdminCommand) {
+    if (command === 'lobby') {
+      // Foto adımı ve tanıtımdaki "Lobiye dön": geç kalan dokunuş oyunun ortasını kesmesin
+      if (this.step === 'photos' || this.step === 'intro') this.app.toLobby(false);
+      return;
+    }
     if (this.paused) return;
     if (command === 'next') {
       if (!this.skipGuard.pass(performance.now())) return;
