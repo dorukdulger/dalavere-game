@@ -1,4 +1,5 @@
-import { castSize, renderPrompt, roundsFor, tallyVotes } from '../src/host/minigames/gossip';
+import { castSize, countOrder, renderPrompt, roundsFor, tallyVotes, topAnswers } from '../src/host/minigames/gossip';
+import { makeRng } from '../src/shared/rng';
 import { SUFFIXES } from '../src/shared/turkish';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -77,6 +78,21 @@ describe('meme listesi ve oyunlar', () => {
     expect(t.get('ece')).toEqual(['ali', 'deniz']);
     expect(t.get('ali')).toEqual(['ece']);
     expect(t.get('can')).toEqual(['mert']);
+  });
+
+  it('Dedikodu oy sayımı: her oy bir kez düşer, son oy hep kazananın', () => {
+    const { shuffle } = makeRng(7);
+    for (let i = 0; i < 50; i++) {
+      const order = countOrder([1, 3, 0, 2], shuffle);
+      expect([...order].sort()).toEqual([0, 1, 1, 1, 3, 3]);
+      expect(order.at(-1)).toBe(1);
+    }
+    expect(topAnswers([2, 0, 2])).toEqual([0, 2]);
+    expect([0, 2]).toContain(countOrder([2, 0, 2], shuffle).at(-1));
+    // Oy yoksa kazanan da yok
+    expect(topAnswers([0, 0])).toEqual([]);
+    expect(countOrder([0, 0], shuffle)).toEqual([]);
+    expect(countOrder([], shuffle)).toEqual([]);
   });
 
   it('Dedikodu cümlesi kurulur: adlar ekleriyle, boşluk cevapla; TV sürümünde HTML kaçışı', () => {

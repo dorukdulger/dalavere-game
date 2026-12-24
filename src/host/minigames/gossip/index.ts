@@ -64,6 +64,11 @@ const WRITE = 45;
 const READ_EACH = 2.2;
 /** Oylama süresi (sn) */
 const VOTE = 30;
+/**
+ * Oy sayımı (Aralık 24, kullanıcı: "oylama bir anda bitiyor"): "Oylama bitti" yazısı → oylar kartlara tek tek düşer
+ * → kısa bekleyiş → kazanan parlar. Saniye; çok oyda aralık kısalır ki sayım uzamasın.
+ */
+const COUNT = { stamp: 1.3, gap: 0.45, all: 3.4, hush: 0.7, win: 2 };
 /** Bir oyunda kaç cümle */
 const ROUNDS = 5;
 
@@ -96,6 +101,23 @@ export function tallyVotes(authors: string[], votes: ReadonlyMap<string, number>
     by.get(author)!.push(voter);
   }
   return by;
+}
+
+/** En çok oy alan cevap(lar): oy yoksa boş, berabere olabilir */
+export function topAnswers(votes: number[]): number[] {
+  const most = Math.max(0, ...votes);
+  return most ? votes.flatMap((n, k) => (n === most ? [k] : [])) : [];
+}
+
+/**
+ * Oyların açılma sırası (cevap numaraları): karışık, ama son oy kazananındır; kimin kazandığı sona dek belli olmasın.
+ * votes[k]: k. cevabın oy sayısı
+ */
+export function countOrder(votes: number[], shuffle: (a: number[]) => number[]): number[] {
+  const [last] = shuffle(topAnswers(votes));
+  if (last === undefined) return [];
+  const rest = votes.flatMap((n, k) => Array<number>(k === last ? n - 1 : n).fill(k));
+  return [...shuffle(rest), last];
 }
 
 type Phase = 'idle' | 'write' | 'vote' | 'results';
@@ -167,6 +189,8 @@ export class Gossip extends PartyGame {
       const read: PartyStep = { duration: 2, enter: () => (read.duration = this.startRead()), tick: (_dt, t) => this.readTick(t) };
       steps.push(read);
       steps.push({ duration: VOTE, timer: true, enter: () => this.startVote(), done: () => this.everyone((pid) => this.votes.has(pid) || !this.canVote(pid)) });
+      const count: PartyStep = { duration: 2, enter: () => (count.duration = this.startCount()), tick: (_dt, t) => this.countTick(t) };
+      steps.push(count);
       // Süre yok: herkes TAMAM deyince (bağlantısı kopan beklenmez) sonraki cümle
       steps.push({ duration: Infinity, enter: () => this.showResults(), done: () => this.everyone((pid) => this.oks.has(pid)) });
     }
@@ -272,7 +296,7 @@ export class Gossip extends PartyGame {
     this.newStep('vote');
     this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · herkes oyluyor`);
     this.setMain(`${this.promptCard(true)}<div class="gossip-answers n${Math.min(this.order.length, 12)}">${this.order
-      .map((o, k) => `<div class="gossip-answer"><b>${k + 1}</b><span>${esc(o.answer)}</span></div>`)
+      .map((o, k) => `<div class="gossip-answer"><b>${k + 1}</b><span>${esc(o.answer)}</span><div class="oylar"></div></div>`)
       .join('')}</div><div class="psub">En komik cevaba oy ver! Kendi cevabına oy veremezsin.</div>`);
     this.renderChips((pid) => (this.votes.has(pid) ? '✓' : undefined));
     const text = this.sentence(false);
@@ -291,10 +315,62 @@ export class Gossip extends PartyGame {
     this.ctx.sfx.beep();
   }
 
-  // ------------------------------------------------------------ 4) sonuç: kim neyi yazdı, kime kim oy verdi
+  // ------------------------------------------------------------ 4) oylar kartlara düşer, kazanan parlar
+  /** Oyların açılma sırası (cevap numaraları) */
+  private drops: number[] = [];
+  private dropped = 0;
+  private dropGap = 0;
+  private crowned = false;
+
+  /** Sayım adımının süresini döndürür. Kartlar oylamadaki yerinde kalır; kimin oy verdiği TV'de görünmez. */
+  private startCount(): number {
+    this.newStep('idle');
+    this.voters = tallyVotes(this.order.map((o) => o.pid), this.votes);
+    this.drops = countOrder(this.order.map((o) => this.votesOf(o.pid)), (a) => this.rng.shuffle(a));
+    this.dropped = 0;
+    this.crowned = false;
+    this.dropGap = Math.min(COUNT.gap, COUNT.all / Math.max(1, this.drops.length));
+    if (!this.order.length) return 0.1;
+    this.lockAll('Ekrana bak!\nOylar sayılıyor…');
+    this.setLabel(`Cümle ${this.round + 1} / ${this.rounds} · oylar sayılıyor`);
+    this.note(this.drops.length ? '' : 'Kimse oy vermedi');
+    this.main.insertAdjacentHTML('beforeend', '<div class="gossip-bitti"><span>Oylama bitti!</span></div>');
+    this.ctx.sfx.finish();
+    if (!this.drops.length) return COUNT.stamp + 1;
+    return this.crownAt + COUNT.win;
+  }
+
+  /** Kazananın parladığı an (sn) */
+  private get crownAt() {
+    return COUNT.stamp + this.dropGap * this.drops.length + COUNT.hush;
+  }
+
+  private countTick(t: number) {
+    if (t >= COUNT.stamp) this.main.querySelector('.gossip-bitti')?.remove();
+    const want = Math.min(this.drops.length, Math.floor((t - COUNT.stamp) / this.dropGap));
+    const cards = this.main.querySelectorAll('.gossip-answer');
+    while (this.dropped < want) {
+      cards[this.drops[this.dropped++]!]?.querySelector('.oylar')?.insertAdjacentHTML('beforeend', '<i></i>');
+      // Her oyda biraz daha ince
+      this.ctx.sfx.tone(520 + 45 * Math.min(this.dropped, 12), 0.09, 'triangle', 0.22);
+    }
+    if (this.crowned || !this.drops.length || t < this.crownAt) return;
+    this.crowned = true;
+    const tops = topAnswers(this.order.map((o) => this.votesOf(o.pid)));
+    cards.forEach((c, k) => c.classList.add(tops.includes(k) ? 'win' : 'dim'));
+    this.note(tops.length > 1 ? 'Berabere!' : 'En komik cevap!');
+    this.ctx.sfx.fanfare();
+  }
+
+  /** Kartların altındaki yazı */
+  private note(text: string) {
+    const el = this.main.querySelector('.psub');
+    if (el) el.textContent = text || '\u00a0'; // boşken de yeri kalsın, kartlar oynamasın
+  }
+
+  // ------------------------------------------------------------ 5) sonuç: kim neyi yazdı, kime kim oy verdi
   private showResults() {
     this.newStep('results');
-    this.voters = tallyVotes(this.order.map((o) => o.pid), this.votes);
     this.gained.clear();
     for (const p of this.players) {
       const n = this.voters.get(p.id)?.length ?? 0;
@@ -333,7 +409,6 @@ export class Gossip extends PartyGame {
       + `<div class="psub gr-wait"></div>`);
     this.renderOks();
     for (const p of this.players) this.sendResult(p.id);
-    if (soloTop) this.ctx.sfx.fanfare();
     // Köşe klibi: oyunun ilk üç tek başına önde biten cevabında (üç klip var; sonrası tekrar olur)
     if (soloTop && this.cardMemes < 3) {
       this.cardMemes++;

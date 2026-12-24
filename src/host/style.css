@@ -441,6 +441,17 @@ u.blank { display: inline-block; width: 6rem; border-bottom: .3rem solid current
 .gossip-answer b { position: absolute; right: .8rem; bottom: .35rem; font-size: 1.1rem; font-weight: 600; opacity: .6; }
 .gossip-answer.back { background: #ffffff0d; color: #ffffff60; justify-content: center; align-items: center; font-size: 2.4rem; }
 .gossip-answer.pop { animation: belir .25s ease-out; }
+/* Oy sayımı: her oy kartın altına düşen bir nokta; sonda kazanan altın olur, ötekiler söner */
+.gossip-answer { transition: opacity .4s, transform .4s, background .4s, color .4s; }
+.gossip-answer .oylar { position: absolute; left: 1.2rem; bottom: .5rem; display: flex; gap: .3rem; }
+.gossip-answer .oylar i { width: .85rem; height: .85rem; border-radius: 50%; background: var(--oyun); animation: oydus .35s cubic-bezier(.3, 1.6, .6, 1); }
+@keyframes oydus { from { opacity: 0; transform: translateY(-4rem) scale(1.8); } }
+.gossip-answer.dim { opacity: .35; }
+.gossip-answer.win { z-index: 1; background: var(--altin); color: var(--murekkep); transform: scale(1.08); }
+.gossip-answer.win .oylar i { background: var(--murekkep); }
+.pmain:has(.gossip-answer.win) .psub { opacity: 1; color: var(--altin); font-weight: 800; }
+.gossip-bitti { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--zemin) 82%, transparent); animation: fadein .2s, fadein .25s 1.05s reverse forwards; }
+.gossip-bitti span { font-size: 6rem; font-weight: 800; color: var(--altin); animation: pop .35s cubic-bezier(.3, 1.6, .6, 1); }
 .gossip-sentence { width: min(66rem, 92vw); font-size: 2.6rem; font-weight: 700; line-height: 1.28; text-align: center; }
 .gossip-sentence.big { font-size: 3.2rem; }
 .gossip-sentence b.fill { color: var(--altin); font-weight: 800; }
