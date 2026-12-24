@@ -14,9 +14,12 @@ Evde, tek büyük ekranın etrafında oynanan parti oyunu. Herkesin telefonu kum
 git clone https://github.com/dorukdulger/dalavere-game.git
 cd dalavere-game
 npm install
+npm run memes:download
 npm run build
 npm start
 ```
+
+`npm run memes:download` oyunların arasında çıkan 102 klibi indirir (yaklaşık 150 MB). Gecenin asıl eğlencesi bunlar, atlamamanı öneririz. Bazılarında küfür ve kaba mizah var; istemezsen o satırı geç, oyun klipsiz de çalışır. [Klipler hakkında](#klip-paketi)
 
 1. Bilgisayarda `http://localhost:3000` adresini aç, **Başlat**'a tıkla ve tam ekran yap (Windows'ta F11, macOS'te Control + Command + F). Varsa bilgisayarı TV'ye bağla.
 2. Telefonlar aynı Wi-Fi'dan ekrandaki QR'ı okutur.
@@ -93,7 +96,7 @@ Hepsi isteğe bağlıdır, oyun bunlar olmadan da tam çalışır.
 
 ### Klip paketi
 
-Oyunların arasında duruma uygun kısa klipler oynatabilirsin (ezici galibiyet, son anda kazanma, sonuncu olma...). Hazır paket 102 klip, yaklaşık 150 MB:
+Oyunların arasında duruma uygun kısa klipler oynar (ezici galibiyet, son anda kazanma, sonuncu olma...). Hızlı başlangıçta atladıysan hazır paketi sonradan da indirebilirsin:
 
 ```sh
 npm run memes:download
@@ -101,7 +104,15 @@ npm run memes:download
 
 Klipler sosyal medyada paylaşılmış videolardan derlenmiştir. Hakları sahiplerine aittir, MIT lisansına **dahil değildir** ve ticari amaçla kullanılmaz. Bazılarında küfür ve kaba mizah vardır. Bir klibin kaldırılmasını istiyorsan issue aç.
 
-Kendi kliplerin için `content/memes/<durum>/` klasörüne dosya atman yeterli. Kendi listenden indirmek için: [docs/GELISTIRME.md](docs/GELISTIRME.md#klipler).
+**Kendi klibini ekle:** `content/memes.txt` dosyasına linki, alınacak saniyeleri ve klibin ne zaman çalacağını yaz:
+
+```
+son-anda | benim-klibim | https://x.com/hesap/status/123 | 00:03-00:11 | Ekranda görünen ad
+```
+
+Bu satır videonun 3-11. saniyelerini alır ve biri oyunu son anda kazanınca çalar. Bütün durumlar ve ne zaman çaldıkları dosyanın başında yazar. Sonra `npm run memes` çalıştır (`ffmpeg` ve `yt-dlp` gerekir, [kurulumu aşağıda](#film-kareleri)); yalnız yeni satırlar iner.
+
+Elinde hazır video varsa `content/memes/<durum>/` klasörüne atman yeterli. Ayrıntılar: [docs/GELISTIRME.md](docs/GELISTIRME.md#klipler).
 
 ### Film kareleri
 

@@ -343,8 +343,10 @@ Lobide her durum tek tek açılıp kapatılabilir. Mini oyuna özel durumlar yal
 Kaynak liste `content/memes.txt`. Satır biçimi:
 
 ```
-durum | ad | link | başlangıç-bitiş
+durum | ad | link | başlangıç-bitiş | başlık | ses
 ```
+
+- Dosyanın başında örnek satır ve bütün durumların açıklaması durur (Aralık 25, kullanıcı isteği: isteyen link ve saniye yazıp klip ekleyebilsin). Yeni durum eklenince oraya da yazılır; test denetler. Listede olmayan durumda `npm run memes` uyarır.
 
 - `npm run memes` listeyi okur, `yt-dlp` ile indirir, `ffmpeg` ile keser ve `content/memes/<durum>/<ad>.mp4` olarak kaydeder.
 - Çıktı: H.264 + AAC, en fazla 720p, ses seviyesi eşitlenmiş (`loudnorm`).

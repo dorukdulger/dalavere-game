@@ -38,7 +38,7 @@ Both should pass. If your change is visible (graphics, screens, controls), try i
 
 ## Please don't commit
 
-- Video, audio or image clips. Meme clips are git-ignored on purpose; they are shared as a separate download (`npm run memes:download`). To suggest a new clip, add its line to `content/memes.txt`.
+- Video, audio or image clips. Meme clips are git-ignored on purpose; they are shared as a separate download (`npm run memes:download`). To suggest a new clip, add its line to `content/memes.txt`: link, time range (`00:03-00:11`) and the situation it plays in. The list of situations is at the top of that file.
 - Anything from `data/` (photos and saved state from a party night).
 - Personal information about real people.
 

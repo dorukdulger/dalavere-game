@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { imageSeconds, lineSignature, parseMemesTxt, parseRange, parseTime, parseVolume, sourceHandle, videoSources } from '../src/shared/memes';
+import { ACTIVE_GAME_IDS, ALL_SITUATIONS, imageSeconds, lineSignature, maxSeconds, parseMemesTxt, parseRange, parseTime, parseVolume, sourceHandle, unknownSituations, videoSources } from '../src/shared/memes';
 
 describe('memes.txt okuma', () => {
   it('zaman ve aralık', () => {
@@ -10,6 +10,7 @@ describe('memes.txt okuma', () => {
     expect(parseTime('abc')).toBeNull();
     expect(parseRange('')).toEqual({ start: 0, end: 30 });
     expect(parseRange('0:03-0:15')).toEqual({ start: 3, end: 15 });
+    expect(parseRange('00:03-00:11')).toEqual({ start: 3, end: 11 });
     expect(parseRange('0:10-1:30')).toEqual({ start: 10, end: 45 }); // en fazla 35 sn
     expect(parseRange('0:10-0:05')).toBeNull();
   });
@@ -44,6 +45,23 @@ a | z | https://x.com/a/status/3 | 0:01-0:05 | Başlık | çok`);
     const r = parseMemesTxt(readFileSync('content/memes.txt', 'utf8'));
     expect(r.errors).toEqual([]);
     expect(r.entries.length).toBeGreaterThan(20);
+  });
+
+  it('yanlış yazılan durum yakalanır; gerçek listede yok', () => {
+    const r = parseMemesTxt('son-anda | a | LINK_YOK | 00:03-00:11\nson-ana | b | LINK_YOK |');
+    expect(unknownSituations(r.entries).map((e) => e.line)).toEqual([2]);
+    expect(unknownSituations(parseMemesTxt(readFileSync('content/memes.txt', 'utf8')).entries)).toEqual([]);
+  });
+
+  it('durum başına en uzun süre', () => {
+    expect(['son-anda', 'kacin', 'tanitim-genel', 'tanitim-zoomies', 'muzik-zoomies', 'foto-sunumu'].map(maxSeconds)).toEqual([35, 15, 15, 15, 180, 180]);
+  });
+
+  it('memes.txt başındaki liste her durumu ve oyunu anlatır', () => {
+    const text = readFileSync('content/memes.txt', 'utf8');
+    const words = new Set(text.slice(text.indexOf('# DURUMLAR'), text.indexOf('# İYİ BİLİNMESİ')).match(/[a-z0-9]+(?:-[a-z0-9]+)*/g));
+    const needed = ALL_SITUATIONS.filter((s) => s === 'tanitim-genel' || !/^(tanitim|muzik)-/.test(s));
+    expect([...needed, ...ACTIVE_GAME_IDS].filter((s) => !words.has(s))).toEqual([]);
   });
 
   it('görsel süresi: aralık yazıldıysa kırpılmamış uzunluk (en fazla 120 sn), yoksa 10 sn', () => {
