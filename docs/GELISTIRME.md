@@ -55,7 +55,7 @@ Yeni mini oyun: `src/host/minigames/<kimlik>/` altında `MiniGame` arayüzünü 
 | Ters Merdiven (akış hızı, adım, valiz, olaylar, poşet) | `ESCALATOR_TUNING`: [reverse-escalator/index.ts](../src/host/minigames/reverse-escalator/index.ts) |
 | Zoomies (hız, dash, daralma, çarpışma) | `Z`: [zoomies/sim.ts](../src/host/minigames/zoomies/sim.ts); tur sayısı ve güçler `T`, `PERKS`: [zoomies/index.ts](../src/host/minigames/zoomies/index.ts) |
 | Zoomies görünümü (renkler, zemin temaları, iz yüksekliği) | `THEMES` ve sabitler: [zoomies-world.ts](../src/shared/zoomies-world.ts); telefon kamerası `CAM`: [arena3d.ts](../src/phone/arena3d.ts); TV kamera açısı `T.camElev`, `T.camAzim`: [zoomies/index.ts](../src/host/minigames/zoomies/index.ts) |
-| Böcek İstilası (alan, böcek sıklığı, itme, ilaç, sürü) | `BUG_TUNING`: [bug-invasion/index.ts](../src/host/minigames/bug-invasion/index.ts) |
+| Böcek İstilası (alan, böcek sıklığı, itme, güçler, sürü) | `BUG_TUNING`: [bug-invasion/index.ts](../src/host/minigames/bug-invasion/index.ts) |
 | Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar, haritalar, kayganlık) | `B`, `MAPS`: [gift-bomb/sim.ts](../src/host/minigames/gift-bomb/sim.ts); karanlık `DARK`: [gift-bomb/index.ts](../src/host/minigames/gift-bomb/index.ts) |
 | Aksiyon oyunlarının iç tur sayısı | `rounds`: [registry.ts](../src/host/minigames/registry.ts); ara tablo süresi: [series.ts](../src/host/minigames/series.ts) |
 | Klip durumlarının eşikleri | [situations.ts](../src/host/situations.ts) |
