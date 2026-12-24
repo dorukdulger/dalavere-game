@@ -1,4 +1,4 @@
-/** Meydandaki yılbaşı pazarı: seçenekler tezgâh ya da tabeladır, yönetici önündeki halıda durunca seçilir. */
+/** Meydandaki yılbaşı pazarı: seçenekler tezgâh ya da tabeladır, yönetici önündeki halıda durunca ya da fareyle tıklanınca seçilir. */
 import * as THREE from 'three';
 import { Bursts } from '../shared/bursts';
 import { Kit } from '../shared/kit';
@@ -60,7 +60,6 @@ interface Place {
   sign: THREE.Mesh;
   fill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  hit: THREE.Mesh[];
   /** Çıkış (ya da iniş) saati; eksi: sırasını bekliyor */
   t: number;
 }
@@ -98,6 +97,8 @@ export class StallBoard {
   private hovered: Place | null = null;
   /** Seçildi, onay tiki görünüyor; süre dolunca iş yapılır */
   private picked: { id: string; t: number } | null = null;
+  /** Tezgâhların iniş çıkış hızı: fareyle seçilince iki kat, art arda tıklayan beklemesin */
+  private pace = 1;
   private check = checkMark();
   private ray = new THREE.Raycaster();
 
@@ -192,7 +193,6 @@ export class StallBoard {
     sign.rotation.x = TILT;
     sign.renderOrder = 11; // isim etiketleri (10) levhanın yazısını kapatmasın
     body.add(sign);
-    const hit = [sign];
     if (s.icons?.length) {
       const iw = Math.min(s.w - 1, s.icons.length * 1.6);
       const icons = plane(iconCanvas(s.icons, iw, 1.5), iw, 1.5);
@@ -210,12 +210,11 @@ export class StallBoard {
       mat.add(m);
       return m;
     };
-    const base = disc(DISC, flat ? DARK : new THREE.Color(color).multiplyScalar(0.55).getStyle(), 0.03, 0.85);
+    disc(DISC, flat ? DARK : new THREE.Color(color).multiplyScalar(0.55).getStyle(), 0.03, 0.85);
     const fill = disc(DISC, '#ffffff', 0.04, 0.8);
     const ring = disc(RING, color, 0.05, 1);
     fill.scale.setScalar(0.001);
-    hit.push(base);
-    return { stall: s, look: lookOf(s), body, mat, sign, fill, ring, hit, t: 0 };
+    return { stall: s, look: lookOf(s), body, mat, sign, fill, ring, t: 0 };
   }
 
   private at(x: number, z: number): Place | null {
@@ -243,11 +242,12 @@ export class StallBoard {
     return this.waiting > 1.2;
   }
 
-  /** Halıda durarak ya da fareyle: önce onay görünür, sonra iş yapılır */
+  /** Halıda durarak: önce onay görünür, sonra iş yapılır */
   choose(id: string) {
     const p = this.places.find((q) => q.stall.id === id);
     if (!p || this.picked || p.stall.disabled || p.t < RISE) return;
     this.picked = { id, t: 0 };
+    this.pace = 1;
     this.blocked = id; // seçim meydanı değiştirmezse bile art arda çalışmasın
     this.current = null;
     this.time = 0;
@@ -255,10 +255,25 @@ export class StallBoard {
     this.sounds.chosen();
   }
 
+  /** Fareyle: beklemeden, onay göstermeden. Az önceki seçimin onayı sürüyorsa onun yerine geçer. */
+  click(id: string) {
+    const p = this.places.find((q) => q.stall.id === id);
+    if (!p || p.stall.disabled || p.t <= 0) return;
+    this.picked = null;
+    this.pace = 2;
+    this.check.visible = false;
+    this.blocked = id;
+    this.current = null;
+    this.time = 0;
+    this.bursts.emit(new THREE.Vector3(p.stall.x, 1, p.stall.z), p.stall.color, 40, 9);
+    this.sounds.chosen();
+    p.stall.pick();
+  }
+
   /** boss: yöneticinin yeri. Halıda yeterince durunca seçilir. */
   update(dt: number, boss: { id: string; x: number; z: number; grounded: boolean } | null) {
     this.bursts.update(dt);
-    this.move(dt);
+    this.move(dt * this.pace);
     const under = boss ? this.at(boss.x, boss.z) : null;
     // Yeni yönetici halının üstüne indiyse ya da orada dururken yetki aldıysa seçmiş sayılmaz: çıkıp girmesi gerek
     if ((boss?.id ?? null) !== this.bossId) {
@@ -338,8 +353,13 @@ export class StallBoard {
     let hit: Place | null = null;
     if (ndc) {
       this.ray.setFromCamera(ndc, camera);
-      const o = this.ray.intersectObjects(this.places.flatMap((p) => p.hit), false)[0]?.object;
-      hit = this.places.find((p) => p.hit.includes(o as THREE.Mesh)) ?? null;
+      // Tezgâhın her yeri tıklanır: levha, tente, tezgâh, halı
+      let near = Infinity;
+      for (const p of this.places) {
+        if (p.t <= 0) continue;
+        const d = this.ray.intersectObjects([p.body, p.mat], true)[0]?.distance ?? Infinity;
+        if (d < near) [near, hit] = [d, p];
+      }
     }
     this.hovered = hit?.stall.disabled ? null : hit;
     return this.hovered?.stall ?? null;
