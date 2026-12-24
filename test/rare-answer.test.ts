@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { suggest, suggestItems } from '../src/shared/text';
-import { answerNames, buildAnswerIndex, canonicalAnswer, groupAnswers, normalizeAnswer, rankOf, sameAnswer, shareOf, startsWithLetter, worthOf } from '../src/host/minigames/rare-answer/match';
+import { buildAnswerIndex, canonicalAnswer, groupAnswers, knownNames, normalizeAnswer, rankOf, sameAnswer, shareOf, startsWithLetter, worthOf } from '../src/host/minigames/rare-answer/match';
 
 describe('Nadir Cevap eşleştirme', () => {
   it('Türkçe harf, büyük harf, noktalama ve boşluk farkını yok sayar', () => {
@@ -34,11 +33,12 @@ describe('Nadir Cevap eşleştirme', () => {
     expect([1, 2, 3, 6].map((n) => shareOf(5, n))).toEqual([5, 2, 1, 0]);
   });
 
-  it('listeden seçim: farklı yazılan aynı cevap tek grupta, listede olmayan işaretli', () => {
+  it('farklı yazılan aynı cevap tek grupta, listede olmayan işaretli', () => {
     const idx = buildAnswerIndex(['Cristiano Ronaldo|Ronaldo|CR7', 'Lionel Messi|Messi', 'Kars', 'Kar']);
     expect(canonicalAnswer('cr7', idx)).toBe('Cristiano Ronaldo');
     expect(canonicalAnswer('RONALDO', idx)).toBe('Cristiano Ronaldo');
-    expect(canonicalAnswer('Mesi', idx)).toBe(null); // 4 harf: yazım hatası toleransı yok
+    expect(canonicalAnswer('Mesi', idx)).toBe('Lionel Messi');
+    expect(canonicalAnswer('Kas', idx)).toBe(null); // 3 harf: Kar mı Kars mı belli değil
     expect(canonicalAnswer('Lionel Mesi', idx)).toBe('Lionel Messi');
     const g = groupAnswers(new Map([['a', 'CR7'], ['b', 'Cristiano Ronaldo'], ['c', 'ronaldo'], ['d', 'Kars'], ['e', 'Kar'], ['f', 'Hagi']]), idx);
     const by = Object.fromEntries(g.map((x) => [x.display, [x.players.length, x.listed]]));
@@ -56,6 +56,8 @@ describe('Nadir Cevap eşleştirme', () => {
 
 describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
   const prompts: { prompt: string; starts?: string; answers: string[] }[] = JSON.parse(readFileSync('content/rare-prompts.json', 'utf8'));
+
+  const known = knownNames(prompts.map((p) => p.answers));
 
   it('sorular dar: her birinde 10-70 geçerli cevap var, soru metni tekrarlanmaz', () => {
     for (const p of prompts) {
@@ -91,13 +93,41 @@ describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
     }
   });
 
-  it('listedeki her ad kendi cevabını bulur; öneride her cevap tek satır, eş anlamlıyla da aranır', () => {
+  it('listedeki her ad kendi cevabını bulur; öteki sorulardaki adlar yazım hatası sayılmaz', () => {
     for (const p of prompts) {
       const idx = buildAnswerIndex(p.answers);
-      for (const a of p.answers) for (const n of a.split('|')) expect(canonicalAnswer(n, idx), `${p.prompt}: ${n}`).toBe(a.split('|')[0]);
+      for (const a of p.answers) for (const n of a.split('|')) expect(canonicalAnswer(n, idx, { known, starts: p.starts }), `${p.prompt}: ${n}`).toBe(a.split('|')[0]);
     }
-    const ulke = prompts.find((p) => p.prompt === 'K ile başlayan bir ülke')!;
-    expect(suggestItems(answerNames(ulke.answers), 'kktc')).toEqual([{ name: 'Kıbrıs', via: 'KKTC' }]);
-    expect(suggest(answerNames(ulke.answers), 'kıb')).toEqual(['Kıbrıs']);
+  });
+
+  it('liste görmeden yazılan cevap en yakınını bulur', () => {
+    const find = (q: string, typed: string) => {
+      const p = prompts.find((x) => x.prompt === q)!;
+      return canonicalAnswer(typed, buildAnswerIndex(p.answers), { known, starts: p.starts });
+    };
+    const M = 'M ile başlayan bir ülke';
+    const manco = 'Bir Barış Manço şarkısı';
+    // Harf hatası ve kulaktan yazım
+    expect(find(M, 'mikronezia')).toBe('Mikronezya');
+    expect(find(M, 'moritus')).toBe('Mauritius');
+    expect(find('Bir ABD eyaleti', 'masaçusets')).toBe('Massachusetts');
+    expect(find('Bir ABD eyaleti', 'vaşington')).toBe('Washington');
+    // Eksik ve fazla kelime
+    expect(find("Türkiye'de bir göl", 'van')).toBe('Van Gölü');
+    expect(find(manco, 'sarı çizmeli')).toBe('Sarı Çizmeli Mehmet Ağa');
+    expect(find(manco, 'barış manço gülpembe')).toBe('Gülpembe');
+    // Birkaç cevaba uyuyorsa en bilineni, yani en az puanlısı
+    expect(find('Bir ABD eyaleti', 'dakota')).toBe('Güney Dakota');
+  });
+
+  it('başka bir şey yazan ya da 2-3 harf yazan listeden cevap kapamaz', () => {
+    const find = (q: string, typed: string) => {
+      const p = prompts.find((x) => x.prompt === q)!;
+      return canonicalAnswer(typed, buildAnswerIndex(p.answers), { known, starts: p.starts });
+    };
+    for (const typed of ['mi', 'mal', 'mik', 'Madrid', 'Malatya', 'Peru']) expect(find('M ile başlayan bir ülke', typed), typed).toBe(null);
+    expect(find("Afrika'da bir ülke", 'Brunei')).toBe(null);
+    expect(find('Adı 5 harfli bir ülke', 'Güney Sudan')).toBe(null);
+    expect(find('Adı 5 harfli bir ülke', 'Nijerya')).toBe(null);
   });
 });

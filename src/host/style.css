@@ -393,6 +393,11 @@ body:has(.meme-full, .meme-corner) .settings { opacity: 0; pointer-events: none;
 .rcard.bad { opacity: .4; text-decoration: line-through; }
 .rcard small { font-size: 1rem; font-weight: 700; }
 .rcard.unlisted { outline: .15rem dashed #ffffff80; outline-offset: .2rem; }
+/* 9+ farklı cevap: üç sıra kart başlığa ve alttaki yazıya binmesin */
+.pmain:has(.rcard:nth-child(9)) { gap: .8rem; padding: 0; }
+.rcards:has(.rcard:nth-child(9)) { gap: .6rem; }
+.rcards:has(.rcard:nth-child(9)) .rcard { padding: .5rem 1rem; font-size: .78em; }
+.rcards:has(.rcard:nth-child(9)) .rcard b { font-size: 1.5rem; }
 
 /* Film Karesi: büyük kare + yanda sırayla açılan küçükler */
 .frame-stage { display: flex; gap: 1rem; align-items: stretch; height: 56vh; max-width: 94vw; }
