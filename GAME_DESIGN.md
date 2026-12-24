@@ -199,7 +199,7 @@ Sabit, DOM tabanlı büyük ekran: kamera yok, herkes hep ekranda. Her biri 60-1
 - Telefonda canlı durum: arabada sıran ve eşyan, merdivende yükseklik ve sıran, böcekte canın ve ayakta kalan sayısı.
 - Parçacık ve kamera sarsıntısı (çarpma, düşme, eşya).
 - **Ters Merdiven (50 sn):** olaylar: ⚡ elektrik kesildi (merdiven 3 sn durur), 🔥 indirim çılgınlığı (hızlanır), 🧳 valiz yağmuru (tüm şeritlere aynı anda valiz), **Güvenlik** (Aralık 23: tepede belirir; "DUR!" derken basan yakalanır, geri düşer ve sersemler; telefon kırmızı yanar, o sırada valiz gelmez). Olaylar 7-10 sn'de bir, bir turda sırası karışık, tekrar etmeden gelir. 📦 kargo yakalayan öndekine valiz yollar. 🛍️ poşet yakalayan 2,5 sn sprint atar.
-- **Böcek İstilası (50 sn):** 🧯 böcek ilacı çıkar, alan etrafını temizler; 🕷️ sürü bir yandan sıra halinde akar. İtme gücü artırıldı (Aralık 17).
+- **Böcek İstilası (75 sn, çoğu tur ~50 sn'de biter):** masaya sırayla üç güç çıkar, ilk basan alır: 🧯 ilaç etrafı temizler, 🛡️ kalkan bir ısırığı karşılar (12 sn), 🧊 buz bütün böcekleri 4 sn yavaşlatır. 🕷️ Sürü bir yandan sıra halinde akar; alan daraldıkça sürü seyrelir, arasından hep geçilir. **Aralık 24 (kullanıcı: "sonlara doğru kaçmak imkânsız, daha uzun sürsün"):** kovalayan böcek 4 sn sonra vazgeçer (önceden hiç bırakmıyordu), hiçbir böcek oyuncudan hızlı değil, alan daha yavaş ve daha az küçülür. İtme gücü artırıldı (Aralık 17).
 - **Pahalı Araba (yarış ~70 sn):** yolda parlayan hız şeritleri; liderlik değişince duyuru.
 
 ### 3.10 Zoomies (`zoomies`) — Aralık 16

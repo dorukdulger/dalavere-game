@@ -18,29 +18,42 @@ export const META = {
 };
 
 export const BUG_TUNING = {
-  duration: 50,
-  /** Böcek ilacı: arada bir çıkar, alan etrafındaki böcekleri temizler */
-  sprayEvery: [6, 9] as const,
+  /** Aralık 24, kullanıcı: "sonlara doğru kaçmak imkânsız, daha uzun sürsün" → 50'den 75'e, sonu yumuşadı */
+  duration: 75,
+  /** Masaya çıkan güçler (ITEMS): bir öncekinden bu kadar sonra, bu kadar kalır (sn) */
+  itemEvery: [5, 8] as const,
+  itemStay: 7,
   sprayRadius: 6.5,
-  /** Sürü: bir yandan sıra halinde böcek akını */
+  /** Kalkan bir ısırığı karşılar ya da bu kadar sürer (sn) */
+  shieldTime: 12,
+  /** Buz: böcekler bu kadar süre bu hızla yürür */
+  iceTime: 4,
+  iceSpeed: 0.35,
+  /** Sürü: bir yandan sıra halinde böcek akını. Aralarından hep geçilir: iki böcek arası en az swarmGap */
   swarmEvery: [11, 15] as const,
-  swarmSize: 9,
+  swarmMax: 9,
+  swarmGap: 4.4,
   lives: 3,
   moveSpeed: 8.5,
   playerRadius: 0.85,
   /** Alan yarıçapı: başlangıç, en küçük, saniyede küçülme */
   arenaStart: 17,
-  arenaMin: 6.5,
-  arenaShrink: 0.19,
-  /** Böcek doğma hızı (adet/sn): başlangıç + zamanla artış */
+  arenaMin: 9,
+  arenaShrink: 0.13,
+  /** Böcek doğma hızı (adet/sn): başlangıç + zamanla artış, en fazla spawnMax */
   spawnStart: 0.9,
-  spawnGain: 0.05,
+  spawnGain: 0.04,
+  spawnMax: 2.8,
   bugSpeed: [4, 7] as const,
-  bugSpeedGain: 0.06,
+  bugSpeedGain: 0.04,
+  /** Hiçbir böcek oyuncudan (moveSpeed) hızlı değil: koşan kurtulur */
+  bugSpeedMax: 7.8,
   bugRadius: 0.75,
   /** Bu saniyeden sonra bazı böcekler oyuncuya yönelir */
   homingFrom: 20,
-  homingChance: 0.35,
+  homingChance: 0.3,
+  /** Bu kadar kovalayıp vazgeçer (sn): önceden hiç bırakmıyor, masada birikiyorlardı */
+  homingTime: 4,
   invulnTime: 1.5,
   /** İtme: beklemesiz (yalnızca parmak titremesine karşı çok kısa aralık) */
   pushCooldown: 0.25,
@@ -56,6 +69,19 @@ export const BUG_TUNING = {
 };
 const T = BUG_TUNING;
 
+/** Üstüne basanın aldığı güçler. hint: telefonda çıkan kısa çağrı */
+const ITEMS = {
+  spray: { icon: '🧯', hint: 'ilaca koş!' },
+  shield: { icon: '🛡️', hint: 'kalkana koş!' },
+  ice: { icon: '🧊', hint: 'buza koş!' },
+} as const;
+type ItemKind = keyof typeof ITEMS;
+
+/** Sürüdeki böcek sayısı: alan daraldıkça azalır ki aralarından geçilebilsin */
+export function swarmCount(radius: number): number {
+  return Math.max(2, Math.min(T.swarmMax, Math.floor((radius * 2) / T.swarmGap)));
+}
+
 interface Player {
   info: PlayerInfo;
   char: Character;
@@ -68,6 +94,9 @@ interface Player {
   invuln: number;
   cooldown: number;
   spin: number;
+  /** Kalkanın kalan süresi (sn) */
+  shield: number;
+  bubble: THREE.Mesh;
   pop: THREE.Sprite;
   popT: number;
   out: boolean;
@@ -78,7 +107,7 @@ interface Player {
   mag: number;
 }
 
-interface Bug { mesh: THREE.Group; x: number; z: number; vx: number; vz: number; homing: boolean; speed: number }
+interface Bug { mesh: THREE.Group; x: number; z: number; vx: number; vz: number; /** Kovalamanın kalan süresi (sn) */ homing: number; speed: number }
 interface Bot { wx: number; wz: number; t: number }
 
 /** TV'den okunsun: karakterler çarpışma yarıçapından biraz büyük çizilir */
@@ -114,7 +143,7 @@ export class BugInvasion implements MiniGame {
   id = META.id;
   title = META.title;
   rule = META.rule;
-  controlsLegend = ['Çubukla *kaç*, böceğe değme', '[İT] yanındakini böceklere iter', '*3 canın* var'];
+  controlsLegend = ['Çubukla *kaç*, böceğe değme', '[İT] yanındakini böceklere iter', 'Masadaki *ilaç*, *kalkan* ve *buzu* kap', '*3 canın* var'];
   layout = {
     stick: true,
     buttons: [{ id: 'push', label: 'İT', side: 'right' as const, color: '#ff6fb5' }],
@@ -157,7 +186,7 @@ export class BugInvasion implements MiniGame {
       this.scene.add(char.root);
       this.players.set(info.id, {
         info, char, x: Math.sin(a) * 6, z: Math.cos(a) * 6, vx: 0, vz: 0, face: a + Math.PI,
-        lives: T.lives, invuln: 0, cooldown: 0, spin: 0, pop: this.makePop(), popT: 0, out: false, outTime: 0, pushedBy: null,
+        lives: T.lives, invuln: 0, cooldown: 0, spin: 0, shield: 0, bubble: this.makeBubble(), pop: this.makePop(), popT: 0, out: false, outTime: 0, pushedBy: null,
         input: emptyInput(), prevPush: false, mag: 0,
       });
     });
@@ -216,10 +245,14 @@ export class BugInvasion implements MiniGame {
 
     for (const p of this.players.values()) this.movePlayer(p, dt);
     this.separate();
-    this.spawnBugs(dt);
-    this.moveBugs(dt);
-    this.updateSpray(dt);
-    this.updateSwarm(dt);
+    // Buzda böcekler yavaşlar, yenileri de yavaş gelir: çözülünce yığılmasınlar
+    this.ice = Math.max(0, this.ice - dt);
+    this.bugMat.emissive.set(this.ice > 0 ? '#3f9fd8' : '#000000');
+    const bugDt = this.ice > 0 ? dt * T.iceSpeed : dt;
+    this.spawnBugs(bugDt);
+    this.moveBugs(bugDt);
+    this.updateItem(dt);
+    this.updateSwarm(bugDt);
     this.bursts.update(dt);
     this.camera.position.copy(this.camBase);
     this.shake.apply(this.camera, dt);
@@ -272,7 +305,8 @@ export class BugInvasion implements MiniGame {
     disposeTree(this.scene, keep);
     this.bugMat.dispose();
     this.bursts.dispose();
-    if (this.spray) this.spray.sprite.material.dispose();
+    if (this.item) this.item.sprite.material.dispose();
+    this.bubbleMat.dispose();
     this.scene.clear();
     this.hud?.root.remove();
     this.ctx?.stage.show(null);
@@ -296,9 +330,9 @@ export class BugInvasion implements MiniGame {
     }
     let mx = (b.wx - p.x) * 0.15;
     let mz = (b.wz - p.z) * 0.15;
-    if (this.spray) {
-      mx += (this.spray.x - p.x) * 0.25;
-      mz += (this.spray.z - p.z) * 0.25;
+    if (this.item) {
+      mx += (this.item.x - p.x) * 0.25;
+      mz += (this.item.z - p.z) * 0.25;
     }
     for (const bug of this.bugs) {
       const dx = p.x - bug.x;
@@ -332,6 +366,7 @@ export class BugInvasion implements MiniGame {
     p.invuln = Math.max(0, p.invuln - dt);
     p.cooldown = Math.max(0, p.cooldown - dt);
     p.spin = Math.max(0, p.spin - dt);
+    p.shield = Math.max(0, p.shield - dt);
     let mx = 0;
     let mz = 0;
     if (this.active(p) && p.spin <= 0) {
@@ -399,7 +434,7 @@ export class BugInvasion implements MiniGame {
   }
 
   private spawnBugs(dt: number) {
-    this.spawnAcc += (T.spawnStart + T.spawnGain * this.time) * dt;
+    this.spawnAcc += Math.min(T.spawnMax, T.spawnStart + T.spawnGain * this.time) * dt;
     while (this.spawnAcc >= 1) {
       this.spawnAcc -= 1;
       const a = this.rng.range(0, Math.PI * 2);
@@ -412,12 +447,12 @@ export class BugInvasion implements MiniGame {
       const tx = Math.sin(ta) * tr;
       const tz = Math.cos(ta) * tr;
       const d = Math.hypot(tx - x, tz - z);
-      const speed = this.rng.range(T.bugSpeed[0], T.bugSpeed[1]) + this.time * T.bugSpeedGain;
+      const speed = Math.min(T.bugSpeedMax, this.rng.range(T.bugSpeed[0], T.bugSpeed[1]) + this.time * T.bugSpeedGain);
       const mesh = this.makeBug();
       this.scene.add(mesh);
       this.bugs.push({
         mesh, x, z, vx: ((tx - x) / d) * speed, vz: ((tz - z) / d) * speed, speed,
-        homing: this.time > T.homingFrom && this.rng.next() < T.homingChance,
+        homing: this.time > T.homingFrom && this.rng.next() < T.homingChance ? T.homingTime : 0,
       });
     }
   }
@@ -426,7 +461,8 @@ export class BugInvasion implements MiniGame {
     const alive = [...this.players.values()].filter((p) => !p.out);
     for (let k = this.bugs.length - 1; k >= 0; k--) {
       const b = this.bugs[k]!;
-      if (b.homing && alive.length) {
+      if (b.homing > 0 && alive.length) {
+        b.homing -= dt;
         let best = alive[0]!;
         let bd = Infinity;
         for (const p of alive) {
@@ -459,6 +495,13 @@ export class BugInvasion implements MiniGame {
   }
 
   private bite(p: Player, b: Bug) {
+    if (p.shield > 0) {
+      p.shield = 0;
+      p.invuln = 1;
+      this.bursts.emit(new THREE.Vector3(p.x, 1.4, p.z), '#5cd6f7', 40, 11);
+      this.ctx.sfx.zap();
+      return;
+    }
     p.lives--;
     p.invuln = T.invulnTime;
     this.bursts.emit(new THREE.Vector3(p.x, 1.2, p.z), '#ff3355', 30, 9);
@@ -496,6 +539,9 @@ export class BugInvasion implements MiniGame {
         p.pop.material.opacity = Math.min(1, p.popT * 2);
         if (p.popT <= 0) p.pop.visible = false;
       }
+      // Süresi dolarken yanıp söner
+      p.bubble.visible = !p.out && p.shield > 0 && (p.shield > 2 || Math.floor(p.shield * 6) % 2 === 0);
+      p.bubble.position.set(p.x, 1.5, p.z);
       if (p.out) {
         const t = this.time - p.outTime;
         root.position.set(p.x, 0, p.z);
@@ -510,6 +556,15 @@ export class BugInvasion implements MiniGame {
       p.char.animate(dt, p.mag);
     }
     spreadLabels([...this.players.values()].filter((p) => !p.out).map((p) => p.char), this.camera, dt, 3);
+  }
+
+  private bubbleMat = new THREE.MeshLambertMaterial({ color: '#5cd6f7', transparent: true, opacity: 0.38, depthWrite: false });
+  private makeBubble(): THREE.Mesh {
+    const m = new THREE.Mesh(BALL, this.bubbleMat);
+    m.scale.setScalar(4.4);
+    m.visible = false;
+    this.scene.add(m);
+    return m;
   }
 
   private popTex: THREE.CanvasTexture | null = null;
@@ -542,47 +597,69 @@ export class BugInvasion implements MiniGame {
   private shake = new Shake();
   private camBase = new THREE.Vector3();
   private hints = new HintThrottle(0.8);
-  private spray: { sprite: THREE.Sprite; x: number; z: number; t: number } | null = null;
-  private nextSpray: number = T.sprayEvery[0];
+  private item: { kind: ItemKind; sprite: THREE.Sprite; x: number; z: number; t: number } | null = null;
+  private nextItem: number = T.itemEvery[0];
+  /** Sıradaki güçler: üçü de bir kez çıkmadan aynısı gelmez */
+  private itemBag: ItemKind[] = [];
   private nextSwarm: number = T.swarmEvery[0];
+  /** Buzun kalan süresi (sn) */
+  private ice = 0;
 
-  /** Böcek ilacı 🧯: üstüne basan, etrafındaki böcekleri temizler */
-  private updateSpray(dt: number) {
-    if (this.spray) {
-      const sp = this.spray;
-      sp.t -= dt;
-      sp.sprite.position.set(sp.x, 1.4 + Math.sin(this.time * 5) * 0.3, sp.z);
-      const taker = [...this.players.values()].find((p) => !p.out && Math.hypot(p.x - sp.x, p.z - sp.z) < 1.8);
-      if (taker) {
-        let killed = 0;
-        for (let k = this.bugs.length - 1; k >= 0; k--) {
-          const b = this.bugs[k]!;
-          if (Math.hypot(b.x - taker.x, b.z - taker.z) < T.sprayRadius) {
-            this.bursts.emit(new THREE.Vector3(b.x, 0.6, b.z), '#7df9ff', 10, 6);
-            this.scene.remove(b.mesh);
-            this.bugs.splice(k, 1);
-            killed++;
-          }
-        }
-        this.bursts.emit(new THREE.Vector3(taker.x, 1, taker.z), '#ffffff', 50, 12);
-        this.callout(killed ? `${taker.info.name}: ${killed} böcek!` : `${taker.info.name} boşa sıktı`);
-        this.ctx.sfx.whoosh();
-      }
-      if (taker || sp.t <= 0) {
-        this.scene.remove(sp.sprite);
-        sp.sprite.material.dispose();
-        this.spray = null;
+  /** Masada aynı anda tek güç durur; üstüne ilk basan alır */
+  private updateItem(dt: number) {
+    if (this.item) {
+      const it = this.item;
+      it.t -= dt;
+      it.sprite.position.set(it.x, 1.4 + Math.sin(this.time * 5) * 0.3, it.z);
+      const taker = [...this.players.values()].find((p) => !p.out && Math.hypot(p.x - it.x, p.z - it.z) < 1.8);
+      if (taker) this.take(taker, it.kind);
+      if (taker || it.t <= 0) {
+        this.scene.remove(it.sprite);
+        it.sprite.material.dispose();
+        this.item = null;
       }
       return;
     }
-    this.nextSpray -= dt;
-    if (this.nextSpray > 0) return;
-    this.nextSpray = this.rng.range(T.sprayEvery[0], T.sprayEvery[1]);
+    this.nextItem -= dt;
+    if (this.nextItem > 0) return;
+    this.nextItem = this.rng.range(T.itemEvery[0], T.itemEvery[1]);
+    if (!this.itemBag.length) this.itemBag = this.rng.shuffle(Object.keys(ITEMS) as ItemKind[]);
+    const kind = this.itemBag.pop()!;
     const a = this.rng.range(0, Math.PI * 2);
     const r = this.rng.range(0, this.radius * 0.7);
-    const sprite = emojiSprite('🧯', 2.6);
+    const sprite = emojiSprite(ITEMS[kind].icon, 2.6);
     this.scene.add(sprite);
-    this.spray = { sprite, x: Math.sin(a) * r, z: Math.cos(a) * r, t: 6 };
+    this.item = { kind, sprite, x: Math.sin(a) * r, z: Math.cos(a) * r, t: T.itemStay };
+  }
+
+  private take(p: Player, kind: ItemKind) {
+    const name = p.info.name;
+    if (kind === 'shield') {
+      p.shield = T.shieldTime;
+      this.callout(`${name} kalkan aldı`);
+      this.ctx.sfx.power();
+      return;
+    }
+    if (kind === 'ice') {
+      this.ice = T.iceTime;
+      this.bursts.emit(new THREE.Vector3(p.x, 1, p.z), '#bff0ff', 50, 14);
+      this.callout(`${name} böcekleri dondurdu`);
+      this.ctx.sfx.power();
+      return;
+    }
+    // Böcek ilacı: etrafındaki böcekleri temizler
+    let killed = 0;
+    for (let k = this.bugs.length - 1; k >= 0; k--) {
+      const b = this.bugs[k]!;
+      if (Math.hypot(b.x - p.x, b.z - p.z) >= T.sprayRadius) continue;
+      this.bursts.emit(new THREE.Vector3(b.x, 0.6, b.z), '#7df9ff', 10, 6);
+      this.scene.remove(b.mesh);
+      this.bugs.splice(k, 1);
+      killed++;
+    }
+    this.bursts.emit(new THREE.Vector3(p.x, 1, p.z), '#ffffff', 50, 12);
+    this.callout(killed ? `${name}: ${killed} böcek!` : `${name} boşa sıktı`);
+    this.ctx.sfx.whoosh();
   }
 
   /** Sürü 🕷️: bir yandan sıra halinde böcek akını */
@@ -594,14 +671,15 @@ export class BugInvasion implements MiniGame {
     const dx = Math.sin(dir);
     const dz = Math.cos(dir);
     const R = this.radius + 4;
-    const speed = 7 + this.time * 0.05;
-    for (let k = 0; k < T.swarmSize; k++) {
-      const off = (k - (T.swarmSize - 1) / 2) * (this.radius * 2 / T.swarmSize);
+    const speed = Math.min(T.bugSpeedMax, 6.5 + this.time * 0.03);
+    const n = swarmCount(this.radius);
+    for (let k = 0; k < n; k++) {
+      const off = (k - (n - 1) / 2) * ((this.radius * 2) / n);
       const x = -dx * R + dz * off;
       const z = -dz * R - dx * off;
       const mesh = this.makeBug();
       this.scene.add(mesh);
-      this.bugs.push({ mesh, x, z, vx: dx * speed, vz: dz * speed, speed, homing: false });
+      this.bugs.push({ mesh, x, z, vx: dx * speed, vz: dz * speed, speed, homing: 0 });
     }
     this.callout('SÜRÜ GELİYOR!', true);
     this.ctx.emit('kacin', undefined, 'Böcek sürüsü geliyor, kaçın!');
@@ -613,7 +691,7 @@ export class BugInvasion implements MiniGame {
     for (const p of this.players.values()) {
       if (p.out) continue;
       const hearts = `${'❤️'.repeat(p.lives)}${'🖤'.repeat(T.lives - p.lives)}`;
-      this.hints.maybe(p.info.id, `${hearts} · Ayakta ${alive}/${this.players.size}${this.spray ? ' · 🧯 ilaca koş!' : ''}`, (t) => this.ctx.setHint(p.info.id, t));
+      this.hints.maybe(p.info.id, `${hearts} · Ayakta ${alive}/${this.players.size}${this.item ? ` · ${ITEMS[this.item.kind].icon} ${ITEMS[this.item.kind].hint}` : ''}`, (t) => this.ctx.setHint(p.info.id, t));
     }
   }
 
@@ -747,7 +825,7 @@ export class BugInvasion implements MiniGame {
     const rows = [...this.players.values()]
       .sort((a, b) => Number(a.out) - Number(b.out) || b.lives - a.lives || b.outTime - a.outTime)
       .map((p) => {
-        const hearts = p.out ? '💀' : '❤️'.repeat(p.lives);
+        const hearts = p.out ? '💀' : `${p.shield > 0 ? '🛡️' : ''}${'❤️'.repeat(p.lives)}`;
         const name = p.info.name.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
         return `<div class="${p.out ? 'gone' : ''}">${avatarSvg(p.info)}<span>${name}</span><span class="it">${hearts}</span></div>`;
       });
