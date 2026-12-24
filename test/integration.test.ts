@@ -3,7 +3,7 @@ import WebSocket from 'ws';
 import { createApp, type App } from '../src/server/app';
 import { MAX_PLAYERS } from '../src/shared/constants';
 import {
-  CLOSE_ROOM_FULL, PLAYER_KEY_HEADER, WS_HOST_PATH, WS_PHONE_PATH, type ServerToHost, type ServerToPhone,
+  CLOSE_KICKED, CLOSE_ROOM_FULL, PLAYER_KEY_HEADER, WS_HOST_PATH, WS_PHONE_PATH, type ServerToHost, type ServerToPhone,
 } from '../src/shared/protocol';
 
 let app: App;
@@ -168,6 +168,22 @@ describe('sunucu', () => {
       await host.next(admin(b.id));
       host.send({ type: 'set_admin', playerId: a.id });
       await host.next(admin(a.id));
+      // Süren oyunu kesme komutu yok; oyun başlayınca kimse çıkarılamaz
+      a.send({ type: 'admin', command: 'cancel' });
+      a.send({ type: 'admin', command: 'menu' });
+      expect(await host.next<any>((m) => m.type === 'admin' && m.command !== 'next')).toMatchObject({ command: 'menu' });
+      host.send({ type: 'phase', phase: 'game' });
+      await expect.poll(() => app2.room.phase).toBe('game');
+      a.send({ type: 'kick', playerId: b.id });
+      a.send({ type: 'ping' });
+      await a.next((m) => m.type === 'pong');
+      expect(app2.room.size).toBe(2);
+      host.send({ type: 'phase', phase: 'lobby' });
+      await expect.poll(() => app2.room.phase).toBe('lobby');
+      const closed = new Promise<number>((r) => b.ws.on('close', r));
+      a.send({ type: 'kick', playerId: b.id });
+      expect(await closed).toBe(CLOSE_KICKED);
+      await host.next((m) => m.type === 'players' && m.players.length === 1);
     } finally {
       base = prev;
       await app2.close();

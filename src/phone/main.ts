@@ -45,7 +45,7 @@ document.addEventListener('touchend', (e) => {
 
 net.onStatus = (s) => {
   renderOverlay(s);
-  if (s === 'full' || s === 'replaced') render(true);
+  if (s === 'full' || s === 'replaced' || s === 'kicked') render(true);
   syncPhotoFab();
 };
 net.onMessage = (msg) => {
@@ -60,6 +60,7 @@ net.onMessage = (msg) => {
       players = msg.players;
       const phaseChanged = phase !== msg.phase;
       phase = msg.phase;
+      playerList?.paint();
       if (phaseChanged) render(true);
       else if (phase === 'lobby' && !view) updateLobby();
       else {
@@ -111,12 +112,9 @@ const leaveButton = () => twoTap('admin-leave', 'Lobiye dön', 'Emin misin? Bir 
 
 /**
  * Yöneticinin geceyi bilgisayara dokunmadan yürütmesi için: klip, tablo ve özet ekranlarında üstte "Geç",
- * foto adımında ve tanıtımda "Lobiye dön", tanıtımda kendisi hazır olunca "Beklemeden başla", oyun sürerken "Oyunu iptal et", kürsüde yeni oyun düğmeleri.
+ * foto adımında ve tanıtımda "Lobiye dön", tanıtımda kendisi hazır olunca "Beklemeden başla", kürsüde yeni oyun düğmeleri. Oyun sürerken düğmesi yoktur: süren oyunu kesemez.
  */
 function syncAdmin() {
-  const playing = isAdmin() && phase !== 'lobby' && ((view?.screen === 'controls' && !view.practice) || (view?.screen === 'spectate' && !!view.playing));
-  // Oyun sürerken bu sık çağrılır: düğme parmağın altından sökülüp takılmasın
-  if (playing && document.querySelector('.admin-cancel')) return;
   document.querySelectorAll('.admin-only').forEach((e) => e.remove());
   if (!isAdmin() || !view || phase === 'lobby') return;
   const button = (cls: string, text: string, c: AdminCommand) => {
@@ -124,7 +122,6 @@ function syncAdmin() {
     b.onclick = () => command(c);
     return b;
   };
-  if (playing) document.body.append(twoTap('admin-only admin-cancel', 'Oyunu iptal et', 'Emin misin?', 'cancel'));
   if (view.screen === 'final' && view.over) {
     const row = el('div', 'admin-only admin-end');
     row.append(button('primary', 'Tekrar oyna', 'again'), button('primary ikinci', 'Başka oyun seç', 'menu'));
@@ -152,27 +149,65 @@ function syncAdmin() {
   }
 }
 
-/** Yöneticiliği devret: listeden bir isme dokun */
-function openAdminList() {
-  const wrap = el('div', 'photo-modal devret');
-  const close = () => wrap.remove();
-  wrap.append(el('h1', undefined, 'Yönetici kim olsun?'));
-  const others = players.filter((p) => p.connected && !p.fake && p.id !== net.playerId);
-  for (const p of others) {
-    const b = el('button', 'kisi');
-    b.innerHTML = avatarSvg(p);
-    b.append(el('span', undefined, p.name));
-    b.onclick = () => {
-      net.send({ type: 'set_admin', playerId: p.id });
-      close();
-    };
-    wrap.append(b);
-  }
-  if (!others.length) wrap.append(el('p', undefined, 'Henüz başka oyuncu yok.'));
-  const back = el('button', 'pp-done ghost', 'Vazgeç');
-  back.onclick = close;
-  wrap.append(back);
+/** Yöneticinin oyuncu listesi (yalnız lobide): yöneticiliği devret ya da birini çıkar */
+let playerList: { el: HTMLElement; paint(): void } | null = null;
+
+function closePlayerList() {
+  playerList?.el.remove();
+  playerList = null;
+}
+
+function openPlayerList() {
+  closePlayerList();
+  const wrap = el('div', 'photo-modal kisiler');
+  const list = el('div', 'kisi-list');
+  const back = el('button', 'pp-done ghost', 'Kapat');
+  back.onclick = closePlayerList;
+  wrap.append(el('h1', undefined, 'Oyuncular'), el('p', undefined, 'Oyuncu çıkarmak yalnız burada, oyunlar başlamadan önce olur.'), list, back);
+  /** "Çıkar"a bir kez dokunulan oyuncu: ikinci dokunuş çıkarır */
+  let armed = '';
+  let timer = 0;
+  let shown = '';
+  const paint = () => {
+    if (!isAdmin() || phase !== 'lobby') return closePlayerList();
+    const others = players.filter((p) => p.id !== net.playerId);
+    // Başkasının ufak değişikliğinde düğme parmağın altından sökülüp takılmasın
+    const key = JSON.stringify([armed, others.map((p) => [p.id, p.name, p.colorIndex, p.hat, p.connected])]);
+    if (key === shown) return;
+    shown = key;
+    list.replaceChildren(...others.map((p) => {
+      const row = el('div', `kisi${p.connected ? '' : ' off'}`);
+      row.innerHTML = avatarSvg(p);
+      row.append(el('span', undefined, p.name));
+      // Onay beklerken yalnız isim ve "Emin misin?": kimi çıkardığı tam okunsun
+      if (p.connected && !p.fake && armed !== p.id) {
+        const pass = el('button', undefined, 'Yönetici yap');
+        pass.onclick = () => {
+          net.send({ type: 'set_admin', playerId: p.id });
+          closePlayerList();
+        };
+        row.append(pass);
+      }
+      const kick = el('button', `cikar${armed === p.id ? ' emin' : ''}`, armed === p.id ? 'Emin misin?' : 'Çıkar');
+      kick.onclick = () => {
+        clearTimeout(timer);
+        if (armed === p.id) {
+          armed = '';
+          net.send({ type: 'kick', playerId: p.id });
+        } else {
+          armed = p.id;
+          timer = window.setTimeout(() => { armed = ''; paint(); }, 3000);
+        }
+        paint();
+      };
+      row.append(kick);
+      return row;
+    }));
+    if (!others.length) list.append(el('p', undefined, 'Henüz başka oyuncu yok.'));
+  };
+  playerList = { el: wrap, paint };
   document.body.append(wrap);
+  paint();
 }
 
 /** Bekleme/izleme ekranlarında "📸 Foto ekle (n/10)": foto yükleme açıkken (Wrapped'e kadar) */
@@ -214,7 +249,6 @@ function clear() {
   photoPanel?.destroy();
   photoPanel = null;
   app.innerHTML = '';
-  document.querySelector('.admin-cancel')?.remove(); // app'in dışında durur
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -358,7 +392,7 @@ function render(force = false): void {
     }
     controlsKey = k;
   } else controlsKey = '';
-  const key = net.status === 'full' || net.status === 'replaced' ? net.status : phase === 'lobby' && !view ? 'lobby' : JSON.stringify(view);
+  const key = net.status === 'full' || net.status === 'replaced' || net.status === 'kicked' ? net.status : phase === 'lobby' && !view ? 'lobby' : JSON.stringify(view);
   if (!force && key === renderedKey) return;
   renderedKey = key;
   clear();
@@ -366,6 +400,7 @@ function render(force = false): void {
   // Zemin, TV'deki oyunun rengi; <html>'de durur ki güvenli alan ve tarayıcı çubuğu da aynı renk olsun
   document.documentElement.dataset.game = view?.screen === 'controls' && view.game && phase !== 'lobby' ? view.game : '';
   paintBrowserBar();
+  if (net.status === 'kicked') return renderMessage('👋', 'Oyundan çıkarıldın', 'Yönetici seni oyundan çıkardı. Yanlışlıkla olduysa yeniden katılabilirsin.', 'Yeniden katıl');
   if (net.status === 'full') return renderMessage('🚪', 'Oda dolu', rejectedMessage, 'Tekrar dene');
   if (net.status === 'replaced') {
     return renderMessage('📱', 'Başka sekmede açıldı', 'Bu oyuncu başka bir sekmede ya da tarayıcıda açık.', 'Burada devam et');
@@ -536,8 +571,8 @@ function renderWalk() {
   const foot = el('div', 'walk-foot');
   const edit = el('button', undefined, 'Görünümümü değiştir');
   edit.onclick = () => net.send({ type: 'ready', ready: false });
-  const pass = el('button', 'pass', 'Yöneticiliği devret');
-  pass.onclick = openAdminList;
+  const pass = el('button', 'pass', 'Oyuncular');
+  pass.onclick = openPlayerList;
   foot.append(edit, pass);
   full.append(head, wrap, foot);
   app.append(full);
@@ -676,7 +711,7 @@ let overlayTimer = 0;
 function renderOverlay(s: NetStatus) {
   clearTimeout(overlayTimer);
   updateBar();
-  if (s === 'online' || s === 'full' || s === 'replaced') {
+  if (s === 'online' || s === 'full' || s === 'replaced' || s === 'kicked') {
     overlay.style.display = 'none';
     return;
   }

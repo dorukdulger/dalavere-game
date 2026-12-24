@@ -1,5 +1,5 @@
 import {
-  CLOSE_REPLACED, CLOSE_ROOM_FULL, WS_PHONE_PATH, type PhoneToServer, type ServerToPhone,
+  CLOSE_KICKED, CLOSE_REPLACED, CLOSE_ROOM_FULL, WS_PHONE_PATH, type PhoneToServer, type ServerToPhone,
 } from '../shared/protocol';
 
 const KEY = 'yp_playerId';
@@ -25,7 +25,7 @@ function save(id: string, key: string) {
 const PROBE_EVERY = 5000;
 const PROBE_WAIT = 4000;
 
-export type NetStatus = 'connecting' | 'online' | 'offline' | 'full' | 'replaced';
+export type NetStatus = 'connecting' | 'online' | 'offline' | 'full' | 'replaced' | 'kicked';
 
 /** Kopunca kendiliğinden bağlanır; aynı playerId ile aynı oyuncu olarak döner. */
 export class PhoneNet {
@@ -98,6 +98,7 @@ export class PhoneNet {
       this.ws = null;
       if (ev.code === CLOSE_ROOM_FULL) return this.setStatus('full');
       if (ev.code === CLOSE_REPLACED) return this.setStatus('replaced');
+      if (ev.code === CLOSE_KICKED) return this.setStatus('kicked');
       this.setStatus('offline');
       const delay = Math.min(3000, 300 * 2 ** this.retry++);
       this.timer = window.setTimeout(() => this.connectNow(), delay);
