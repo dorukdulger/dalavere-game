@@ -21,6 +21,9 @@ export class HostApp {
   /** Oyuncu başına yüklenen foto sayısı (2026 foto sunumu) */
   readonly photoCounts = new Map<string, number>();
   private debugPanel: DebugPanel | null = null;
+  /** Telefonlarda şu an duran ekranlar: herkese giden, sonra kişiye özel olanlar */
+  private allView: PhoneView | null = null;
+  private views = new Map<string, PhoneView>();
   /** Yarım kalan gece (lobide "Kaldığın yerden devam et") */
   saved: SavedNight | null = null;
 
@@ -54,8 +57,16 @@ export class HostApp {
             this.lobby.renderResume();
           }
           if (m.phase === 'game' && !this.flow) this.net.send({ type: 'phase', phase: 'lobby' });
-          // Sunucu oyun ortasında yeniden açıldı: gece TV'de sürüyor
-          else if (m.phase === 'lobby' && this.flow) this.net.send({ type: 'phase', phase: 'game' });
+          else if (this.flow) {
+            // Sunucu oyun ortasında yeniden açıldı: gece TV'de sürüyor
+            if (m.phase === 'lobby') {
+              this.net.send({ type: 'phase', phase: 'game' });
+              this.flow.onServerBack();
+            }
+            // Bağlantı yokken gönderilen ekranlar kaybolmuştu: telefonlar güncel ekrana dönsün
+            if (this.allView) this.net.send({ type: 'view_all', view: this.allView });
+            for (const [to, view] of this.views) this.net.send({ type: 'view', to, view });
+          }
           break;
         case 'players':
           this.setPlayers(m.players);
@@ -124,6 +135,8 @@ export class HostApp {
   toLobby(keepChoice = true) {
     this.flow?.destroy();
     this.flow = null;
+    this.views.clear();
+    this.allView = null;
     document.body.classList.remove('playing');
     this.net.send({ type: 'phase', phase: 'lobby' });
     if (!keepChoice) this.lobby.choice = null;
@@ -140,10 +153,13 @@ export class HostApp {
   }
 
   view(to: string, view: PhoneView) {
+    this.views.set(to, view);
     this.net.send({ type: 'view', to, view });
   }
 
   viewAll(view: PhoneView) {
+    this.views.clear();
+    this.allView = view;
     this.net.send({ type: 'view_all', view });
   }
 

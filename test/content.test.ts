@@ -1,4 +1,4 @@
-import { castSize, countOrder, renderPrompt, roundsFor, tallyVotes, topAnswers } from '../src/host/minigames/gossip';
+import { castSize, countOrder, okCountdown, renderPrompt, roundsFor, tallyVotes, topAnswers } from '../src/host/minigames/gossip';
 import { makeRng } from '../src/shared/rng';
 import { SUFFIXES } from '../src/shared/turkish';
 import { readFileSync } from 'node:fs';
@@ -104,5 +104,15 @@ describe('meme listesi ve oyunlar', () => {
     expect(renderPrompt('{1}, {2:in} ____ hareketinden nefret ediyor.', odd, { html: false })).toBe("Ayak yalarım, kanye west'in ____ hareketinden nefret ediyor.");
     const html = renderPrompt('{1} ____', [{ name: '<b>', color: '#f00' }], { html: true, answer: 'a&b' });
     expect(html).toBe('<span class="gossip-who" style="--c:#f00">&#60;b&#62;</span> <b class="fill">a&#38;b</b>');
+  });
+});
+
+describe('Dedikodu sonuç ekranı', () => {
+  it('geri sayım bağlıların yarısı TAMAM deyince ya da çok beklenince başlar', () => {
+    expect(okCountdown(0, 6, 10)).toBe(false);
+    expect(okCountdown(2, 6, 10)).toBe(false);
+    expect(okCountdown(3, 6, 10)).toBe(true);
+    expect(okCountdown(0, 6, 90)).toBe(true);
+    expect(okCountdown(0, 0, 10)).toBe(false);
   });
 });

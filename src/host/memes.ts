@@ -93,7 +93,7 @@ export class MemeManager {
   private lastInstant = -Infinity;
   /** Köşede çalan klibi kapatır; köşe boşsa null */
   private corner: (() => void) | null = null;
-  private current: { finish: () => void; video: HTMLVideoElement | null } | null = null;
+  private current: { finish: () => void; pause: (on: boolean) => void } | null = null;
   private preloaded = new Map<string, HTMLVideoElement>();
   private normalVolume = 0.5;
   private real: MediaClip[] = [];
@@ -416,7 +416,10 @@ export class MemeManager {
       this.sfx.setVolume(0.06); // tam ekran klipte oyun sesi kısılır
       let done = false;
       const max = Math.min(opts.maxSeconds ?? MAX_CLIP_SECONDS, MAX_CLIP_SECONDS);
-      const timer = window.setTimeout(() => finish(), (clip.kind === 'image' ? imageTime : max) * 1000);
+      // Duraklatınca (P) klibin süresi de durur; yoksa sıradaki klip duraklatılmışken başlardı
+      let left = (clip.kind === 'image' ? imageTime : max) * 1000;
+      let from = performance.now();
+      let timer = window.setTimeout(() => finish(), left);
       const finish = () => {
         if (done) return;
         done = true;
@@ -429,7 +432,19 @@ export class MemeManager {
         if (this.music) void this.music.play().catch(() => undefined);
         resolve(true);
       };
-      this.current = { finish, video };
+      const pause = (on: boolean) => {
+        if (done) return;
+        clearTimeout(timer);
+        if (on) left -= performance.now() - from;
+        else {
+          from = performance.now();
+          timer = window.setTimeout(finish, Math.max(0, left));
+        }
+        if (on) video?.pause();
+        else void video?.play().catch(() => undefined);
+        for (const a of box.getAnimations({ subtree: true })) if (on) a.pause(); else a.play();
+      };
+      this.current = { finish, pause };
       if (video) {
         video.onended = finish;
         video.onerror = finish; // bozuk klip: sessizce geç
@@ -588,10 +603,14 @@ export class MemeManager {
     this.current?.finish();
   }
 
+  private paused = false;
+
+  /** Duraklatma (P): klip süresiyle birlikte durur, köşe klibi kapanır, müzik susar */
   setPaused(paused: boolean) {
-    const v = this.current?.video;
-    if (!v) return;
-    if (paused) v.pause();
-    else void v.play().catch(() => undefined);
+    if (paused === this.paused) return;
+    this.paused = paused;
+    if (paused) this.stopInstant();
+    if (this.current) this.current.pause(paused);
+    else this.pauseMusic(paused); // tam ekran klipte müzik zaten susuk
   }
 }
