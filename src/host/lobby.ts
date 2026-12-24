@@ -365,9 +365,9 @@ export class Lobby {
       : t?.tell ? t.tell
       : this.stalls.stuck ? ['Halıdan bir çık', 'Sonra seçmek istediğinin önünde dur']
       : !boss ? ['Hoş geldiniz', 'QR kodu telefonunla okut']
-      : this.customPicking ? [`Sırayı ${boss.name} kuruyor`, 'Eklemek için oyunun önünde dur']
-      : this.choice ? [`${boss.name} başlatacak`, `${this.choice.kind === 'mixed' ? 'Oyun' : 'Tur'} sayısının, sonra Başlat’ın önünde dur`]
-      : [`Oyunu ${boss.name} seçiyor`, boss.fake ? 'Test: yön tuşlarıyla yürüt, bir tezgâhın önünde dur' : 'Bir tezgâhın önünde dur'];
+      : this.customPicking ? [`Sırayı ${boss.name} kuruyor`, 'Eklemek için oyunun önünde dur ya da tıkla']
+      : this.choice ? [`${boss.name} başlatacak`, `${this.choice.kind === 'mixed' ? 'Oyun' : 'Tur'} sayısının, sonra Başlat’ın önünde dur ya da tıkla`]
+      : [`Oyunu ${boss.name} seçiyor`, boss.fake ? 'Test: yön tuşlarıyla yürüt, bir tezgâhın önünde dur' : 'Bir tezgâhın önünde dur ya da fareyle tıkla'];
     el.querySelector('b')!.textContent = title;
     el.querySelector('span')!.textContent = text;
   }
@@ -377,7 +377,7 @@ export class Lobby {
     const on = e.target === canvas;
     const tile = this.stalls.hover(on ? new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2) : null, this.camera);
     canvas.style.cursor = tile ? 'pointer' : '';
-    if (e.type === 'click' && tile) this.stalls.choose(tile.id);
+    if (e.type === 'click' && tile) this.stalls.click(tile.id);
   };
 
   private onKey = (e: KeyboardEvent) => {

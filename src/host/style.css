@@ -34,7 +34,9 @@ button:focus-visible, select:focus-visible { outline: .2rem solid var(--altin); 
 .start-screen p { color: var(--muted); font-size: 1.4rem; font-weight: 600; margin: 1.8rem 0 0; }
 
 /* ---- Lobi: solda QR ve ayarlar, ortada meydan (oyunlar pazar tezgâhları), sağda katılımcı listesi ---- */
-.lobby { position: fixed; inset: 0; display: grid; grid-template-columns: 19rem 1fr 14.5rem; gap: 1.2rem; padding: 1.5rem; pointer-events: none; }
+.lobby { position: fixed; inset: 0; display: grid; grid-template-columns: 19rem 1fr 14.5rem; gap: 1.2rem; padding: 1.5rem; }
+/* #overlay > * kuralını geçsin: fare alttaki meydana ulaşmalı, tezgâhlar tıklanır */
+#overlay > .lobby { pointer-events: none; }
 .lobby .panel { max-height: calc(100vh - 3rem); overflow-y: auto; scrollbar-width: none; pointer-events: auto; background: var(--gece); border-radius: 1.4rem; padding: 1.3rem; align-self: start; }
 .lobby h1 { margin: 0 0 .3em; font-size: 2.28rem; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; color: var(--pembe); }
 .lobby .sub { color: var(--muted); margin: 0 0 1em; font-size: 1.15rem; font-weight: 600; }
