@@ -428,7 +428,15 @@ interface MiniGameResult {
 - Telefon `playerId` değerini ve katılınca aldığı gizli anahtarı `localStorage` içinde tutar. Koparsa otomatik bağlanır, ikisiyle aynı oyuncu olarak döner. Kimlikler herkese gittiği için anahtarsız gelen yeni oyuncu sayılır; foto yükleme ve silme de anahtarı ister.
 - Büyük ekran yalnız sunucunun çalıştığı bilgisayarda ya da terminalde yazan `?tv=` adresiyle açılır (`server/access.ts`). Yanlışlıkla açan telefona katılma bağlantısı gösterilir.
 - Girdi en fazla 30 Hz gönderilir. Her mesaj tam durumu taşır, kaybolan mesaj takılı düğme bırakmaz. Bağlantı kopunca girdi sıfırlanır.
-- Oyun ortasında kopan oyuncunun karakteri durur ve diğerleri gibi sıralanır. Tur başında bağlı değilse o tura girmez, 0 puan alır.
+- Oyun ortasında kopan oyuncunun karakteri durur ve diğerleri gibi sıralanır. Oyun başladığında bağlı değilse o tura girmez, 0 puan alır.
+- **Kimse beklerken kilitlenmesin (Aralık 24, kullanıcı: "tüm oyunlardaki flow'u etkileyebilecek durumlar"):**
+  - Tanıtım ekranı açıkken geri dönen ya da yeni gelen o oyuna girer (oyun onunla yeniden kurulur, Hazırım diyenler hazır kalır).
+  - Tanıtımda bağlı kişi 3'ün altına düşerse oyun kendi başlamaz; yönetici "Beklemeden başla" diyebilir.
+  - Oyunda bütün telefonlar birden koparsa oyun durur, biri dönünce sürer.
+  - Dedikodu sonucunda yarısı TAMAM deyince (ya da 90 sn sonra) kalanlar için 20 sn geri sayım başlar.
+  - Duraklatma (P) klibin süresini de durdurur. Basılı tutulan tuş ekranları art arda geçmez.
+  - Lobide kopup hiç dönmeyen, gecenin tablosuna girmez. Adını yazmadan gelen, oyun ortasında telefonundan yazabilir.
+  - TV'nin sunucuyla bağlantısı yenilenince telefonlara güncel ekranları yeniden gönderilir. Telefon 5 sn'de bir bağlantısını yoklar; ses gelmezse yeniden bağlanır.
 - Sonradan gelen oyuncu bir sonraki turda, 0 puanla katılır.
 - Tur arasında bağlı oyuncu 3'ün altına düşerse oyun bekler: "En az 3 kişi gerekli."
 - Gece başlarken (fotoğraf adımından sonra) ve her turdan sonra sunucuda `data/night.json`'a yazılır; yeni gece eski kaydı siler. Kayıt en çok 12 saat geçerlidir. Büyük ekran ya da sunucu yeniden başlarsa lobide "Kaldığın yerden devam et" çıkar: puanlar, sıradaki oyunlar ve oyuncular geri gelir. Gece bitince kayıt silinir.

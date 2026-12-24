@@ -72,6 +72,10 @@ describe('sunucu', () => {
     }
     expect(new Set(ids).size).toBe(MAX_PLAYERS);
 
+    // Uykudan dönen telefon bağlantının yaşadığını yoklar
+    phones[1]!.send({ type: 'ping' });
+    expect(await phones[1]!.next((m) => m.type === 'pong')).toEqual({ type: 'pong' });
+
     // 13.
     const extra = await phone();
     const rej = await extra.next<Extract<ServerToPhone, { type: 'rejected' }>>((m) => m.type === 'rejected');

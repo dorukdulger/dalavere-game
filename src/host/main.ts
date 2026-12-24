@@ -10,7 +10,11 @@ const start = document.createElement('div');
 start.className = 'start-screen';
 start.innerHTML = `<div><div class="yil">2026 → 2027</div><h1>Yılbaşı Partisi</h1><div class="tipler">${[0, 1, 2, 3, 5, 6, 7, 8].map((c, hat) => avatarSvg({ colorIndex: c, hat })).join('')}</div><div class="go">Başlat</div><p>Ses bu tıklamayla açılır · tam ekran için F11</p></div>`;
 document.body.append(start);
+// Kimse bilgisayara dokunmaz: ekran gece ortasında kararmasın (sekme gizlenince kilit düşer, dönünce yeniden alınır)
+const stayAwake = () => void navigator.wakeLock?.request('screen').catch(() => undefined);
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && stayAwake());
 const go = () => {
+  stayAwake();
   app.sfx.unlock();
   start.remove();
   app.sfx.join();

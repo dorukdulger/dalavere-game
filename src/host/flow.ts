@@ -185,6 +185,8 @@ export class Flow {
   private koz: string | null = null;
   private clipToken = 0;
   private destroyed = false;
+  /** Oyunlar bitti: özet, final, jenerik, kürsü */
+  private ended = false;
   private rng = makeRng(Date.now() & 0xffffffff);
   private onKey = (e: KeyboardEvent) => this.key(e);
   /** Test paneli: bir sonraki karede mini oyun hata fırlatmış gibi davran. */
@@ -199,7 +201,8 @@ export class Flow {
     else if (totalRounds > 1) app.saveNight(null);
     for (const p of app.players()) {
       this.everyone.set(p.id, p);
-      this.known.add(p.id);
+      // Lobide kopup hiç dönmeyen, gecenin tablosuna 0 puanlı sonuncu olarak girmesin
+      if (p.connected) this.known.add(p.id);
     }
     if (mode === 'mixed') this.show = new NightShow(app, this.rng, (id) => this.everyone.get(id));
     this.stopTicker = app.stage.addTicker((dt) => this.tick(dt));
@@ -207,13 +210,15 @@ export class Flow {
     void loadCredits().then((list) => (this.creditList = list));
     app.net.send({ type: 'phase', phase: 'game' });
     app.memes.newNight();
-    if (saved && this.party) app.net.send({ type: 'photos_open', open: true });
+    if (saved) this.openPhotos();
     void app.memes.refresh().then(() => app.memes.preload([...RESULT_SITUATIONS, ...gameIds.map((g) => `tanitim-${g.split('*')[0]}`)]));
     this.beginRound();
   }
 
   destroy() {
     this.destroyed = true;
+    this.pausedEl?.remove();
+    this.app.memes.setPaused(false);
     this.show?.close();
     this.slides?.stop();
     this.credits?.stop();
@@ -229,17 +234,21 @@ export class Flow {
     this.stopTicker();
     window.removeEventListener('keydown', this.onKey);
     this.screen.remove();
-    this.pausedEl?.remove();
+    this.holdEl?.remove();
   }
 
   // ------------------------------------------------------------ dış olaylar
   onPlayers(players: PlayerInfo[]) {
     for (const p of players) {
-      this.everyone.set(p.id, p);
-      if (!this.known.has(p.id)) {
-        // Sonradan gelen: bir sonraki turda 0 puanla katılır.
+      // Aynı nesne güncellenir: süren oyun da yeni adı görür
+      const old = this.everyone.get(p.id);
+      if (old) Object.assign(old, p);
+      else this.everyone.set(p.id, p);
+      if (!this.known.has(p.id) && p.connected) {
+        // Sonradan gelen: tanıtımdaysa bu oyuna (tick), değilse sıradakine 0 puanla katılır.
         this.known.add(p.id);
-        if (this.step === 'photos') this.app.view(p.id, { screen: 'photos', max: PHOTO_MAX_PER_PLAYER });
+        if (this.ended) this.app.view(p.id, { screen: 'watch' });
+        else if (this.step === 'photos') this.app.view(p.id, { screen: 'photos', max: PHOTO_MAX_PER_PLAYER });
         else this.app.view(p.id, { screen: 'spectate', title: 'Hoş geldin!', message: 'Bir sonraki turda katılacaksın. O zamana kadar tepki gönder:', intro: this.step === 'intro' });
       }
     }
@@ -275,6 +284,7 @@ export class Flow {
 
   onInput(id: string, input: PlayerInput) {
     if (this.step !== 'play' || !this.game || this.paused) return;
+    if (!this.participants.includes(id)) return;
     if (this.everyone.get(id)?.fake) return; // sahte telefonu otopilot sürer
     try {
       this.game.onInput(id, input);
@@ -287,10 +297,11 @@ export class Flow {
   private tick(dt: number) {
     if (this.paused) return;
     if (this.step === 'waiting') {
-      if (this.connectedIds().length >= MIN_PLAYERS) this.beginRound();
+      if (this.connectedIds().length >= MIN_PLAYERS) this.afterWait();
       return;
     }
     if (this.step === 'play' && this.game) {
+      if (this.allGone()) return;
       try {
         if (this.crashNext) {
           this.crashNext = false;
@@ -310,7 +321,16 @@ export class Flow {
       return;
     }
     if (this.step === 'final' || this.step === 'clip' || this.step === 'wrapped') return;
-    if (this.step === 'show') return this.show?.update(dt);
+    if (this.step === 'show') {
+      try {
+        this.show?.update(dt);
+      } catch (err) {
+        // Sahnedeki hata geceyi kilitlemesin: o adım geçilir
+        console.error('Yarışma programı hatası:', err);
+        this.show?.skip();
+      }
+      return;
+    }
     if (this.step === 'photos') {
       this.timer -= dt;
       const clock = Math.max(0, Math.ceil(this.timer));
@@ -325,6 +345,8 @@ export class Flow {
       // Süre yok: oyun hazır ve herkes "Hazırım" deyince (sahte ve kopuk oyuncular hazır sayılır) başlar
       if (!this.initDone) return;
       if (!this.introGo) {
+        // Seçim anında kopuk olan ya da yeni gelen bu oyunu kaçırmasın: oyun onunla yeniden kurulur
+        if (this.connectedIds().some((id) => !this.participants.includes(id))) return this.setUpGame(this.turn, true);
         if (!this.allReady()) return;
         this.introGo = true;
         this.timer = INTRO_GO;
@@ -537,8 +559,14 @@ export class Flow {
   }
 
   private key(e: KeyboardEvent) {
+    // Basılı tutulan tuş ekranları art arda geçmesin
+    if (e.repeat) {
+      if (e.key === ' ') e.preventDefault();
+      return;
+    }
     if (e.key === 'p' || e.key === 'P') {
       this.paused = !this.paused;
+      if (this.paused) this.app.sfx.engine(false);
       this.app.memes.setPaused(this.paused);
       this.show?.setPaused(this.paused);
       this.slides?.pause(this.paused);
@@ -555,6 +583,7 @@ export class Flow {
       }
     } else if (e.key === ' ') {
       e.preventDefault();
+      if (this.paused) return;
       // Tanıtımda Boşluk oyunu başlatmaz: herkes "Hazırım" demeli (kopuk oyuncular zaten hazır sayılır; takılırsa Escape)
       this.skipStep();
     } else if (e.key === 'Escape') {
@@ -649,9 +678,23 @@ export class Flow {
     this.photosDone.clear();
     this.app.photoCounts.clear();
     // Yeni gece: önceki gecenin fotoları silinir, yükleme açılır (Wrapped'e kadar açık kalır)
-    this.app.net.send({ type: 'photos_open', open: true, reset: true });
+    this.openPhotos(true);
     for (const pid of this.known) this.app.view(pid, { screen: 'photos', max: PHOTO_MAX_PER_PLAYER });
     this.renderPhotoStep();
+  }
+
+  /** Foto yükleme açık mı (Wrapped'e kadar) */
+  private photosOpen = false;
+
+  private openPhotos(reset = false) {
+    if (!this.party) return;
+    this.photosOpen = true;
+    this.app.net.send({ type: 'photos_open', open: true, reset });
+  }
+
+  /** Sunucu yeniden açıldı: yükleme kapalı başlar */
+  onServerBack() {
+    if (this.photosOpen) this.openPhotos();
   }
 
   /** Bekleme gereken oyuncular: bağlı gerçek telefonlar (sahteler foto koymadan geçer) */
@@ -709,12 +752,7 @@ export class Flow {
     }
     // Daha ilk oyun bitmeden TV yenilenirse gece baştan sürsün
     if (this.round === 0) this.save(0);
-    if (this.connectedIds().length < MIN_PLAYERS) {
-      this.step = 'waiting';
-      this.setScreen(`<div class="banner dim"><h1>Bekliyoruz</h1><p>En az ${MIN_PLAYERS} kişi gerekli.<br>Kopan telefonlar geri gelince devam ediyoruz.</p></div>`);
-      this.app.viewAll({ screen: 'wait', title: `En az ${MIN_PLAYERS} kişi gerekli`, message: 'Birileri geri bağlanınca devam ediyoruz.' });
-      return;
-    }
+    if (this.tooFew(() => this.beginRound())) return;
     if (this.show) return this.beginShowRound();
     if (this.last3At(this.round)) {
       this.announcedLast3 = true;
@@ -738,6 +776,37 @@ export class Flow {
       if (this.playClips([{ id: 'son-tur', caption: this.party ? 'SON OYUN' : 'SON TUR' }], () => this.prepareGame())) return;
     }
     this.prepareGame();
+  }
+
+  private afterWait: () => void = () => this.beginRound();
+
+  /** Yeterli kişi yoksa bekleme ekranı; tamamlanınca then */
+  private tooFew(then: () => void): boolean {
+    if (this.connectedIds().length >= MIN_PLAYERS) return false;
+    this.afterWait = then;
+    this.step = 'waiting';
+    this.setScreen(`<div class="banner dim"><h1>Bekliyoruz</h1><p>En az ${MIN_PLAYERS} kişi gerekli.<br>Kopan telefonlar geri gelince devam ediyoruz.</p></div>`);
+    this.app.viewAll({ screen: 'wait', title: `En az ${MIN_PLAYERS} kişi gerekli`, message: 'Birileri geri bağlanınca devam ediyoruz.' });
+    return true;
+  }
+
+  private holdEl: HTMLElement | null = null;
+
+  /** Oyunda bütün telefonlar birden koptuysa (Wi-Fi gitti) oyun durur, biri dönünce sürer */
+  private allGone(): boolean {
+    const real = this.participants.filter((id) => !this.everyone.get(id)?.fake);
+    const gone = real.length > 0 && real.every((id) => !this.everyone.get(id)?.connected);
+    if (gone && !this.holdEl) {
+      this.app.sfx.engine(false);
+      this.holdEl = document.createElement('div');
+      this.holdEl.className = 'paused';
+      this.holdEl.innerHTML = '<div>Telefonlar koptu<small>Biri geri bağlanınca oyun kaldığı yerden sürer</small></div>';
+      document.body.append(this.holdEl);
+    } else if (!gone && this.holdEl) {
+      this.holdEl.remove();
+      this.holdEl = null;
+    }
+    return gone;
   }
 
   /** Son üç oyunun klibi: sonuncudan birinciye mesaj. Sonuncu ya da birinci tek kişi değilse yalnız puan duyurusu */
@@ -806,10 +875,20 @@ export class Flow {
     return this.party ? 'oyun' : 'tur';
   }
 
-  private prepareGame() {
-    this.participants = this.connectedIds();
+  private turn = '';
+
+  private prepareGame(): void {
+    if (this.tooFew(() => this.prepareGame())) return;
+    this.setUpGame(this.nextGameId());
+  }
+
+  /** again: tanıtım ekranı açıkken aynı oyun, yeni gelenlerle baştan kurulur (Hazırım diyenler hazır kalır) */
+  private setUpGame(turn: string, again = false): void {
+    const before = again ? this.participants : [];
+    if (again) this.disposeGame();
+    this.turn = turn;
+    this.participants = [...new Set([...before, ...this.connectedIds()])];
     const players = this.participants.map((id) => this.everyone.get(id)!);
-    const turn = this.nextGameId();
     const entry = gameById(turn);
     if (!entry) return this.skipRound('Uygun mini oyun yok');
     let game: MiniGame;
@@ -906,6 +985,7 @@ export class Flow {
         if (this.game === game) this.fail(err);
       },
     );
+    if (again) return this.showIntro(game, true);
     const introSit = `tanitim-${game.id}`;
     if (this.introDue(game.id)) {
       this.seenIntro.add(game.id);
@@ -915,11 +995,11 @@ export class Flow {
     this.showIntro(game);
   }
 
-  private showIntro(game: MiniGame) {
+  private showIntro(game: MiniGame, keepReady = false) {
     if (this.game !== game) return;
     this.step = 'intro';
     this.timer = 0;
-    this.introReady.clear();
+    if (!keepReady) this.introReady.clear();
     this.introGo = false;
     const mult = multiplierFor(this.round, this.totalRounds);
     const hold = gameById(game.id)?.hold;
@@ -940,10 +1020,14 @@ export class Flow {
     this.renderReady();
   }
 
-  /** Tanıtımda hazır sayılır mı: "Hazırım" dedi, sahte telefon, ya da bağlantısı kopuk */
+  /**
+   * Tanıtımda hazır sayılır mı: "Hazırım" dedi, sahte telefon, ya da bağlantısı kopuk. Oyuna yetecek kişi bağlı
+   * değilse kopuklar beklenir: Wi-Fi bir an gidince oyun kimse yokken başlamasın.
+   */
   private isReady(pid: string): boolean {
     const p = this.everyone.get(pid);
-    return this.introReady.has(pid) || !p || p.fake || !p.connected;
+    if (this.introReady.has(pid) || !p || p.fake) return true;
+    return !p.connected && this.participants.filter((id) => this.everyone.get(id)?.connected).length >= MIN_PLAYERS;
   }
 
   private allReady(): boolean {
@@ -1221,7 +1305,9 @@ export class Flow {
    */
   private showFinal() {
     this.disposeGame();
+    this.ended = true;
     if (this.party) {
+      this.photosOpen = false;
       // Foto yükleme kapanır; sunum gelene kadar (Wrapped boyunca) fotolar önden indirilir
       this.app.net.send({ type: 'photos_open', open: false });
       this.photosPreload = fetch(tvUrl('/api/photos'), { cache: 'no-store' })
@@ -1470,6 +1556,8 @@ export class Flow {
       }
     }
     this.hud.innerHTML = '';
+    this.holdEl?.remove();
+    this.holdEl = null;
     this.app.sfx.engine(false);
     this.stopInstants();
     this.app.memes.stopMusic();

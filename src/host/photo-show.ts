@@ -31,6 +31,7 @@ export interface ShowMusic {
 }
 
 const INTRO_SECONDS = 3.5;
+const PRELOAD_MAX_MS = 45_000;
 const MOSAIC_SECONDS = 5;
 const FADE_MS = 600;
 
@@ -53,7 +54,8 @@ export async function preloadPhotos(list: PhotoInfo[], name: (pid: string) => st
       }
     }
   };
-  await Promise.all(Array.from({ length: 4 }, worker));
+  // Bir foto takılırsa gece onu beklemesin
+  await Promise.race([Promise.all(Array.from({ length: 4 }, worker)), new Promise((r) => setTimeout(r, PRELOAD_MAX_MS))]);
   return out.filter((x): x is ShowPhoto => !!x);
 }
 

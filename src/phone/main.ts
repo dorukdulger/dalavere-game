@@ -51,6 +51,7 @@ net.onStatus = (s) => {
 net.onMessage = (msg) => {
   switch (msg.type) {
     case 'welcome':
+    case 'pong':
       break;
     case 'rejected':
       rejectedMessage = msg.message;
@@ -251,6 +252,26 @@ function paintBrowserBar() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', `rgb(${r}, ${gr}, ${b})`);
 }
 
+/** Geceye sonradan katılan isim ekranını görmez: adı hâlâ "Oyuncu 9" ise yazabilsin */
+function nameField(): HTMLElement | null {
+  if (!/^Oyuncu \d+$/.test(me()?.name ?? '')) return null;
+  const box = el('label', 'name-box gec-isim');
+  const input = el('input', 'name-input');
+  input.maxLength = NAME_MAX_LENGTH;
+  input.autocomplete = 'off';
+  input.enterKeyHint = 'done';
+  input.placeholder = me()!.name;
+  input.onchange = () => {
+    const name = input.value.trim();
+    if (name) net.send({ type: 'profile', name });
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') input.blur();
+  });
+  box.append(el('span', undefined, 'İsmini yaz'), input);
+  return box;
+}
+
 /** Tanıtım kartı: ne yapacağın + kocaman "Hazırım". Kontrollerin üstünü örter; oyun başlayınca kalkar. */
 function setIntroCard(full: HTMLElement, v: ControlsScreen) {
   let card = full.querySelector<HTMLElement>('.intro-card');
@@ -262,6 +283,12 @@ function setIntroCard(full: HTMLElement, v: ControlsScreen) {
       const li = el('li');
       li.innerHTML = markHtml(line);
       list.append(li);
+    }
+    const name = nameField();
+    if (name) {
+      const li = el('li');
+      li.append(name);
+      list.prepend(li);
     }
     const btn = el('button', 'ready-btn');
     btn.append(el('span'), el('small'));
@@ -366,6 +393,8 @@ function render(force = false): void {
     }
     case 'spectate': {
       const c = appendCenter('', view.title, view.message ?? 'Ekrana tepki gönder:');
+      const name = nameField();
+      if (name) c.append(name);
       const row = el('div', 'emoji-row');
       for (const e of EMOJIS) {
         const b = el('button', undefined, e);

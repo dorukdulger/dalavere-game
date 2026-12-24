@@ -152,9 +152,12 @@ export type PhoneToServer =
   | { type: 'admin'; command: AdminCommand }
   | { type: 'set_admin'; playerId: string }
   /** Foto adımında "Bitti" ya da "Fotoğrafım yok, geç" */
-  | { type: 'photos_done' };
+  | { type: 'photos_done' }
+  /** Bağlantı gerçekten yaşıyor mu (uykudan dönen telefonda ölü soket açık görünebilir) */
+  | { type: 'ping' };
 
 export type ServerToPhone =
+  | { type: 'pong' }
   | { type: 'welcome'; playerId: string; key: string; resumed: boolean }
   | { type: 'rejected'; reason: 'room_full'; message: string }
   | { type: 'players'; players: PlayerInfo[]; phase: Phase }

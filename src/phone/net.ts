@@ -22,6 +22,9 @@ function save(id: string, key: string) {
   }
 }
 
+const PROBE_EVERY = 5000;
+const PROBE_WAIT = 4000;
+
 export type NetStatus = 'connecting' | 'online' | 'offline' | 'full' | 'replaced';
 
 /** Kopunca kendiliğinden bağlanır; aynı playerId ile aynı oyuncu olarak döner. */
@@ -34,13 +37,33 @@ export class PhoneNet {
   private ws: WebSocket | null = null;
   private retry = 0;
   private timer = 0;
+  /** Sunucudan en son ne zaman ses geldi */
+  private heard = 0;
 
   constructor() {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.status === 'offline') this.connectNow();
+      if (document.visibilityState !== 'visible') return;
+      if (this.status === 'offline') this.connectNow();
+      else this.probe();
     });
+    window.setInterval(() => this.probe(), PROBE_EVERY);
     window.addEventListener('online', () => this.status === 'offline' && this.connectNow());
     window.addEventListener('pageshow', () => this.status === 'offline' && this.connectNow());
+  }
+
+  /** Ekran kilidinden dönünce soket ölü olduğu hâlde açık görünebilir: ses gelmezse beklemeden yeniden bağlan */
+  private probe() {
+    const ws = this.ws;
+    if (!ws || this.status !== 'online' || document.visibilityState !== 'visible') return;
+    const sent = performance.now();
+    this.send({ type: 'ping' });
+    window.setTimeout(() => {
+      if (this.ws !== ws || this.heard >= sent || document.visibilityState !== 'visible') return;
+      this.ws = null;
+      ws.close();
+      this.setStatus('offline');
+      this.connectNow();
+    }, PROBE_WAIT);
   }
 
   connectNow() {
@@ -54,6 +77,7 @@ export class PhoneNet {
       this.send({ type: 'hello', playerId: this.playerId, key: this.key });
     };
     ws.onmessage = (ev) => {
+      this.heard = performance.now();
       let msg: ServerToPhone;
       try {
         msg = JSON.parse(String(ev.data));

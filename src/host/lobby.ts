@@ -247,7 +247,7 @@ export class Lobby {
       list.push(...this.row(options.map((r) => ({ id: `r${r}`, title: `${r} ${unit}`, sub: `${c.kind === 'mixed' && r === MINI_GAMES.length ? 'Her oyun bir kez · ' : ''}~${minutes(r, c.kind === 'single' ? c.id : undefined)} dk`, color, ghost: r !== this.rounds, on: r === this.rounds, pick: () => this.setRounds(r) })), 'post'));
     }
     const can = this.canStart();
-    list.push(this.front(0, 11, { id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} ${c.kind === 'mixed' ? 'oyun' : 'tur'}` : undefined, color: PEMBE, disabled: !can, hold: 2, pick: () => this.start() }));
+    list.push(this.front(0, 11, { id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} ${c.kind === 'mixed' ? 'oyun' : 'tur'}${this.wipes(c) ? ' · yarım kalan gece silinir' : ''}` : undefined, color: PEMBE, disabled: !can, hold: 2, pick: () => this.start() }));
     list.push(this.front(-11.5, 7.5, { id: 'back', title: c.kind === 'custom' ? '← Sırayı düzenle' : '← Geri', color: MAVI, ghost: true, pick: () => this.goBack() }));
     if (c.kind === 'custom') list.push(this.front(11.5, 7.5, { id: 'home', title: 'Ana menü', color: MAVI, ghost: true, tell: ['Ana menüye dön', 'Kurduğun sıra silinir'], pick: () => this.setChoice(null) }));
     if (c.kind === 'single' && c.id === 'expensive-car') {
@@ -340,13 +340,20 @@ export class Lobby {
     this.renderChoice();
   }
 
+  /** Gecenin kaç oyunluk olduğu. Tek oyunda aksiyon: turlar oyunun içinde, gece tek oyunluk */
+  private turns(c: GameChoice): number {
+    return c.kind === 'mixed' ? this.rounds : c.kind === 'custom' ? this.gameIds().length : inner(c.id) ? 1 : this.rounds;
+  }
+
+  /** Başlatmak yarım kalan geceyi siler mi (tek oyunluk deneme silmez) */
+  private wipes(c: GameChoice): boolean {
+    return !!this.app.saved?.night && this.turns(c) > 1;
+  }
+
   private start() {
     const c = this.choice;
     if (!c || !this.canStart()) return;
-    const ids = this.gameIds();
-    // Tek oyunda aksiyon: turlar oyunun içinde, gece tek oyunluk
-    const turns = c.kind === 'mixed' ? this.rounds : c.kind === 'custom' ? ids.length : inner(c.id) ? 1 : this.rounds;
-    this.app.startGame(turns, ids, c.kind);
+    this.app.startGame(this.turns(c), this.gameIds(), c.kind);
   }
 
   /** Meydanın üstündeki tek satır: yönetici ne yapacak, ya da üstünde durduğu oyunun kuralı */

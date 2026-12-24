@@ -120,6 +120,13 @@ export function countOrder(votes: number[], shuffle: (a: number[]) => number[]):
   return [...shuffle(rest), last];
 }
 
+/** Sonuç ekranı: geri sayım (sn) ve kimse basmasa da başladığı an */
+const OK_LEFT = 20;
+const OK_LATEST = 90;
+
+/** Kalanlar için geri sayım başlasın mı: bağlıların yarısı TAMAM dedi ya da çok beklendi */
+export const okCountdown = (ok: number, connected: number, elapsed: number) => (ok > 0 && ok * 2 >= connected) || elapsed >= OK_LATEST;
+
 type Phase = 'idle' | 'write' | 'vote' | 'results';
 
 export class Gossip extends PartyGame {
@@ -191,8 +198,14 @@ export class Gossip extends PartyGame {
       steps.push({ duration: VOTE, timer: true, enter: () => this.startVote(), done: () => this.everyone((pid) => this.votes.has(pid) || !this.canVote(pid)) });
       const count: PartyStep = { duration: 2, enter: () => (count.duration = this.startCount()), tick: (_dt, t) => this.countTick(t) };
       steps.push(count);
-      // Süre yok: herkes TAMAM deyince (bağlantısı kopan beklenmez) sonraki cümle
-      steps.push({ duration: Infinity, enter: () => this.showResults(), done: () => this.everyone((pid) => this.oks.has(pid)) });
+      // Herkes TAMAM deyince (bağlantısı kopan beklenmez) sonraki cümle. Telefonunu bırakıp giden biri oyunu
+      // kilitlemesin: yarısı TAMAM deyince kalanlar için geri sayım başlar
+      steps.push({
+        duration: Infinity,
+        enter: () => this.showResults(),
+        tick: (dt, t) => this.okTick(dt, t),
+        done: () => this.okLeft <= 0 || this.everyone((pid) => this.oks.has(pid)),
+      });
     }
     return steps;
   }
@@ -371,6 +384,7 @@ export class Gossip extends PartyGame {
   // ------------------------------------------------------------ 5) sonuç: kim neyi yazdı, kime kim oy verdi
   private showResults() {
     this.newStep('results');
+    this.okLeft = Infinity;
     this.gained.clear();
     for (const p of this.players) {
       const n = this.voters.get(p.id)?.length ?? 0;
@@ -420,12 +434,32 @@ export class Gossip extends PartyGame {
     return this.voters.get(pid)?.length ?? 0;
   }
 
+  /** Kalanlar için geri sayım (sn); başlamadıysa Infinity */
+  private okLeft = Infinity;
+
+  private okTick(dt: number, t: number) {
+    const on = this.players.filter((p) => this.ctx.isConnected(p.id));
+    const ok = on.filter((p) => this.oks.has(p.id)).length;
+    const before = Math.ceil(this.okLeft);
+    if (this.okLeft !== Infinity) this.okLeft -= dt;
+    else if (okCountdown(ok, on.length, t)) this.okLeft = OK_LEFT;
+    if (Math.ceil(this.okLeft) !== before) this.renderOkText();
+  }
+
+  private renderOkText() {
+    const wait = this.main.querySelector('.gr-wait');
+    const n = this.players.filter((p) => this.oks.has(p.id)).length;
+    if (wait) {
+      wait.textContent = this.okLeft === Infinity
+        ? `Telefondan TAMAM deyince sonraki cümleye geçiyoruz (${n}/${this.players.length})`
+        : `${n}/${this.players.length} TAMAM · ${Math.max(0, Math.ceil(this.okLeft))} sn sonra devam`;
+    }
+  }
+
   /** TV'de kimler TAMAM dedi */
   private renderOks() {
     this.renderChips((pid) => (this.oks.has(pid) ? '✅' : !this.ctx.isConnected(pid) ? '📴' : '⏳'));
-    const wait = this.main.querySelector('.gr-wait');
-    const n = this.players.filter((p) => this.oks.has(p.id)).length;
-    if (wait) wait.textContent = `Telefondan TAMAM deyince sonraki cümleye geçiyoruz (${n}/${this.players.length})`;
+    this.renderOkText();
   }
 
   /** Telefonda bu turun sonucu: kazanılan puan, sana kim oy verdi (en üstte, renkli), cevabın, kime oy verdin */
