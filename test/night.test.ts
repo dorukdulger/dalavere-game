@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
+import { Access } from '../src/server/access';
 import { createApp } from '../src/server/app';
 import { Room } from '../src/server/room';
 import { NIGHT_MAX_AGE_MS, parseNight, parseSaved, type NightSave } from '../src/shared/night';
@@ -96,7 +97,7 @@ describe('sunucu geceyi diske yazar ve açılışta geri verir', () => {
     app = await start();
     h = await talk(app.port, WS_HOST_PATH, { type: 'host_hello' }, 'host_welcome');
     expect(h.msg.saved.night).toEqual(night());
-    const p = await talk(app.port, WS_PHONE_PATH, { type: 'hello', playerId: 'a' }, 'welcome');
+    const p = await talk(app.port, WS_PHONE_PATH, { type: 'hello', playerId: 'a', key: (await Access.load(join(root, 'data', 'secret'), () => undefined)).playerKey('a') }, 'welcome');
     expect(p.msg).toMatchObject({ playerId: 'a', resumed: true });
     expect(app.room.get('a')!.name).toBe('Ayşe');
     h.ws.send(JSON.stringify({ type: 'save_night', night: null }));

@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { contentBox, frameSignature, type FramePicks } from '../src/shared/film-frames';
+import { installHint } from './install-hint';
 
 const OUT = join(process.cwd(), 'content', 'frames');
 /** Hangi klasör hangi seçimden çıktı: seçim değişince yalnız o film yenilenir */
@@ -67,7 +68,7 @@ async function extract(slug: string, pick: FramePicks[string]) {
 async function main() {
   const missing = ['yt-dlp', 'ffmpeg'].filter((c) => spawnSync(c, [c === 'ffmpeg' ? '-version' : '--version'], { stdio: 'ignore' }).status !== 0);
   if (missing.length) {
-    console.log(`❌ Eksik araç: ${missing.join(', ')}. Kur: winget install Gyan.FFmpeg yt-dlp.yt-dlp (sonra terminali yeniden aç)`);
+    console.log(`❌ Eksik araç: ${missing.join(', ')}. ${installHint(missing)}`);
     console.log('   (Karesiz de oynanır: kareler yerine emoji soruları gelir.)');
     process.exit(1);
   }

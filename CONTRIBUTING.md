@@ -15,7 +15,7 @@ The maintainer reviews and merges every pull request. Please keep each pull requ
 
 ## Running it locally
 
-You need [Node.js 20+](https://nodejs.org).
+You need [Node.js 22.12+](https://nodejs.org).
 
 ```sh
 npm install
@@ -24,6 +24,7 @@ npm run dev
 
 - Big screen: open `http://localhost:3000/?debug=1`. The debug panel lets you add fake players and start any mini game directly.
 - Meme clips (optional): `npm run memes:download` installs our ready-made pack, no extra tools needed. To build your own set instead, edit `content/memes.txt` and run `npm run memes`. The game also works with no clips at all.
+- Film stills (optional): `npm run frames` needs `ffmpeg` and `yt-dlp` (`winget install Gyan.FFmpeg yt-dlp.yt-dlp` on Windows, `brew install ffmpeg yt-dlp` on macOS).
 - Phones: scan the QR code in the lobby, or run `npm run phones -- 8` to connect 8 fake phones.
 
 ## Before you open a pull request

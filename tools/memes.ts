@@ -15,6 +15,7 @@ import { dirname, join } from 'node:path';
 import {
   ALL_SITUATIONS, INSTANT_SITUATIONS, lineSignature, parseMemesTxt, type MemeLine,
 } from '../src/shared/memes';
+import { installHint } from './install-hint';
 
 const ROOT = process.cwd();
 const LIST = join(ROOT, 'content', 'memes.txt');
@@ -49,7 +50,7 @@ const VIDEO_FILTER = "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_r
 const ENCODE = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-ar', '44100', '-ac', '2', '-movflags', '+faststart'];
 
 async function placeholders() {
-  if (!has('ffmpeg')) return console.log('❌ ffmpeg bulunamadı. Kur: winget install Gyan.FFmpeg');
+  if (!has('ffmpeg')) return console.log(`❌ ffmpeg bulunamadı. ${installHint(['ffmpeg'])}`);
   const font = ['C:/Windows/Fonts/arialbd.ttf', 'C:/Windows/Fonts/arial.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'].find((f) => existsSync(f));
   let ok = 0;
   for (const sit of ALL_SITUATIONS) {
@@ -78,7 +79,7 @@ async function main() {
   if (args.includes('--placeholders')) return placeholders();
   const missing = ['yt-dlp', 'ffmpeg'].filter((c) => !has(c));
   if (missing.length) {
-    console.log(`❌ Eksik araç: ${missing.join(', ')}. Kur: winget install Gyan.FFmpeg yt-dlp.yt-dlp (sonra terminali yeniden aç)`);
+    console.log(`❌ Eksik araç: ${missing.join(', ')}. ${installHint(missing)}`);
     process.exit(1);
   }
   const { entries, errors } = parseMemesTxt(readFileSync(LIST, 'utf8'));

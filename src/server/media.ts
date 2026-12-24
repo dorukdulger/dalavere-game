@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 import { humanize, imageSeconds } from '../shared/memes';
 
 async function exists(f: string): Promise<boolean> {
@@ -104,10 +105,10 @@ export async function serveMedia(root: string, pathname: string, req: IncomingMe
       return true;
     }
     res.writeHead(206, { 'content-type': type, 'content-length': end - start + 1, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'cache-control': 'no-cache' });
-    createReadStream(file, { start, end }).pipe(res);
+    pipeline(createReadStream(file, { start, end }), res, () => undefined); // telefon ya da TV yarıda bırakırsa dosya da kapanır
     return true;
   }
   res.writeHead(200, { 'content-type': type, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': 'no-cache' });
-  createReadStream(file).pipe(res);
+  pipeline(createReadStream(file), res, () => undefined);
   return true;
 }

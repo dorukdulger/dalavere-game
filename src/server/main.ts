@@ -11,6 +11,7 @@ console.log('');
 console.log('  🎄 Yılbaşı Partisi çalışıyor' + (prod ? '' : ' (geliştirme modu)'));
 console.log(`  Büyük ekran : http://localhost:${app.port}/`);
 console.log(`  Telefonlar  : http://${best?.ip ?? 'localhost'}:${app.port}/play`);
+console.log(`  Başka cihaz : http://${best?.ip ?? 'localhost'}:${app.port}/?tv=${app.tvKey}  (büyük ekran bu bilgisayar değilse)`);
 console.log(`  Test paneli : http://localhost:${app.port}/?debug=1`);
 console.log('');
 

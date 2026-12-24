@@ -3,6 +3,7 @@
  * Foto telefonda küçültülür (uzun kenar 1920, EXIF yönü uygulanır) ve webp (olmazsa jpeg) olarak gönderilir;
  * sunucu webp'ye çevirip saklar. Yüklemeler sırayla yapılır, düşen bir kez yeniden denenir.
  */
+import { PLAYER_KEY_HEADER } from '../shared/protocol';
 import { PHOTO_MAX_EDGE, PHOTO_MAX_PER_PLAYER, type PhotoInfo } from '../shared/photos';
 
 export interface PhotoState {
@@ -85,7 +86,7 @@ export class PhotoUploader {
   private busy = false;
   private listeners = new Set<() => void>();
 
-  constructor(private pid: () => string | null) {}
+  constructor(private me: () => { id: string; key: string } | null) {}
 
   onChange(fn: () => void): () => void {
     this.listeners.add(fn);
@@ -142,11 +143,11 @@ export class PhotoUploader {
   }
 
   async remove(id: string): Promise<void> {
-    const pid = this.pid();
-    if (!pid) return;
+    const me = this.me();
+    if (!me) return;
     this.state = { ...this.state, mine: this.state.mine.filter((m) => m.id !== id) };
     this.changed();
-    await fetch(`/api/photos/${encodeURIComponent(id)}?pid=${encodeURIComponent(pid)}`, { method: 'DELETE' }).catch(() => undefined);
+    await fetch(`/api/photos/${encodeURIComponent(id)}?pid=${encodeURIComponent(me.id)}`, { method: 'DELETE', headers: { [PLAYER_KEY_HEADER]: me.key } }).catch(() => undefined);
   }
 
   /** Sırayla: küçült → yükle (telefonun belleği ve ağı yorulmasın) */
@@ -183,14 +184,14 @@ export class PhotoUploader {
   }
 
   private async upload(blob: Blob): Promise<{ ok: true; photo: PhotoInfo } | { ok: false; error: string }> {
-    const pid = this.pid();
-    if (!pid) return { ok: false, error: 'Bağlantı yok' };
+    const me = this.me();
+    if (!me) return { ok: false, error: 'Bağlantı yok' };
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const r = await fetch(`/api/photos?pid=${encodeURIComponent(pid)}`, {
+        const r = await fetch(`/api/photos?pid=${encodeURIComponent(me.id)}`, {
           method: 'POST',
           body: blob,
-          headers: { 'content-type': blob.type || 'application/octet-stream' },
+          headers: { 'content-type': blob.type || 'application/octet-stream', [PLAYER_KEY_HEADER]: me.key },
         });
         const data = (await r.json().catch(() => ({}))) as { photo?: PhotoInfo; error?: string };
         if (r.ok && data.photo) return { ok: true, photo: data.photo };
