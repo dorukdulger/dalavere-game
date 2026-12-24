@@ -29,7 +29,7 @@ export class HostApp {
     // Deneme videoları yalnızca test modunda kullanılır.
     this.memes = new MemeManager(this.sfx, debug, () => this.stage.actors());
     this.lobby = new Lobby(this);
-    new SettingsPanel({ setMusic: (on) => this.memes.setMusicEnabled(on), toast: (m) => this.toast(m) });
+    new SettingsPanel({ setMusic: (on) => this.memes.setMusicEnabled(on), toast: (m) => this.toast(m), leave: () => this.flow && this.toLobby(false) });
     if (debug) this.debugPanel = new DebugPanel(this);
   }
 
@@ -110,6 +110,7 @@ export class HostApp {
     const s = this.saved?.night;
     if (this.flow || !s) return;
     this.lobby.hide();
+    this.lobby.restore(s.mode, s.gameIds, s.totalRounds);
     document.body.classList.add('playing');
     this.flow = new Flow(this, s.totalRounds, s.gameIds, s.mode as NightMode, s);
   }

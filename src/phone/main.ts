@@ -83,9 +83,28 @@ net.onMessage = (msg) => {
 };
 photos.onChange(() => syncPhotoFab());
 
+/** "Lobiye dön" iki dokunuş ister: ilkinden sonra bu ana kadar ikincisi beklenir (kart arada yeniden çizilebilir) */
+let leaveUntil = 0;
+
+function leaveButton() {
+  const b = el('button', 'admin-leave');
+  const paint = () => { b.textContent = Date.now() < leaveUntil ? 'Emin misin? Bir daha dokun' : 'Lobiye dön'; };
+  b.onclick = () => {
+    if (Date.now() < leaveUntil) {
+      leaveUntil = 0;
+      return command('lobby');
+    }
+    leaveUntil = Date.now() + 3000;
+    paint();
+    setTimeout(paint, 3050);
+  };
+  paint();
+  return b;
+}
+
 /**
  * Yöneticinin geceyi bilgisayara dokunmadan yürütmesi için: klip, tablo ve özet ekranlarında üstte "Geç",
- * tanıtımda kendisi hazır olunca "Beklemeden başla", kürsüde yeni oyun düğmeleri.
+ * foto adımında ve tanıtımda "Lobiye dön", tanıtımda kendisi hazır olunca "Beklemeden başla", kürsüde yeni oyun düğmeleri.
  */
 function syncAdmin() {
   document.querySelectorAll('.admin-only').forEach((e) => e.remove());
@@ -101,10 +120,23 @@ function syncAdmin() {
     app.append(row);
   } else if (view.screen === 'controls') {
     const card = document.querySelector('.intro-card');
-    if (card && view.ready?.me && view.ready.n < view.ready.total) card.append(button('admin-go', 'Beklemeden başla', 'next'));
+    if (card) {
+      const row = el('div', 'admin-only admin-intro');
+      row.append(leaveButton());
+      if (view.ready?.me && view.ready.n < view.ready.total) row.append(button('admin-go', 'Beklemeden başla', 'next'));
+      card.append(row);
+    }
   } else if (view.screen === 'spectate') {
-    if (view.intro) document.querySelector('.big-center')?.append(button('admin-go', 'Beklemeden başla', 'next'));
-  } else if (view.screen !== 'photos') {
+    if (view.intro) {
+      const row = el('div', 'admin-only admin-intro');
+      row.append(leaveButton(), button('admin-go', 'Beklemeden başla', 'next'));
+      document.querySelector('.big-center')?.append(row);
+    }
+  } else if (view.screen === 'photos') {
+    const row = el('div', 'admin-only admin-intro');
+    row.append(leaveButton());
+    document.querySelector('.photo-panel.step')?.append(row);
+  } else {
     document.getElementById('bar')?.append(button('admin-skip', 'Geç', 'next'));
   }
 }

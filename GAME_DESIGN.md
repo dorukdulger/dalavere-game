@@ -80,7 +80,7 @@ Yalnız Game Show'da (sonuç 7 sn, puan tablosu 8 sn durur):
 **Yönetici ve bilgisayarsız oynama (Aralık 22, kullanıcı isteği: "oyunu oynarken sürekli bilgisayarı meşgul etmemek lazım"):**
 - Oyunlar meydanda **yılbaşı pazarı tezgâhlarıdır** (`lobby-stalls.ts`), alanlara ayrılır: girişte Sohbet, Hızlı Oyunlar, Game Show, Aksiyon, Özel Seçim; bir alanın önünde durunca o alanın oyunları açılır. Tur sayısı, Başlat ve Geri iki direkli tabeladır. Yönetici önündeki yuvarlak halıda **1,5 sn** (Başlat'ta 2) durunca seçilir: halının içi dolar, yükselen tık sesi gelir, dolunca 0,7 sn yeşil tik ve "✓ … Seçildi" görünür. Meydan ondan sonra değişir: eski tezgâhlar yere iner, yeniler sırayla yerden çıkar; yalnız yazısı değişen tezgâh yerinde kalır. **Fareyle tıklanınca beklemeden seçilir (Aralık 24, kullanıcı isteği):** tezgâhın her yeri tıklanır, onay tiki çıkmaz, geçiş iki kat hızlıdır; önceden lobinin görünmez katmanı tıklamaları yutuyordu. Yerleşim değişince ayağının altına gelen halı, çıkana kadar seçilmez; ekranda "Halıdan bir çık" yazar.
 - Yönetici: ilk giren gerçek oyuncu. TV'deki katılımcı listesinden ya da yöneticinin kendi telefonundan tek dokunuşla başkasına geçer. Kopunca geçici olarak sıradaki kişi olur, dönünce geri alır. Sahte telefon ancak bağlı hiç gerçek oyuncu yokken yöneticidir (test; yön tuşlarıyla yürür).
-- Yöneticinin telefonunda ayrıca: "Beklemeden başla" (tanıtım), "Geç" (sonuç, klip, tablo), "Tekrar oyna" / "Başka oyun seç" (gece sonu), Nadir Cevap'ta listede olmayan doğru cevabı sayma.
+- Yöneticinin telefonunda ayrıca: "Beklemeden başla" (tanıtım), "Lobiye dön" (foto adımı ve tanıtım; yanlışlıkla olmasın diye iki dokunuş ister), "Geç" (sonuç, klip, tablo), "Tekrar oyna" / "Başka oyun seç" (gece sonu), Nadir Cevap'ta listede olmayan doğru cevabı sayma.
 - Bilgisayar yalnız en başta gerekir: tarayıcı ses için bir "Başlat" tıklaması ister.
 
 **Telefon tutuşu (Aralık 22, kullanıcı isteği):** her oyunun tercih ettiği tutuş `registry.ts` → `hold`. Tanıtımda TV'de büyük telefon çizimi, telefonda kart: "Telefonu yan çevir" (Pahalı Araba, Zoomies, Ters Merdiven, Böcek İstilası, Hediye Bomba) ya da "Telefonu dik tut" (diğerleri).
@@ -332,7 +332,7 @@ Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Ö
 
 ### 4.3 Ayarlar
 
-**TV ayarları (Aralık 21, kullanıcı isteği):** büyük ekranda sağ altta ⚙️. **Oyun müziği** açılıp kapatılır (oyun ortasında da; kısayol `M`), seçim bu bilgisayarda saklanır. Yalnız oyun sırasında dönen müziği (`muzik-<oyun>`) keser; klipler, efektler ve foto sunumunun müziği etkilenmez. Oyun sürerken ⚙️ yalnız fare oynayınca görünür. Telefonda ayar yoktur.
+**TV ayarları (Aralık 21, kullanıcı isteği):** büyük ekranda sağ altta ⚙️. Oyun sürerken burada **Lobiye dön** da var (onay sorar; çok oyunlu gece kayıtlıdır, lobiden sürdürülür). **Oyun müziği** açılıp kapatılır (oyun ortasında da; kısayol `M`), seçim bu bilgisayarda saklanır. Yalnız oyun sırasında dönen müziği (`muzik-<oyun>`) keser; klipler, efektler ve foto sunumunun müziği etkilenmez. Oyun sürerken ⚙️ yalnız fare oynayınca görünür. Telefonda ayar yoktur.
 
 Lobide her durum tek tek açılıp kapatılabilir. Mini oyuna özel durumlar yalnızca o oyun açıksa listelenir. Seçimler bir sonraki oyun için hatırlanır.
 
@@ -452,6 +452,7 @@ Orta seviye laptopta 12 oyuncu ile 1080p'de 60 FPS. Telefon paketi 300 KB altın
 
 - **Pastel neon (Aralık 22, kullanıcı seçimi: "pastel neon karışımı"):** lacivert zemin, pembe = asıl düğme (Başlat, Hazırım, Gönder), mavi = ikinci seçenek ve seçili ayar, sarı = "şu an önemli olan" yazı (birinci, doğru cevap). Her oyunun bir pastel rengi var (`shared/theme.css` → `--oyun`): menü kartı, tanıtım başlığı ve süre çubuğu aynı rengi taşır, zemine de hafif tonu karışır. Renk Hafızası nötr gridir (renk algısı şaşmasın).
 - **Yazı:** her yerde Nunito, pakete gömülü (internet gerekmez). Shrikhand yalnız 3B dükkân tabelalarında.
+- **Geri dönüş (Aralık 24, kullanıcı: "ana lobiye hiçbir şekilde dönemiyorum"):** lobideki her ekrandan en çok iki adımda ana lobiye dönülür. Özel Seçim'de "Vazgeç" her zaman ana lobiye götürür ve sırayı siler; onaylanmış sıranın yanında "Ana menü" durur. Sürdürülen gece bitince "Tekrar oyna" o gecenin seçimine döner.
 - **Lobi (Aralık 22, kullanıcı isteği: eski düzen):** solda QR ve ayarlar, ortada ağacı ve apartmanlarıyla karlı meydan (kamera uzakta, önü yürümeye boş) ve oyun tezgâhları, sağda katılımcı listesi (hazır olan tikli, yönetici çerçeveli).
 - **Oyun ve sonuç ekranları sade (kullanıcı isteği: "daha minimalist"):** düz zemin, kutusuz büyük metin, süs emojisi yok. Oyuncular kısa oyunların altında yalnız avatarıyla durur: cevaplayan parlar.
 - 3B sahneler low-poly, gölgeli, parlak renkli; TV'den 3 metre uzaktan okunur. Göstergeler tek tip koyu cam.

@@ -31,8 +31,8 @@ export interface PlayerInfo {
 }
 
 /** Yöneticinin telefonundan gelen komutlar: ekranı geç · aynı oyunun lobisi · ana menü */
-export type AdminCommand = 'next' | 'again' | 'menu';
-export const ADMIN_COMMANDS: readonly AdminCommand[] = ['next', 'again', 'menu'];
+export type AdminCommand = 'next' | 'again' | 'menu' | 'lobby';
+export const ADMIN_COMMANDS: readonly AdminCommand[] = ['next', 'again', 'menu', 'lobby'];
 
 /** Oyun için rahat telefon tutuşu */
 export type PhoneHold = 'landscape' | 'portrait';

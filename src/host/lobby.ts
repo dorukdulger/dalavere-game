@@ -232,7 +232,7 @@ export class Lobby {
       id: g.id, title: g.title, icons: [g.icon], color: COLOR_OF.get(g.id)!, sub: custom && inOrder(g.id) ? `Sırada ×${inOrder(g.id)}` : undefined,
       pick: () => (custom ? this.addCustom(g.id) : this.setChoice({ kind: 'single', id: g.id })),
     })));
-    list.push(this.front(-11.5, 7.5, { id: 'back', title: '← Meydan', color: MAVI, ghost: true, tell: ['Meydana dön', 'Öteki alanlara bak'], pick: () => this.openArea(null) }));
+    list.push(this.front(-11.5, 7.5, { id: 'back', title: custom ? '← Alanlar' : '← Meydan', color: MAVI, ghost: true, tell: custom ? ['Alanlara dön', 'Sıran olduğu gibi kalır'] : ['Meydana dön', 'Öteki alanlara bak'], pick: () => this.openArea(null) }));
     if (custom && n) list.push(this.front(11.5, 7.5, { id: 'confirm', title: 'Onayla', sub: `${n} oyun`, color: PEMBE, pick: () => this.confirmCustom() }));
     return list;
   }
@@ -249,6 +249,7 @@ export class Lobby {
     const can = this.canStart();
     list.push(this.front(0, 11, { id: 'start', title: can ? 'Başlat' : `En az ${MIN_PLAYERS} kişi gerekli`, sub: can ? `${this.rounds} ${c.kind === 'mixed' ? 'oyun' : 'tur'}` : undefined, color: PEMBE, disabled: !can, hold: 2, pick: () => this.start() }));
     list.push(this.front(-11.5, 7.5, { id: 'back', title: c.kind === 'custom' ? '← Sırayı düzenle' : '← Geri', color: MAVI, ghost: true, pick: () => this.goBack() }));
+    if (c.kind === 'custom') list.push(this.front(11.5, 7.5, { id: 'home', title: 'Ana menü', color: MAVI, ghost: true, tell: ['Ana menüye dön', 'Kurduğun sıra silinir'], pick: () => this.setChoice(null) }));
     if (c.kind === 'single' && c.id === 'expensive-car') {
       const now = carTheme();
       const opts = ['rastgele', ...THEME_IDS];
@@ -299,17 +300,17 @@ export class Lobby {
   }
 
   private cancelCustom() {
-    this.customPicking = false;
-    this.area = null;
+    // Hep ana lobiye: önceden onaylanmış sıraya dönüyordu, oradan da yalnız buraya dönülüyordu
+    this.customItems = [];
     this.editingIndex = null;
-    if (this.choice?.kind !== 'custom') this.choice = null;
-    this.renderChoice();
+    this.setChoice(null);
   }
 
   private confirmCustom() {
     if (!this.customItems.length) return;
     this.choice = { kind: 'custom', items: this.customItems.map((it) => ({ ...it })) };
     this.customPicking = false;
+    this.area = null;
     this.editingIndex = null;
     this.renderChoice();
   }
@@ -366,7 +367,7 @@ export class Lobby {
       : this.stalls.stuck ? ['Halıdan bir çık', 'Sonra seçmek istediğinin önünde dur']
       : !boss ? ['Hoş geldiniz', 'QR kodu telefonunla okut']
       : this.customPicking ? [`Sırayı ${boss.name} kuruyor`, 'Eklemek için oyunun önünde dur ya da tıkla']
-      : this.choice ? [`${boss.name} başlatacak`, `${this.choice.kind === 'mixed' ? 'Oyun' : 'Tur'} sayısının, sonra Başlat’ın önünde dur ya da tıkla`]
+      : this.choice ? [`${boss.name} başlatacak`, `${this.choice.kind === 'custom' ? '' : this.choice.kind === 'mixed' ? 'Oyun sayısının, sonra ' : 'Tur sayısının, sonra '}Başlat’ın önünde dur ya da tıkla`]
       : [`Oyunu ${boss.name} seçiyor`, boss.fake ? 'Test: yön tuşlarıyla yürüt, bir tezgâhın önünde dur' : 'Bir tezgâhın önünde dur ya da fareyle tıkla'];
     el.querySelector('b')!.textContent = title;
     el.querySelector('span')!.textContent = text;
@@ -393,6 +394,21 @@ export class Lobby {
     this.area = null;
     this.customPicking = false;
     this.renderChoice();
+  }
+
+  /** Yarım kalan gece sürdürülüyor: "Tekrar oyna" lobide açık kalana değil, oynanan oyuna dönsün */
+  restore(mode: string, gameIds: string[], totalRounds: number) {
+    const items: CustomItem[] = [];
+    for (const turn of gameIds) {
+      const [id, rounds] = turn.split('*') as [string, string?];
+      const last = items.at(-1);
+      if (!rounds && last?.id === id) last.rounds++;
+      else items.push({ id, rounds: Number(rounds) || 1 });
+    }
+    const first = items[0];
+    if (mode === 'mixed') this.roundsMixed = totalRounds;
+    else if (mode === 'single' && first) this.roundsSingle = inner(first.id) ? first.rounds : totalRounds;
+    this.setChoice(mode === 'mixed' ? { kind: 'mixed' } : mode === 'custom' ? { kind: 'custom', items } : first ? { kind: 'single', id: first.id } : null);
   }
 
   private get rounds(): number {
@@ -423,6 +439,13 @@ export class Lobby {
     back.textContent = c.kind === 'custom' ? '← Sırayı düzenle' : '← Oyun değiştir';
     back.onclick = () => this.goBack();
     box.append(head, back);
+    if (c.kind === 'custom') {
+      const home = document.createElement('button');
+      home.className = 'back home';
+      home.textContent = '← Ana menü';
+      home.onclick = () => this.setChoice(null);
+      box.append(home);
+    }
     if (c.kind === 'custom') {
       const note = document.createElement('p');
       note.className = 'pick-hint';

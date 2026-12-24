@@ -84,6 +84,8 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 /* Yöneticinin düğmeleri */
 .admin-skip { flex: none; padding: 8px 18px; border-radius: 14px; background: var(--yuzey-2); font-size: 16px; font-weight: 800; }
 .admin-go { flex: none; padding: 12px; background: none; color: var(--mavi); font-size: 18px; font-weight: 800; }
+.admin-intro { flex: none; display: flex; justify-content: center; gap: 8px; }
+.admin-leave { flex: none; padding: 12px; background: none; color: var(--muted); font-size: 18px; font-weight: 700; }
 .admin-end { flex: none; display: flex; gap: 10px; padding: 10px 14px 16px; }
 .admin-end button { flex: 1; padding: 18px 8px; font-size: 19px; }
 .primary.ikinci { background: var(--mavi); }
@@ -161,7 +163,8 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
   .intro-card { display: grid; grid-template: auto auto 1fr auto / 1fr 1fr; gap: 8px 18px; padding: 12px 16px; }
   .intro-card .hold { font-size: 17px; }
   .intro-card h1, .intro-card .hold, .intro-card ul { grid-column: 1; }
-  .admin-go { grid-area: 4 / 2; padding: 4px; }
+  .admin-intro { grid-area: 4 / 2; }
+  .admin-go, .admin-leave { padding: 4px; font-size: 16px; }
   .walk .head { display: flex; gap: 12px; align-items: baseline; justify-content: center; padding: 0 10px; }
   .walk .head h1 { font-size: 19px; }
   .walk .head p { margin: 0; font-size: 15px; min-height: 0; }
