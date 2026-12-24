@@ -328,7 +328,7 @@ Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Ö
 
 **Film jeneriği (Aralık 18, kullanıcı kararı):** `jenerik-kapanis` (mutlu son) klibi oynarken önünde ~34 sn'de aşağıdan yukarı kayan yazı: "Dalavere · bir Doruk Dülger oyunu"; Yapımcı, Yönetmen, Fikir, Oyun tasarımı, Program, Sanat ve grafik, Videoları bulan, Kurgu, Müzik seçimi, Test → **Doruk Dülger**; Hesap kitap → **Levent Alpöge**; Oynayanlar (o gecenin oyuncuları); Video kaynakları (memes.txt linklerindeki hesaplar, en çok kullanılandan aza, `/api/memes` `sources`); "🦁 Mutlu son". Ekip ve alt başlık `content/jenerik-ozel.json` ile değiştirilebilir; "Proje sahibi: dorukdulger" satırı sabittir. Klip yazıdan önce biterse yazı karanlık zeminde sürer; klip yoksa yalnız yazı. Boşluk: hepsini geç, P: duraklat. Sonra kürsü.
 
-**Puan durumu:** Oyun sonucunda yalnız o oyundan kazanılan puan görünür ("Bu oyun" etiketi, oyunun rengi); gecenin toplamı yalnız "Gecenin puan durumu" tablosundadır (sarı "Genel" etiketi; Aralık 23, önceden ikisi yan yanaydı ve karışıyordu). Genel tabloda satırlar yeni sıraya kayar, sıra değişimi (▲/▼) yazar. Puan çubukları sade görünümle kalktı (Aralık 22).
+**Puan durumu:** Oyun sonucunda yalnız o oyundan kazanılan puan görünür (TV tablosunda "Bu oyun" etiketi, oyunun rengi; telefonda "Zoomies oyununda"); gecenin toplamı yalnız "Gecenin puan durumu" tablosundadır (sarı "Genel" etiketi; Aralık 23, önceden ikisi yan yanaydı ve karışıyordu). Genel tabloda satırlar yeni sıraya kayar, sıra değişimi (▲/▼) yazar. Puan çubukları sade görünümle kalktı (Aralık 22).
 
 ### 4.3 Ayarlar
 
