@@ -15,7 +15,7 @@
     "memes:pack": "tsx tools/meme-pack.ts pack"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",

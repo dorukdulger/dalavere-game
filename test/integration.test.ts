@@ -3,7 +3,7 @@ import WebSocket from 'ws';
 import { createApp, type App } from '../src/server/app';
 import { MAX_PLAYERS } from '../src/shared/constants';
 import {
-  CLOSE_ROOM_FULL, WS_HOST_PATH, WS_PHONE_PATH, type ServerToHost, type ServerToPhone,
+  CLOSE_ROOM_FULL, PLAYER_KEY_HEADER, WS_HOST_PATH, WS_PHONE_PATH, type ServerToHost, type ServerToPhone,
 } from '../src/shared/protocol';
 
 let app: App;
@@ -46,10 +46,10 @@ function socket(path: string) {
   return { ws, next, ready, send: (m: unknown) => ws.send(JSON.stringify(m)) };
 }
 
-async function phone(playerId?: string) {
+async function phone(playerId?: string, key?: string) {
   const p = socket(WS_PHONE_PATH);
   await p.ready;
-  p.send({ type: 'hello', playerId });
+  p.send({ type: 'hello', playerId, key });
   return p;
 }
 
@@ -62,11 +62,13 @@ describe('sunucu', () => {
 
     const phones = [];
     const ids: string[] = [];
+    const keys: string[] = [];
     for (let i = 0; i < MAX_PLAYERS; i++) {
       const p = await phone();
       const w = await p.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome');
       phones.push(p);
       ids.push(w.playerId);
+      keys.push(w.key);
     }
     expect(new Set(ids).size).toBe(MAX_PLAYERS);
 
@@ -80,7 +82,7 @@ describe('sunucu', () => {
     // Sekme yenileme: eski bağlantı kapanır, aynı kimlikle yeni bağlantı
     phones[0]!.ws.close();
     await host.next<ServerToHost>((m) => m.type === 'players' && m.players.find((p: any) => p.id === ids[0])?.connected === false);
-    const again = await phone(ids[0]);
+    const again = await phone(ids[0], keys[0]);
     const w2 = await again.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome');
     expect(w2.playerId).toBe(ids[0]);
     expect(w2.resumed).toBe(true);
@@ -192,15 +194,16 @@ describe('2026 foto sunumu: yükleme', () => {
       host.send({ type: 'host_hello' });
       await host.next<ServerToHost>((m) => m.type === 'host_welcome');
       const a = await phone();
-      const aid = (await a.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome')).playerId;
+      const { playerId: aid, key: akey } = await a.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome');
       const b = await phone();
-      const bid = (await b.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome')).playerId;
+      const { playerId: bid, key: bkey } = await b.next<Extract<ServerToPhone, { type: 'welcome' }>>((m) => m.type === 'welcome');
       const st = await a.next<Extract<ServerToPhone, { type: 'photos' }>>((m) => m.type === 'photos');
       expect(st.open).toBe(false);
 
       // 4000×3000 JPEG (telefon kamerası gibi)
       const big = await sharp({ create: { width: 4000, height: 3000, channels: 3, background: '#3a7' } }).jpeg().toBuffer();
-      const up = (pid: string, body: Buffer) => fetch(`${http}/api/photos?pid=${pid}`, { method: 'POST', body: new Uint8Array(body), headers: { 'content-type': 'image/jpeg' } });
+      const up = (pid: string, body: Buffer, key = akey) => fetch(`${http}/api/photos?pid=${pid}`, { method: 'POST', body: new Uint8Array(body), headers: { 'content-type': 'image/jpeg', [PLAYER_KEY_HEADER]: key } });
+      const del = (pid: string, key: string) => fetch(`${http}/api/photos/${photo.id}?pid=${pid}`, { method: 'DELETE', headers: { [PLAYER_KEY_HEADER]: key } });
 
       expect((await up(aid, big)).status).toBe(403); // kapalı
       host.send({ type: 'photos_open', open: true, reset: true });
@@ -231,8 +234,10 @@ describe('2026 foto sunumu: yükleme', () => {
       expect(rest.filter((x) => x.status === 409)).toHaveLength(1);
 
       // Başkasının fotosu silinemez; sahibi silebilir
-      expect((await fetch(`${http}/api/photos/${photo.id}?pid=${bid}`, { method: 'DELETE' })).status).toBe(404);
-      expect((await fetch(`${http}/api/photos/${photo.id}?pid=${aid}`, { method: 'DELETE' })).status).toBe(200);
+      expect((await del(bid, bkey)).status).toBe(404);
+      expect((await del(aid, bkey)).status).toBe(403); // kimliği bilmek yetmez
+      expect((await up(aid, small, bkey)).status).toBe(403);
+      expect((await del(aid, akey)).status).toBe(200);
       const all = (await (await fetch(`${http}/api/photos`)).json()) as { photos: unknown[] };
       expect(all.photos).toHaveLength(9);
       // Odada olmayan

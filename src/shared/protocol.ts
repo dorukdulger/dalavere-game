@@ -140,7 +140,8 @@ export type Phase = 'lobby' | 'game';
 export interface NetAddress { name: string; ip: string; recommended: boolean }
 
 export type PhoneToServer =
-  | { type: 'hello'; playerId?: string; fake?: boolean }
+  /** key: 'welcome' ile gelen gizli anahtar; kimlik ancak onunla geri alınır */
+  | { type: 'hello'; playerId?: string; key?: string; fake?: boolean }
   | { type: 'profile'; name?: string; colorIndex?: number; hat?: number }
   | { type: 'ready'; ready: boolean }
   | { type: 'input'; seq: number; state: PlayerInput }
@@ -156,7 +157,7 @@ export type PhoneToServer =
   | { type: 'photos_done' };
 
 export type ServerToPhone =
-  | { type: 'welcome'; playerId: string; resumed: boolean }
+  | { type: 'welcome'; playerId: string; key: string; resumed: boolean }
   | { type: 'rejected'; reason: 'room_full'; message: string }
   | { type: 'players'; players: PlayerInfo[]; phase: Phase }
   | { type: 'view'; view: PhoneView | null }
@@ -199,6 +200,10 @@ export const WS_PHONE_PATH = '/ws/phone';
 export const WS_HOST_PATH = '/ws/host';
 export const CLOSE_REPLACED = 4001;
 export const CLOSE_ROOM_FULL = 4002;
+/** Büyük ekranı açma izni yok (server/access.ts) */
+export const CLOSE_NOT_TV = 4003;
+/** Foto yükleyen ve silen telefon anahtarını bu başlıkla yollar */
+export const PLAYER_KEY_HEADER = 'x-player-key';
 
 const clamp1 = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0;

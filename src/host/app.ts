@@ -41,6 +41,9 @@ export class HostApp {
     this.net.onReplaced = () => {
       document.body.innerHTML = '<div class="banner"><h1>📺</h1><p>Büyük ekran başka bir sekmede açıldı.<br>Bu sekmeyi kapatabilirsin.</p></div>';
     };
+    this.net.onRefused = () => {
+      document.body.innerHTML = '<div class="banner"><h1>Burası büyük ekran</h1><p>Telefonla katılmak için <a href="/play" style="color:var(--pembe);pointer-events:auto">buraya dokun</a>.<br>Büyük ekranı bu cihazda açacaksan sunucunun terminalinde yazan "Başka cihaz" adresini kullan.</p></div>';
+    };
     this.net.onMessage = (m) => {
       switch (m.type) {
         case 'host_welcome':

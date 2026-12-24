@@ -1,6 +1,7 @@
 import { ALL_SITUATIONS, INSTANT_SITUATIONS } from '../shared/memes';
 import type { HostApp } from './app';
 import type { NightMode } from './flow';
+import { tvUrl } from './net';
 import { playPhotoShow, preloadPhotos } from './photo-show';
 import { PHOTO_SHOW_MUSIC } from '../shared/memes';
 import type { PhotoInfo } from '../shared/photos';
@@ -106,7 +107,7 @@ export class DebugPanel {
   /** Yüklü fotolarla sunumu oyun dışında oynat (görünüm denemesi) */
   private async previewShow() {
     if (this.app.inGame) return this.log('📸 sunum önizlemesi yalnızca lobide');
-    const { photos } = (await (await fetch('/api/photos', { cache: 'no-store' })).json()) as { photos: PhotoInfo[] };
+    const { photos } = (await (await fetch(tvUrl('/api/photos'), { cache: 'no-store' })).json()) as { photos: PhotoInfo[] };
     const names = new Map(this.app.players().map((p) => [p.id, p.name]));
     const list = await preloadPhotos(photos, (pid) => names.get(pid) ?? '?');
     if (!list.length) return this.log('📸 foto yok (önce "deneme fotoları")');

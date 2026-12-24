@@ -7,7 +7,8 @@ import type { AdminCommand, ControlLayout, PhoneView, PlayerInfo, PlayerInput } 
 import type { NightSave } from '../shared/night';
 import type { HostApp } from './app';
 import type { ClipScope } from './memes';
-import { creditsRoll, type Credits } from './credits';
+import { DEFAULT_CREDITS, creditsRoll, loadCredits, type Credits } from './credits';
+import { tvUrl } from './net';
 import { PICK_BONUS, pickChooser, pickOptions, sectionAt, sectionsOf, takeFirst, type Section } from './night-sections';
 import { NightShow, type StandingRow } from './show';
 import { FinalScene } from './final';
@@ -203,6 +204,7 @@ export class Flow {
     if (mode === 'mixed') this.show = new NightShow(app, this.rng, (id) => this.everyone.get(id));
     this.stopTicker = app.stage.addTicker((dt) => this.tick(dt));
     window.addEventListener('keydown', this.onKey);
+    void loadCredits().then((list) => (this.creditList = list));
     app.net.send({ type: 'phase', phase: 'game' });
     app.memes.newNight();
     if (saved && this.party) app.net.send({ type: 'photos_open', open: true });
@@ -1216,7 +1218,7 @@ export class Flow {
     if (this.party) {
       // Foto yükleme kapanır; sunum gelene kadar (Wrapped boyunca) fotolar önden indirilir
       this.app.net.send({ type: 'photos_open', open: false });
-      this.photosPreload = fetch('/api/photos', { cache: 'no-store' })
+      this.photosPreload = fetch(tvUrl('/api/photos'), { cache: 'no-store' })
         .then((r) => r.json() as Promise<{ photos: PhotoInfo[] }>)
         .then((d) => preloadPhotos(d.photos ?? [], (pid) => this.name(pid)))
         .catch(() => []);
@@ -1379,12 +1381,13 @@ export class Flow {
 
   private personal: Record<string, string[]> = {};
   private credits: Credits | null = null;
+  private creditList = DEFAULT_CREDITS;
 
   /** Film jeneriği: "mutlu son" klibi oynarken önünde kayan yazı; ikisi de bitince kürsü */
   private playFinale(players: string[]) {
     this.step = 'clip';
     this.app.viewAll({ screen: 'watch' });
-    const roll = creditsRoll(CREDITS_SECONDS, { players, sources: this.app.memes.sources(), frames: this.history.some((h) => h.gameId === 'film-frame') });
+    const roll = creditsRoll(CREDITS_SECONDS, { list: this.creditList, players, sources: this.app.memes.sources(), frames: this.history.some((h) => h.gameId === 'film-frame') });
     this.credits = roll;
     let clipDone = !this.playClips([{ id: 'jenerik-kapanis' }], () => {
       clipDone = true;

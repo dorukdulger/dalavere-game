@@ -28,7 +28,7 @@ const me = () => players.find((p) => p.id === net.playerId);
 const admin = () => players.find((p) => p.admin);
 const isAdmin = () => !!me()?.admin;
 const command = (c: AdminCommand) => net.send({ type: 'admin', command: c });
-const photos = new PhotoUploader(() => net.playerId ?? null);
+const photos = new PhotoUploader(() => (net.playerId && net.key ? { id: net.playerId, key: net.key } : null));
 /** Foto adımındaki gömülü panel ya da sonradan eklemek için açılan pencere */
 let photoPanel: { destroy(): void } | null = null;
 let photoModal: { destroy(): void; el: HTMLElement } | null = null;

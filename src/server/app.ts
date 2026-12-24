@@ -1,15 +1,16 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import QRCode from 'qrcode';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
-  ADMIN_COMMANDS, CLOSE_REPLACED, CLOSE_ROOM_FULL, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
+  ADMIN_COMMANDS, CLOSE_NOT_TV, CLOSE_REPLACED, CLOSE_ROOM_FULL, PLAYER_KEY_HEADER, WS_HOST_PATH, WS_PHONE_PATH, emptyInput, parseJson, sanitizeInput,
   type HostToServer, type PhoneToServer, type PhoneView, type ServerToHost, type ServerToPhone,
 } from '../shared/protocol';
 import { EMOJIS, MAX_PLAYERS } from '../shared/constants';
 import { parseMemesTxt, videoSources } from '../shared/memes';
 import { parseNight, parseSaved, type SavedNight } from '../shared/night';
+import { Access, parseUrl, sameOrigin } from './access';
 import { listAddresses } from './network';
 import { scanClips, scanFrames, serveMedia } from './media';
 import { Room } from './room';
@@ -29,6 +30,8 @@ export interface App {
   server: Server;
   room: Room;
   port: number;
+  /** Büyük ekranı başka cihazda açma anahtarı: /?tv=<anahtar> */
+  tvKey: string;
   close(): Promise<void>;
 }
 
@@ -47,6 +50,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
   const root = resolve(opts.root ?? process.cwd());
   const log = opts.log ?? ((m: string) => console.log(m));
   const room = new Room();
+  const access = await Access.load(join(root, 'data', 'secret'), log);
   const phones = new Map<string, Tagged>();
   let host: Tagged | null = null;
 
@@ -78,7 +82,12 @@ export async function createApp(opts: AppOptions): Promise<App> {
     vite = await createVite({
       root,
       appType: 'mpa',
-      server: { middlewareMode: true, hmr: { server } },
+      server: {
+        middlewareMode: true,
+        hmr: { server },
+        // Vite proje klasörünü ağa açar: fotolar, gece kaydı ve anahtar dışarıda kalsın (ilk üçü Vite'ın kendi listesi)
+        fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', `**/${basename(root).replace(/[^\w.-]/g, '?')}/data/**`] },
+      },
     });
   }
 
@@ -117,7 +126,12 @@ export async function createApp(opts: AppOptions): Promise<App> {
   });
 
   async function handleHttp(req: IncomingMessage, res: ServerResponse) {
-    const url = new URL(req.url ?? '/', 'http://x');
+    const url = parseUrl(req.url);
+    if (!url) {
+      res.writeHead(400);
+      res.end();
+      return;
+    }
     if (url.pathname === '/api/info') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify({ addresses: listAddresses(), port: app.port }));
@@ -191,7 +205,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
       res.end();
       return;
     }
-    await serveStatic(new URL(req.url ?? '/', 'http://x').pathname, res);
+    await serveStatic(parseUrl(req.url)?.pathname ?? '/', res);
   }
 
   const json = (res: ServerResponse, status: number, body: unknown) => {
@@ -214,13 +228,17 @@ export async function createApp(opts: AppOptions): Promise<App> {
       req.on('error', reject);
     });
 
-  /** GET /api/photos[?pid=] · POST /api/photos?pid= (ham foto) · DELETE /api/photos/<id>?pid= */
+  /**
+   * GET /api/photos: yalnız büyük ekran · POST /api/photos?pid= (ham foto) · DELETE /api/photos/<id>?pid=
+   * Yükleme ve silme telefonun anahtarını ister: kimlikler herkese gittiği için pid tek başına yetmez.
+   */
   async function handlePhotos(req: IncomingMessage, res: ServerResponse, url: URL) {
     const pid = url.searchParams.get('pid') ?? '';
     if (req.method === 'GET' && url.pathname === '/api/photos') {
+      if (!access.isTv(req, url)) return json(res, 403, { error: 'Fotolar yalnız büyük ekranda gösterilir' });
       return json(res, 200, { photos: await photos.list(pid || undefined) });
     }
-    const player = pid ? room.get(pid) : undefined;
+    const player = access.owns(pid, req.headers[PLAYER_KEY_HEADER]) ? room.get(pid) : undefined;
     if (!player) return json(res, 403, { error: 'Oyuncu bulunamadı' });
     if (req.method === 'POST' && url.pathname === '/api/photos') {
       if (!photosOpen) {
@@ -269,9 +287,19 @@ export async function createApp(opts: AppOptions): Promise<App> {
   // ---------- WebSocket ----------
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
   server.on('upgrade', (req, socket, head) => {
-    const path = new URL(req.url ?? '/', 'http://x').pathname;
-    if (path !== WS_PHONE_PATH && path !== WS_HOST_PATH) return; // Vite HMR kendi işini yapar
+    socket.on('error', () => socket.destroy());
+    const url = parseUrl(req.url);
+    if (!url) return void socket.destroy();
+    const path = url.pathname;
+    if (path !== WS_PHONE_PATH && path !== WS_HOST_PATH) {
+      if (!vite) socket.destroy(); // Vite HMR kendi işini yapar
+      return;
+    }
+    // Başka bir sitenin sayfası bu bilgisayardaki oyuna bağlanamasın
+    if (!sameOrigin(req)) return void socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     wss.handleUpgrade(req, socket, head, (ws) => {
+      ws.on('error', () => undefined); // reddedilen bağlantı da bozuk veri yollayabilir
+      if (path === WS_HOST_PATH && !access.isTv(req, url)) return ws.close(CLOSE_NOT_TV, 'not_tv');
       const t = ws as Tagged;
       t.alive = true;
       t.on('pong', () => (t.alive = true));
@@ -304,7 +332,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
       if (!ws.playerId) {
         if (msg.type !== 'hello') return;
         clearTimeout(helloTimeout);
-        const result = room.join(typeof msg.playerId === 'string' ? msg.playerId : undefined, Date.now(), msg.fake === true);
+        const result = room.join(access.owns(msg.playerId, msg.key) ? msg.playerId : undefined, Date.now(), msg.fake === true);
         if (!result.ok) {
           sendPhone(ws, { type: 'rejected', reason: result.reason, message: result.message });
           ws.close(CLOSE_ROOM_FULL, 'room_full');
@@ -318,7 +346,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
         }
         ws.playerId = id;
         phones.set(id, ws);
-        sendPhone(ws, { type: 'welcome', playerId: id, resumed: result.resumed });
+        sendPhone(ws, { type: 'welcome', playerId: id, key: access.playerKey(id), resumed: result.resumed });
         sendPhone(ws, { type: 'view', view: latestViewFor(id) });
         void sendPhotoState(id);
         broadcastPlayers();
@@ -495,6 +523,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
   const app: App = {
     server,
     room,
+    tvKey: access.tvKey,
     port: typeof addr === 'object' && addr ? addr.port : opts.port,
     async close() {
       clearInterval(heartbeat);

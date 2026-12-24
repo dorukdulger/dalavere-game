@@ -326,7 +326,7 @@ Eşikler tek bir ayar dosyasında (`situations.ts`) durur.
 
 Gece sonu sırası (Aralık 20): son turun klibi → puan tablosu → Gecenin Özeti (Wrapped) → "İşte sıralamalar" → final klipleri (sonuncu → sondan ikinci → en çok ikinci → şampiyon) → ilk 5 slaytı → 2026 foto sunumu (parti modlarında, foto varsa) → jenerik klipleri (2027'ye doğru → yapımcılar → oyuncular) → kesilen sahneler (uzun gecelerde) → `jenerik-kapanis` (mutlu son + kayan yazı) → kürsü. Kürsüde butonlar yan yana (üst üste biniyordu), beraberlikte aynı basamaktakiler eşit aralıkla yayılır ve isimleri farklı yükseklikte durur.
 
-**Film jeneriği (Aralık 18, kullanıcı kararı):** `jenerik-kapanis` (mutlu son) klibi oynarken önünde ~34 sn'de aşağıdan yukarı kayan yazı: "Yılbaşı Partisi · bir Doruk Dülger oyunu"; Yapımcı, Yönetmen, Fikir, Oyun tasarımı, Program, Sanat ve grafik, Videoları bulan, Kurgu, Müzik seçimi, Test → **Doruk Dülger**; Hesap kitap → **Levent Alpöge**; Oynayanlar (o gecenin oyuncuları); Video kaynakları (memes.txt linklerindeki hesaplar, en çok kullanılandan aza, `/api/memes` `sources`); "🦁 Mutlu son". Klip yazıdan önce biterse yazı karanlık zeminde sürer; klip yoksa yalnız yazı. Boşluk: hepsini geç, P: duraklat. Sonra kürsü.
+**Film jeneriği (Aralık 18, kullanıcı kararı):** `jenerik-kapanis` (mutlu son) klibi oynarken önünde ~34 sn'de aşağıdan yukarı kayan yazı: "Yılbaşı Partisi · bir Doruk Dülger oyunu"; Yapımcı, Yönetmen, Fikir, Oyun tasarımı, Program, Sanat ve grafik, Videoları bulan, Kurgu, Müzik seçimi, Test → **Doruk Dülger**; Hesap kitap → **Levent Alpöge**; Oynayanlar (o gecenin oyuncuları); Video kaynakları (memes.txt linklerindeki hesaplar, en çok kullanılandan aza, `/api/memes` `sources`); "🦁 Mutlu son". Ekip ve alt başlık `content/jenerik-ozel.json` ile değiştirilebilir; "Proje sahibi: dorukdulger" satırı sabittir. Klip yazıdan önce biterse yazı karanlık zeminde sürer; klip yoksa yalnız yazı. Boşluk: hepsini geç, P: duraklat. Sonra kürsü.
 
 **Puan durumu:** Oyun sonucunda yalnız o oyundan kazanılan puan görünür ("Bu oyun" etiketi, oyunun rengi); gecenin toplamı yalnız "Gecenin puan durumu" tablosundadır (sarı "Genel" etiketi; Aralık 23, önceden ikisi yan yanaydı ve karışıyordu). Genel tabloda satırlar yeni sıraya kayar, sıra değişimi (▲/▼) yazar. Puan çubukları sade görünümle kalktı (Aralık 22).
 
@@ -368,7 +368,7 @@ durum | ad | link | başlangıç-bitiş
 
 ## 5. Teknik yapı
 
-**Yığın:** TypeScript, Vite, Three.js, Node.js 20+, `ws`. Dış araçlar: `ffmpeg`, `yt-dlp`. Veritabanı, hesap ve bulut yok.
+**Yığın:** TypeScript, Vite, Three.js, Node.js 22.12+, `ws`. Dış araçlar: `ffmpeg`, `yt-dlp`. Veritabanı, hesap ve bulut yok.
 
 ```
 Telefonlar --girdi--> Node sunucu --girdi--> Büyük ekran (oyun burada çalışır)
@@ -425,7 +425,8 @@ interface MiniGameResult {
 
 ### 5.3 Bağlantı
 
-- Telefon `playerId` değerini `localStorage` içinde tutar. Koparsa otomatik bağlanır, aynı oyuncu olarak döner.
+- Telefon `playerId` değerini ve katılınca aldığı gizli anahtarı `localStorage` içinde tutar. Koparsa otomatik bağlanır, ikisiyle aynı oyuncu olarak döner. Kimlikler herkese gittiği için anahtarsız gelen yeni oyuncu sayılır; foto yükleme ve silme de anahtarı ister.
+- Büyük ekran yalnız sunucunun çalıştığı bilgisayarda ya da terminalde yazan `?tv=` adresiyle açılır (`server/access.ts`). Yanlışlıkla açan telefona katılma bağlantısı gösterilir.
 - Girdi en fazla 30 Hz gönderilir. Her mesaj tam durumu taşır, kaybolan mesaj takılı düğme bırakmaz. Bağlantı kopunca girdi sıfırlanır.
 - Oyun ortasında kopan oyuncunun karakteri durur ve diğerleri gibi sıralanır. Tur başında bağlı değilse o tura girmez, 0 puan alır.
 - Sonradan gelen oyuncu bir sonraki turda, 0 puanla katılır.

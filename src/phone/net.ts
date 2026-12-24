@@ -3,17 +3,20 @@ import {
 } from '../shared/protocol';
 
 const KEY = 'yp_playerId';
+/** Kimliğin gizli anahtarı: yalnız bu telefonda durur */
+const SECRET = 'yp_playerKey';
 
-function load(): string | undefined {
+function load(k: string): string | undefined {
   try {
-    return localStorage.getItem(KEY) ?? undefined;
+    return localStorage.getItem(k) ?? undefined;
   } catch {
     return undefined;
   }
 }
-function save(id: string) {
+function save(id: string, key: string) {
   try {
     localStorage.setItem(KEY, id);
+    localStorage.setItem(SECRET, key);
   } catch {
     /* gizli sekme: sorun değil */
   }
@@ -24,7 +27,8 @@ export type NetStatus = 'connecting' | 'online' | 'offline' | 'full' | 'replaced
 /** Kopunca kendiliğinden bağlanır; aynı playerId ile aynı oyuncu olarak döner. */
 export class PhoneNet {
   status: NetStatus = 'connecting';
-  playerId = load();
+  playerId = load(KEY);
+  key = load(SECRET);
   onMessage: (m: ServerToPhone) => void = () => undefined;
   onStatus: (s: NetStatus) => void = () => undefined;
   private ws: WebSocket | null = null;
@@ -47,7 +51,7 @@ export class PhoneNet {
     const ws = new WebSocket(`${proto}://${location.host}${WS_PHONE_PATH}`);
     this.ws = ws;
     ws.onopen = () => {
-      this.send({ type: 'hello', playerId: this.playerId });
+      this.send({ type: 'hello', playerId: this.playerId, key: this.key });
     };
     ws.onmessage = (ev) => {
       let msg: ServerToPhone;
@@ -58,7 +62,8 @@ export class PhoneNet {
       }
       if (msg.type === 'welcome') {
         this.playerId = msg.playerId;
-        save(msg.playerId);
+        this.key = msg.key;
+        save(msg.playerId, msg.key);
         this.retry = 0;
         this.setStatus('online');
       }

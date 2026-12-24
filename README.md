@@ -1,180 +1,192 @@
-# 🎄 Yılbaşı Partisi
+# Yılbaşı Partisi
 
-Tek büyük ekran, herkesin telefonu kumanda. Kurallar ve plan: [GAME_DESIGN.md](GAME_DESIGN.md).
+Evde, tek büyük ekranın etrafında oynanan parti oyunu. Herkesin telefonu kumanda olur: uygulama yok, hesap yok, QR'ı okutan oyuna girer. 3-12 kişi, 13 mini oyun.
+
+![Pahalı Araba oyunundan bir yarış](docs/gorseller/yaris.webp)
+
+*A Turkish local party game: one big screen, everyone's phone is a controller. It runs on your own computer with Node.js, and phones join by scanning a QR code. The interface is in Turkish.*
+
+## Hızlı başlangıç
+
+[Node.js](https://nodejs.org) 22.12 ya da üstü gerekir (kurulumu aşağıda).
+
+```sh
+git clone https://github.com/dorukdulger/yilbasi-parti.git
+cd yilbasi-parti
+npm install
+npm run build
+npm start
+```
+
+1. Bilgisayarda `http://localhost:3000` adresini aç, **Başlat**'a tıkla ve tam ekran yap (Windows'ta F11, macOS'te Control + Command + F). Varsa bilgisayarı TV'ye bağla.
+2. Telefonlar aynı Wi-Fi'dan ekrandaki QR'ı okutur.
+3. İlk giren kişi yöneticidir: karakterini bir tezgâhın önüne yürütüp oyunu seçer. Bundan sonra bilgisayara dokunmak gerekmez.
+
+Oyun gecesinde internet gerekmez, ev ağı yeter.
+
+![Lobi: solda QR, ortada oyun tezgâhları, sağda oyuncular](docs/gorseller/lobi.jpg)
 
 ## Kurulum
 
-1. [Node.js 20+](https://nodejs.org) kur.
-2. Bu klasörde: `npm install`
-3. Memeler için iki yol var:
-   - **Hazır paket (kolay):** `npm run memes:download` → bizim klipleri tek seferde indirir, başka araç gerekmez.
-   - **Kendi listen:** `ffmpeg` ve `yt-dlp` kur: `winget install Gyan.FFmpeg yt-dlp.yt-dlp` (sonra terminali yeniden aç)
+### Windows
 
-## Çalıştırma
+```powershell
+winget install OpenJS.NodeJS.LTS Git.Git
+```
 
-| Komut | Ne yapar |
-|---|---|
-| `npm run dev` | Geliştirme modu. Kodu kaydedince sayfa yenilenir. |
-| `npm run build` | Tip kontrolü + üretim paketi (`dist/`) |
-| `npm start` | Üretim modu (oyun gecesi bunu kullan, önce `npm run build`) |
-| `npm test` | Birim ve bağlantı testleri |
-| `npm run phones -- 8` | 8 sahte telefon bağlar (yalnızca test) |
-| `npm run memes:download` | Hazır klip paketini indirir (~145 MB) |
-| `npm run frames` | Film Karesi oyununun karelerini indirir (yt-dlp ve ffmpeg ister, bkz. Film kareleri) |
-| `npm run memes` | `content/memes.txt` listesindeki klipleri indirir ve keser |
+Terminali kapatıp yeniden aç, sonra yukarıdaki komutları çalıştır. İlk açılışta Windows "Node.js'nin ağa erişmesine izin ver" diye sorar: **Özel ağlar** kutusunu işaretleyip izin ver, yoksa telefonlar bağlanamaz.
 
-Sunucu açılınca terminalde adresler yazar:
+### macOS
 
-- **Büyük ekran:** `http://localhost:3000/` → "Başlat"a tıkla (ses için gerekli), F11 ile tam ekran.
-- **Telefonlar:** lobideki QR'ı okutur. QR yanlış adresi gösteriyorsa lobideki listeden başka IP seç.
-- **Test paneli:** `http://localhost:3000/?debug=1` → FPS, sahte oyuncu ekleme, oyunu doğrudan başlatma, yapay hata.
+[Homebrew](https://brew.sh) ile:
 
-Port değiştirmek için: `set PORT=4000 && npm start` (PowerShell: `$env:PORT=4000; npm start`).
+```sh
+brew install node git
+```
 
-### Ana menü (hub)
+Homebrew kullanmıyorsan Node.js'i [nodejs.org](https://nodejs.org) üzerindeki `.pkg` dosyasıyla kur; `git` ilk kullanımda kendiliğinden kurulmayı önerir. Sonra yukarıdaki komutları çalıştır. macOS "node gelen ağ bağlantılarını kabul etsin mi?" diye sorarsa **İzin Ver**'e bas.
 
-Büyük ekranda bir kez "Başlat"a tıkla (ses için); sonrası telefondan. Oyunlar lobideki meydanda pazar tezgâhlarıdır ve alanlara ayrılır (Sohbet, Hızlı Oyunlar, Aksiyon): **yönetici** karakteriyle bir alanın önünde durunca oyunları açılır, oyunun önünde 1,5 sn durunca seçilir (tek oyun 1/3/5/10 tur, aksiyon oyunları en az 3, **Game Show** 13/20/26 oyun ya da **Özel Seçim**), sonra Başlat tabelasının önünde durur. Fareyle tıklamak da olur.
+### Linux
 
-**Game Show** bir yarışma programıdır: sunucu yarışmacıları sahneye alır, her oyunu genel sıralamanın sonuncusu telefonundan seçer (o oyunda kendi puanı 1,5 kat), bölüm sonlarında puanlar sondan başa açıklanır ve reklam arası verilir. Son 3 oyun puanların iki kat olduğu Büyük Final'dir. 13 oyunluk gecede her oyun bir kez oynanır.
+Node.js 22.12+ ve `git` yeterli. Dağıtımının deposundaki sürüm eskiyse [nodejs.org](https://nodejs.org/en/download) sayfasındaki yöntemi kullan.
 
-Yönetici ilk giren kişidir; sağdaki katılımcı listesinde bir isme tıklayınca ya da yöneticinin telefonundan başkasına geçer. Tanıtımda "Beklemeden başla", aralarda "Geç", gece sonunda "Tekrar oyna" / "Başka oyun seç" onun telefonunda çıkar.
+## Oyunlar
 
-Şu an açık oyunlar:
+| | | |
+|---|---|---|
+| ![Hediye Bomba](docs/gorseller/hediye-bomba.jpg) | ![Böcek İstilası](docs/gorseller/bocek-istilasi.jpg) | ![Ters Merdiven](docs/gorseller/ters-merdiven.jpg) |
+| **Hediye Bomba** | **Böcek İstilası** | **Ters Merdiven** |
+| ![Zoomies](docs/gorseller/zoomies.jpg) | ![Dedikodu](docs/gorseller/dedikodu.jpg) | ![Bilgi Yarışması](docs/gorseller/bilgi-yarismasi.jpg) |
+| **Zoomies** | **Dedikodu** | **Bilgi Yarışması** |
 
-- **🎁 Sosyal:** Dedikodu (oyuncuların adlarıyla kurulan cümlelerde boşluk doldurma), Kimin 2026'sı? (Wrapped kartları), Nadir Cevap (listeden seç)
-- **⚡ Kısa:** Renk Hafızası, Hızlı Hesap, Film Karesi, Bilgi Yarışması, Gece Yarısı (saat gizlenir, tam sıfırda bas)
-- **🏃 Aksiyon:** Pahalı Araba, Ters Merdiven, Böcek İstilası, Hediye Bomba (elinde patlamadan başkasına geçir), Zoomies (ışık motorları; herkes kendi telefon ekranından oynar). Her biri tek oyundur ama içinde 3 tur (Zoomies'te 5) ve ara puan tablosu vardır
+**Aksiyon**
 
-Gece sonunda **Gecenin Özeti** (Spotify Wrapped tarzı slaytlar + herkesin telefonunda kişisel özet) oynar, sonra kürsü.
+- **Pahalı Araba:** dolmuşlarla yarış; eşya kutuları, drift, rampalar.
+- **Ters Merdiven:** aşağı akan merdivende en uzun kalan kazanır.
+- **Böcek İstilası:** böceklere değmeden dayan, rakibini üstlerine it.
+- **Hediye Bomba:** hediye elinde patlamadan birine değ, ona geçir.
+- **Zoomies:** ışık motorunla dön, kimsenin izine çarpma.
 
-### Tek başına denemek
+**Hızlı oyunlar**
 
-1. `npm run dev`, bilgisayarda `http://localhost:3000/?debug=1` aç, Başlat'a tıkla.
-2. Telefonla QR'ı okut, Hazırım'a bas, karakterini çubukla yürüt. Yalnız sahteler varken yönetici sahtedir: yön tuşlarıyla yürür.
-3. Test panelinde oyun simgeli düğmeler (ör. `🏎️ 1`, `🛗 3`): eksik oyuncuları sahte telefonla tamamlar ve o oyunu 1 ya da 3 tur başlatır. Sahte oyuncuları otopilot oynar, sen telefonla katılırsın.
-4. Test panelindeki açılır listeden her meme durumunu tek tek **▶ tam** / **▶ anlık** ile tetikleyebilirsin.
+- **Renk Hafızası:** ekrandaki rengi aklında tut, telefonunda aynısını yap.
+- **Hızlı Hesap:** en hızlı doğru sonucu yazan kazanır.
+- **Film Karesi:** kare hangi filmden? Erken bilen çok kazanır.
+- **Bilgi Yarışması:** şıklı, yazmalı ve ters köşe sorular.
+- **Gece Yarısı:** saat geri sayar, sonra görünmez olur; tam sıfırda bas.
 
-## His ayarları
+**Sohbet**
 
-| Oyun | Dosya |
-|---|---|
-| Pahalı Araba (hız, dönüş, kayma, çarpışma, kamera, hız şeritleri) | [expensive-car/tuning.ts](src/host/minigames/expensive-car/tuning.ts) |
-| Ters Merdiven (akış hızı, adım, valiz, olaylar, poşet) | `ESCALATOR_TUNING` → [reverse-escalator/index.ts](src/host/minigames/reverse-escalator/index.ts) |
-| Zoomies (hız, dash, daralma, çarpışma) | `Z` → [zoomies/sim.ts](src/host/minigames/zoomies/sim.ts); tur sayısı, güçler → `T`, `PERKS` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
-| Zoomies görünümü (renkler, zemin temaları, iz yüksekliği) | `THEMES` ve sabitler → [zoomies-world.ts](src/shared/zoomies-world.ts); telefon kamerası `CAM` → [arena3d.ts](src/phone/arena3d.ts); TV kamera açısı `T.camElev`, `T.camAzim` → [zoomies/index.ts](src/host/minigames/zoomies/index.ts) |
-| Böcek İstilası (alan, böcek sıklığı, itme, ilaç, sürü) | `BUG_TUNING` → [bug-invasion/index.ts](src/host/minigames/bug-invasion/index.ts) |
-| Hediye Bomba (hız, atılma, fitil, hediye sayısı, eşyalar; haritalar ve kayganlık) | `B`, `MAPS` → [gift-bomb/sim.ts](src/host/minigames/gift-bomb/sim.ts); karanlık → `DARK` [gift-bomb/index.ts](src/host/minigames/gift-bomb/index.ts) |
-| Aksiyon oyunlarının iç tur sayısı | `rounds` → [registry.ts](src/host/minigames/registry.ts); ara tablo süresi → [series.ts](src/host/minigames/series.ts) |
-| Meme durum eşikleri (4.1) | [situations.ts](src/host/situations.ts) |
-| Meme süreleri (köşe 15 sn, görsel 10 sn) | [shared/memes.ts](src/shared/memes.ts); köşe klipleri arası (10 sn), köşe boyutu (`CORNER_SIZE`), yer değiştirmesi [corner-spot.ts](src/host/corner-spot.ts), uzun yazı kayması → [host/memes.ts](src/host/memes.ts); oyun başına köşe klibi sınırı `CORNER_CLIPS`, oyun sonundaki olay klibi sayısı `RESULT_EVENTS` ve kesilen sahneler `OUTTAKES` → [flow.ts](src/host/flow.ts) |
+- **Dedikodu:** aranızdan birileri hakkındaki cümlenin boşluğunu doldur, en komiği oylayın.
+- **Kimin 2026'sı?:** ekrandaki cevabı kim yazmış, bil.
+- **Nadir Cevap:** doğru ama en az bilinen cevabı bul.
 
-`npm run dev` açıkken dosyayı kaydet, büyük ekran yenilenir; test panelinden hemen dene.
+Tek oyun, kendi seçtiğin bir sıra ya da **Game Show** oynayabilirsin. Game Show 13, 20 ya da 26 oyunluk bir yarışma programıdır: her oyunu sıralamanın sonuncusu seçer, son 3 oyunda puanlar ikiye katlanır. Gece özet slaytları, foto sunumu, jenerik ve kürsüyle biter. Yarıda kalan gece lobideki "Kaldığın yerden devam et" ile sürer.
 
-## İçerik dosyaları (yeniden derlemeden düzenlenir)
+Aksiyon oyunlarında asıl olay TV'dedir; yarışta ve Zoomies'te kendi aracını telefonunda da görürsün:
 
-| Dosya | Ne |
-|---|---|
-| `content/films.json` | Film/dizi veritabanı: `{ "tr", "year", "en"?, "aka"?, "series"?, "tv"? }` — Türkçe ve İngilizce ad ve `aka` içindekiler doğru sayılır; aynı `series` kısmi puan alır |
-| `content/emoji-films.json` | Kareler inmemişse Film Karesi'nin yedek emoji soruları: `{ "emoji", "answer", "hint"? }` — `answer` films.json'daki Türkçe ad olmalı; `hint` TV'de 💡 satırı |
-| `content/trivia-choice.json` | Bilgi Yarışması'nın şıklı soruları: `{ "q", "a", "wrong": [3 şık], "level": 1-3 }` |
-| `content/trivia-ters.json` | Bilgi Yarışması'nın ters köşe soruları: `{ "q", "a", "wrong": [3 şık], "note"?: "sonuçta çıkan espri", "all"?: true }` (`all`: her şık doğru) |
-| `content/trivia-ozel.json` | İsteğe bağlı, aynı biçim. Git'e girmez: yalnız bu bilgisayarda kalacak sorular için |
-| `content/trivia-words.json` | Bilgi Yarışması'nın kelime soruları: `{ "q": "ipucu", "a": "cevap", "accept"? }` (3-12 harf) |
-| `content/trivia.json` | Bilgi Yarışması'nın yazmalı soruları: `{ "q", "a", "kind", "accept"?, "tol"? }` — kind: person/country/city/place/element/planet/film/other/number/year |
-| `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |
-| `content/rare-prompts.json` | Nadir Cevap soruları (dar tut: 10-70 cevap); `answers`: geçerli cevap listesi, **en bilinenden en az bilinene sıralı** (puan sıradaki yerden gelir, 1-5), eş anlamlılar `\|` ile (`"Kıbrıs\|Kuzey Kıbrıs\|KKTC"`); `source`: `deezer` ya da boş (Vikipedi); `starts`: harfli soruda o harf |
-| `content/year-prompts.json` | Kimin 2026'sı? soruları |
-| `content/gossip.json` | Dedikodu cümleleri: `{1}` `{2}` `{3}` oyuncu adı, `____` boşluk; ad ekleri `{1:in}` Ali'nin, `{1:i}` Ali'yi, `{1:e}` Ali'ye, `{1:de}` Ali'de, `{1:den}` Ali'den, `{1:le}` Ali'yle |
-| `content/memes.txt` | Klip listesi: `durum \| ad \| link \| aralık \| başlık` |
+![TV'de yarışın tamamı, telefonda kendi araban](docs/gorseller/tv-ve-telefon.jpg)
 
-`npm test` içerik dosyalarını da denetler (ör. her emoji cevabı listede mi, başka bir film yanlışlıkla doğru sayılıyor mu).
+## İsteğe bağlı ekler
 
-## Memeler
+Hepsi isteğe bağlıdır, oyun bunlar olmadan da tam çalışır.
 
-### Hazır paket
+### Klip paketi
 
-`npm run memes:download` klipleri GitHub Releases'ten indirip kurar. Kendi eklediğin kliplerin üstüne yazmaz. Bağlantın yavaşsa `memes.tar`'ı tarayıcıdan indirip `npm run memes:download -- --file memes.tar` ile kur. Foto sunumunun müziği (ticari şarkı) pakette yoktur, `npm run memes` onu listeden indirir; müziksiz de her şey çalışır.
+Oyunların arasında duruma uygun kısa klipler oynatabilirsin (ezici galibiyet, son anda kazanma, sonuncu olma...). Hazır paket 102 klip, yaklaşık 150 MB:
 
-Klipler internetten derlenmiştir, hakları sahiplerine aittir ve MIT lisansına **dahil değildir**. Bir klibin kaldırılmasını istiyorsan issue aç.
+```sh
+npm run memes:download
+```
 
-Paketi yenilemek (repo sahibi): `npm run memes` → `npm run memes:pack` → `content/.cache/memes.tar`'ı tarihli yeni bir adla (ör. `memes-2026-12-22.tar`) `memes` sürümüne yükle → `content/memes-pack.json`'da `url`'yi o ada çevirip commit'le. Eski dosyanın üstüne yazma: parmak izini eski `memes-pack.json` ile doğrulayan dallarda indirme bozulur.
+Klipler sosyal medyada paylaşılmış videolardan derlenmiştir. Hakları sahiplerine aittir, MIT lisansına **dahil değildir** ve ticari amaçla kullanılmaz. Bazılarında küfür ve kaba mizah vardır. Bir klibin kaldırılmasını istiyorsan issue aç.
 
-### Kendi listen
+Kendi kliplerin için `content/memes/<durum>/` klasörüne dosya atman yeterli. Kendi listenden indirmek için: [docs/GELISTIRME.md](docs/GELISTIRME.md#klipler).
 
-1. `content/memes.txt` içinde `LINK_YOK` yazan yerlere X/YouTube linki koy (biçim dosyanın başında).
-2. `npm run memes` → indirir, keser, sesi eşitler: `content/memes/<durum>/<ad>.mp4`. Değişmeyen satır yeniden indirilmez.
-3. X giriş isterse: `npm run memes -- --browser chrome`
-4. Elle de ekleyebilirsin: `content/memes/<durum>/` klasörüne `.mp4`, `.webm`, `.jpg`, `.png` at. Görseller 10 sn gösterilir; memes.txt'de görselin satırına aralık yazarsan (ör. `0:00-1:30`) o kadar kalır. Çok fotolu tweet alt alta tek uzun görsel olur ve TV'de kayarak okunur.
-5. Deneme videoları: `npm run memes -- --placeholders` → `content/memes-test/`. Bunlar **yalnızca `/?debug=1` modunda** ve o durumun gerçek klibi yoksa oynar.
+### Film kareleri
 
-Klibi olmayan durum hata vermez: sıradaki uygun duruma geçilir, hiçbiri yoksa meme aşaması atlanır.
+Film Karesi oyunu filmlerin gerçek sahneleriyle oynanabilir; kareler yoksa emoji sorularıyla oynanır. Kareler repoda yoktur, `ffmpeg` ve `yt-dlp` ile kendi bilgisayarında çıkarırsın:
 
-Her klibin gecede **bir oynama hakkı** var; durumun bütün klipleri birer kez oynayınca rastgele tekrar ederler. Oyun içi köşe klipleri bundan muaf. 10+ turluk gecede sonuna kadar görülmemiş kalanlar jenerikten önce "🎬 Kesilen Sahneler" olarak kısa kısa gösterilir (Boşluk: sıradaki, Escape: hepsini geç).
+```sh
+# Windows (sonra terminali yeniden aç)
+winget install Gyan.FFmpeg yt-dlp.yt-dlp
+# macOS
+brew install ffmpeg yt-dlp
 
-## Film kareleri
+npm run frames
+```
 
-Film Karesi oyunu, filmlerin gerçek sahneleriyle oynanır. Kareler repoda yoktur, herkes kendi bilgisayarında çıkarır:
+### Kendi jeneriğin
 
-`npm run frames` → `content/frames/<film>/1.webp…4.webp`. yt-dlp ve ffmpeg gerekir (memelerle aynı araçlar), anahtar ya da hesap gerekmez. Yarıda kesilirse yeniden çalıştır, kaldığı yerden sürer.
+Gecenin sonunda film jeneriği akar. Kendi ekibini yazmak için `content/jenerik-ozel.json` dosyasını oluştur (git'e girmez):
 
-Hangi filmin hangi videosundan hangi saniyeler alınacağı `content/film-frames.json`'da yazar. Kaynak filmin YouTube'daki fragmanıdır; eski Türk filmlerinde ve bazı dizilerde yayınlanmış filmin/bölümün kendisi. Saniyeler **zordan kolaya** sıralıdır: ilk kare yalnızca bir manzara ya da ayrıntı, son kare filmi ele veren kare. Bir kareyi beğenmezsen saniyesini değiştirip `npm run frames` çalıştır, yalnız o film yenilenir.
+```json
+{
+  "subtitle": "bir Ayşe Yılmaz oyunu",
+  "crew": [
+    ["Yapımcı", "Ayşe Yılmaz"],
+    ["Müzik seçimi", "Mehmet"],
+    ["Çay ve çekirdek", "Zeynep"]
+  ]
+}
+```
 
-Kendi karelerin için `content/frames/<film>/` klasörüne `.jpg` ya da `.png` at (en az 2; sıra dosya adına göre). İçinde bunlardan olan klasöre `npm run frames` dokunmaz. **Kareler yoksa oyun emoji sorularıyla oynanır.** Karelerin hakları yapımcılarına aittir, MIT lisansına dahil değildir.
+O gecenin oyuncuları kendiliğinden eklenir. "Proje sahibi: dorukdulger" satırı her jenerikte kalır. Dosya yoksa oyunun kendi jeneriği oynar.
 
-## iPhone'da tam ekran
+## Sorun giderme
 
-Safari'nin üst çubukları yatayda ekranın bir kısmını kaplar ve web sayfası bunları gizleyemez. Çözüm: telefonda sayfa açıkken **Paylaş ⬆️ → Ana Ekrana Ekle**, sonra ana ekrandaki 🎄 simgesinden aç. Sayfa tam ekran açılır. (Lobide bu ipucu da yazıyor.) Android'de: menü ⋮ → Ana ekrana ekle.
-
-## Windows güvenlik duvarı
-
-İlk `npm start`/`npm run dev` sırasında Windows "Node.js'nin ağa erişmesine izin ver" diye sorar:
-
-- **Özel ağlar** kutusunu işaretle → İzin ver.
-- Pencereyi kaçırdıysan: *Windows Güvenliği → Güvenlik duvarı ve ağ koruması → Bir uygulamaya güvenlik duvarı üzerinden izin ver → Ayarları değiştir* → listede `Node.js JavaScript Runtime` için **Özel** kutusunu işaretle.
-- Ev Wi-Fi'n Windows'ta "Ortak" görünüyorsa: *Ayarlar → Ağ ve İnternet → Wi-Fi → (ağın) → Ağ profili türü: Özel*.
-
-## Telefon bağlanamıyor
-
-Sırayla dene:
+### Telefon bağlanamıyor
 
 1. **Aynı Wi-Fi mı?** Telefon mobil veriye düşmüş olabilir. Wi-Fi'ı kapatıp aç.
-2. **Doğru IP mi?** Lobideki açılır listeden diğer adresi seç (VirtualBox, WSL, VPN adaptörleri yanlış IP verebilir). Yazılı adresi telefonda elle dene.
-3. **Güvenlik duvarı:** yukarıdaki adımlar. Hızlı test: bilgisayarın kendi tarayıcısında `http://<IP>:3000/play` açılıyor mu?
-4. **Misafir Wi-Fi / "AP isolation":** bazı modemler misafir ağında cihazları birbirinden yalıtır. Ana ağa bağlan ya da modemde "istemci yalıtımı"nı kapat. Son çare: bilgisayarı telefonun hotspot'una bağla.
-5. **`https://` yazmış olabilir:** adres `http://` ile başlamalı.
-6. **Oda dolu:** en fazla 12 kişi. Lobide 2 dakikadan uzun kopuk kalan otomatik silinir.
+2. **Doğru adres mi?** Lobideki listeden başka bir adres seç (VPN, VirtualBox ve WSL yanlış adres gösterebilir) ya da adresi telefona elle yaz. `http://` ile başlamalı, `https://` değil.
+3. **Güvenlik duvarı:**
+   - Windows: *Windows Güvenliği > Güvenlik duvarı ve ağ koruması > Bir uygulamaya güvenlik duvarı üzerinden izin ver* altında `Node.js JavaScript Runtime` için **Özel** kutusunu işaretle. Ev ağın "Ortak" görünüyorsa *Ayarlar > Ağ ve İnternet > Wi-Fi > (ağın)* altında **Özel ağ** yap.
+   - macOS: *Sistem Ayarları > Ağ > Güvenlik Duvarı > Seçenekler* altında `node` için gelen bağlantılara izin ver.
+4. **Misafir ağı:** bazı modemler misafir ağında cihazları birbirinden yalıtır. Ana ağa geç ya da modemde "istemci yalıtımı" (AP isolation) ayarını kapat. Son çare: bilgisayarı bir telefonun hotspot'una bağla.
+5. **Oda dolu:** en fazla 12 kişi. Lobide 2 dakikadan uzun kopuk kalan silinir.
 
-Telefon ekranı kilitlenirse sorun değil: açınca kendiliğinden bağlanır ve aynı oyuncu olarak döner.
+Telefonun ekranı kilitlenirse sorun değil: açınca aynı oyuncu olarak döner.
 
-## Ev sahibi tuşları (oyun sırasında)
+### Büyük ekran başka bir cihazda
+
+Büyük ekran, sunucunun çalıştığı bilgisayarda açılır; ağdaki başka biri onu ele geçiremez. Başka bir cihazda (ör. TV'nin tarayıcısında) açmak istersen terminalde "Başka cihaz" satırındaki adresi kullan ve kimseyle paylaşma.
+
+### Telefonda tam ekran
+
+iPhone'da sayfa açıkken **Paylaş > Ana Ekrana Ekle**, sonra ana ekrandaki simgeden aç. Android'de tarayıcı menüsünden **Ana ekrana ekle**.
+
+### Başka port
+
+```sh
+PORT=4000 npm start                  # macOS, Linux
+$env:PORT=4000; npm start            # Windows PowerShell
+```
+
+## Klavye kısayolları
 
 | Tuş | İş |
 |---|---|
-| `P` | Duraklat / devam |
-| `Boşluk` | Sonuç/puan ekranını (ileride klibi) geç |
-| `M` | Oyun müziğini aç / kapat (lobide ve oyunda sağ alttaki ⚙️ ile de) |
-| `Esc` | Turu iptal et, puansız geç (onay ister) |
+| `P` | Duraklat, devam et |
+| `Boşluk` | Sonuç ekranını ya da klibi geç |
+| `M` | Oyun müziğini aç, kapat |
+| `Esc` | Turu puansız iptal et (onay ister) |
 
-## Klasörler
+## Gizlilik
 
-```
-src/shared/   protokol tipleri, sabitler
-src/server/   http, ws, oda (oyuncu kaydı)
-src/host/     büyük ekran: sahne, lobi, akış yöneticisi, puanlama, final
-  minigames/<kimlik>/   her mini oyun kendi klasöründe
-src/phone/    telefon: lobi, genel kontroller
-tools/        fake-phones.ts, memes.ts, meme-pack.ts, film-frames.ts
-test/         vitest
+Yüklenen fotolar ve gece kaydı yalnızca sunucuyu çalıştıran bilgisayarda, `data/` klasöründe durur. Yeni gecenin foto adımı eski fotoları siler. Oyun ev ağı için tasarlandı; sunucuyu internete açma.
+
+## Geliştirme
+
+```sh
+npm run dev
 ```
 
-Yeni mini oyun: `src/host/minigames/<kimlik>/` altında `MiniGame` arayüzünü uygula, [registry.ts](src/host/minigames/registry.ts)'ye bir satır ekle. Telefon kontrolleri oyunun `layout` verisinden kurulur; telefona kod yazmak gerekmez.
+`http://localhost:3000/?debug=1` adresinde sahte oyuncu ekleyen ve oyunları doğrudan başlatan bir test paneli açılır. Ayrıntılar: [docs/GELISTIRME.md](docs/GELISTIRME.md). Oyun kuralları ve tasarım: [GAME_DESIGN.md](GAME_DESIGN.md). Katkı vermek için: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Teşekkür ve lisanslar
+## Lisans ve teşekkür
 
-- Zoomies, [gamebuddies.io](https://gamebuddies.io/games/zoomies) oyunundan esinlenmiştir.
-- Trampet, fanfar ve müzikler: BigSoundBank ve OpenGameArt (CC0), liste [public/sounds/KAYNAKLAR.md](public/sounds/KAYNAKLAR.md).
-- Renk Hafızası fikri [dialed.gg](https://dialed.gg) oyunlarından esinlenmiştir.
+Kod [MIT lisansı](LICENSE) ile açıktır; klipler ve film kareleri hariç.
 
-Kod [MIT lisansı](LICENSE) ile açıktır (klipler hariç, bkz. Memeler).
-
-Katkı vermek için: [CONTRIBUTING.md](CONTRIBUTING.md) (fork → branch → pull request).
+- Zoomies, [gamebuddies.io](https://gamebuddies.io/games/zoomies) oyunundan esinlendi.
+- Renk Hafızası fikri [dialed.gg](https://dialed.gg) oyunlarından geldi.
+- Sesler ve müzikler BigSoundBank ve OpenGameArt'tan (CC0): [liste](public/sounds/KAYNAKLAR.md).
