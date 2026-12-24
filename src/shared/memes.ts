@@ -210,6 +210,18 @@ export function parseMemesTxt(text: string): ParseResult {
   return { entries, errors };
 }
 
+/** Bu durumda bir video en fazla kaç saniye çalar */
+export function maxSeconds(situation: string): number {
+  if (isMusicSituation(situation)) return MAX_MUSIC_SECONDS;
+  if ((INSTANT_SITUATIONS as readonly string[]).includes(situation)) return MAX_INSTANT_SECONDS;
+  return situation.startsWith('tanitim-') ? MAX_INTRO_SECONDS : MAX_CLIP_SECONDS;
+}
+
+/** Durumu yanlış yazılmış satırlar: klip iner ama oyunda hiç çalmaz */
+export function unknownSituations(entries: MemeLine[]): MemeLine[] {
+  return entries.filter((e) => !ALL_SITUATIONS.includes(e.situation));
+}
+
 /** Görselin ekranda kalma süresi: aralık yazıldıysa o (en fazla 120 sn), yoksa 10 sn */
 export function imageSeconds(span: number | null | undefined): number {
   return span ? Math.min(span, MAX_IMAGE_SECONDS) : IMAGE_SECONDS;

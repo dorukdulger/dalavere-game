@@ -1,10 +1,88 @@
-# durum | ad | link | başlangıç-bitiş | başlık | ses
+# KENDİ KLİBİNİ EKLE
 #
-# - Ses (isteğe bağlı): klip fazla gürültülüyse %70 gibi yaz (boş = %100). Değişince klip kendiliğinden yeniden kesilir.
-# - Aralık örneği: 0:03-0:15. Boş bırakırsan ilk 30 saniye alınır (en fazla 35 sn; müzik en fazla 180 sn).
-# - Başlık: Meme Kartları oyununda telefonda görünen ad. Boşsa addan üretilir.
+# 1. Aşağıdaki örneği kopyala, başındaki # işaretini sil, kendi linkini ve saniyeleri yaz:
+#
+#      son-anda | benim-klibim | https://x.com/hesap/status/123 | 00:03-00:11 | Ekranda görünen ad
+#
+#    Bu satır videonun 3. saniyesinden 11. saniyesine kadarını alır ve biri oyunu son anda kazanınca çalar.
+# 2. Dosyayı kaydet, terminalde "npm run memes" yaz (ffmpeg ve yt-dlp gerekir). Yalnız yeni ve değişen satırlar iner.
+#
+# Satır biçimi:  durum | ad | link | başlangıç-bitiş | başlık | ses
+#
+# - durum: klibin ne zaman çalacağı. Aşağıdaki listeden seç, aynen yaz.
+# - ad: dosya adı. Yalnız küçük harf (a-z, Türkçe harf yok), rakam ve tire.
+# - link: X, TikTok ya da YouTube.
+# - başlangıç-bitiş: dakika:saniye, ör. 00:03-00:11. Boş bırakırsan ilk 30 saniye alınır.
+# - başlık (isteğe bağlı): klibin okunur adı. Boşsa addan üretilir.
+# - ses (isteğe bağlı): klip fazla gürültülüyse %70 gibi yaz (boş = %100). Değişince klip kendiliğinden yeniden kesilir.
+#
+# DURUMLAR
+#
+# Oyun bitince, tam ekran (en fazla 35 sn; 5-20 sn iyi gider)
+#   normal-galibiyet    biri oyunu kazandı (özel bir durum yoksa)
+#   ezici-galibiyet     birinci büyük farkla kazandı
+#   son-anda            birinci kıl payı kazandı ya da birincilik paylaşıldı
+#   uyanis              önceki oyunun sonuncusu bu oyunu kazandı
+#   sonuncu             oyunun sonuncusu (klibi yoksa acik-ara-sonuncu gibi yakın durumların klipleri çalar)
+#   acik-ara-sonuncu    sonuncu büyük farkla geride kaldı
+#   ust-uste-sonuncu    aynı kişi 3 oyun üst üste sonuncu
+#   son-ikili           sonunculuğu tam iki kişi paylaştı
+#   dort-puan           biri oyunun içinde tam 4 puan topladı
+#   lider-devrildi      gecenin lideri değişti
+#   siralamada-dusus    biri gecenin sıralamasında birden birkaç basamak düştü
+#   basabas-zirve       gecenin birincisiyle ikincisi başa baş
+#   puan-ucurumu        gecenin birincisiyle sonuncusu arasında uçurum var (gecede 1 kez)
+#   orta-sirada         biri 4 oyundur sıralamanın ortasında takılı
+#
+# Oyun sürerken, köşede (en fazla 15 sn; 3-8 sn iyi gider)
+#   Birkaç oyunda:
+#     birini-dusurme    biri başkasını eletti
+#     kacin             tehlike geliyor: böcek sürüsü, elektrik kesintisi, sönen ışıklar
+#     son-iki           son iki kişi kaldı (Zoomies, Hediye Bomba)
+#     nazar             nazar boncuğu işe yaradı (Pahalı Araba, Hediye Bomba)
+#   Hediye Bomba:       bomba-patladi (hediye elinde patladı)
+#   Böcek İstilası:     bocek-isirdi (son canı gitti)
+#   Zoomies:            kendi-izine (kendi izine çarptı), daralma (arena daralıyor)
+#   Pahalı Araba:
+#     kestirme          gizli kestirmeyi buldu
+#     purna             geriden gelene Purna çıktı
+#     fuze              güdümlü kartopu birini vurdu
+#     roket-yedi        aynı kişi ikinci kez vuruldu
+#     yoldan-cikardi    toslayıp rakibini yoldan çıkardı
+#     mor-turbo         en güçlü drift turbosu
+#     roket-start       yarışa roket gibi başladı
+#     ters-yon          ters yönde gidiyor
+#     yakin-takip       öndekinin rüzgârlığıyla hızlandı
+#     zabita, metrobus  o eşya kullanıldı
+#   Bilgi oyunları:
+#     cevapsiz          süre doldu, biri hiç cevap vermedi
+#     son-saniye        son saniyede doğru bildi
+#     seri-dogru        3 soruyu üst üste bildi
+#   Renk Hafızası, Gece Yarısı, Kimin 2026'sı?:  mukemmel (çok iyi), berbat (çok kötü)
+#   Dedikodu:           kart-kazandi (en çok oyu aldı)
+#
+# Gecenin özel anları, tam ekran (en fazla 35 sn)
+#   tanitim-genel       gecenin açılışı (en fazla 15 sn)
+#   son-3-tur           son 3 oyun başlıyor, puanlar ikiye katlanıyor
+#   son-tur             son oyun başlıyor
+#   final-sonuncu, final-sondan-ikinci, final-cok-ikinci, final-birinci
+#                       finalde sonuncu, sondan ikinci, genel ikinci ve şampiyon için
+#   jenerik-temenni, jenerik-yapimcilar, jenerik-oyuncular, jenerik-kapanis
+#                       gecenin sonunda, kürsüden önce, bu sırayla
+#
+# Oyuna özel
+#   tanitim-<oyun>      o oyun ilk kez açılırken (en fazla 15 sn)
+#   muzik-<oyun>        o oyun sürerken arkada döngüde çalan müzik (en fazla 180 sn)
+#   foto-sunumu         gecenin sonundaki foto sunumunun müziği (en fazla 180 sn)
+#   <oyun> yerine:      expensive-car (Pahalı Araba), reverse-escalator (Ters Merdiven), bug-invasion (Böcek İstilası),
+#                       gift-bomb (Hediye Bomba), zoomies (Zoomies), color-memory (Renk Hafızası), quick-math (Hızlı Hesap),
+#                       film-frame (Film Karesi), trivia (Bilgi Yarışması), rare-answer (Nadir Cevap),
+#                       year-wrapped (Kimin 2026'sı?), gossip (Dedikodu), midnight (Gece Yarısı)
+#
+# İYİ BİLİNMESİ GEREKENLER
+#
 # - Aynı klibi iki durumda kullanmak için satırı kopyalayıp durumu değiştir (link bir kez indirilir).
-# - Anlık durumlar (köşede, oyun sürerken) en fazla 15 sn çalar; daha uzunsa kesilir.
+# - Listeden sildiğin satırın klibi de silinir.
 # - Görseller (foto) 10 sn gösterilir; aralık yazarsan (ör. 0:00-1:30) o kadar kalır (en fazla 120 sn). Uzun/dikey görsel yukarıdan aşağı kayar.
 #   Anlık bir durumdaki görsel köşede değil, o turun sonunda TAM EKRAN çıkar.
 # - Her klibin gecede bir oynama hakkı var; durumun bütün klipleri birer kez oynayınca rastgele tekrar ederler. 10+ turluk gecede hâlâ görülmemiş kalanlar jenerikten önce

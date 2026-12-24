@@ -84,13 +84,13 @@ Yeniden derlemeden düzenlenir. `npm test` bunları da denetler (ör. her emoji 
 | `content/year-prompts.json` | Kimin 2026'sı? soruları |
 | `content/gossip.json` | Dedikodu cümleleri: `{1}` `{2}` `{3}` oyuncu adı, `____` boşluk; ad ekleri `{1:in}` Ali'nin, `{1:i}` Ali'yi, `{1:e}` Ali'ye, `{1:de}` Ali'de, `{1:den}` Ali'den, `{1:le}` Ali'yle |
 | `content/jenerik-ozel.json` | İsteğe bağlı jenerik: `{ "subtitle", "crew": [["görev", "kişi"]] }`, en fazla 40 satır. Git'e girmez |
-| `content/memes.txt` | Klip listesi: `durum \| ad \| link \| aralık \| başlık` |
+| `content/memes.txt` | Klip listesi: `durum \| ad \| link \| aralık \| başlık \| ses` |
 
 ## Klipler
 
 ### Kendi listen
 
-1. `content/memes.txt` içine X, TikTok ya da YouTube linki koy (biçim dosyanın başında).
+1. `content/memes.txt` içine X, TikTok ya da YouTube linkini, alınacak aralığı (`00:03-00:11`) ve durumu yaz. Örnek satır ve bütün durumların listesi dosyanın başında. Tanınmayan durumda `npm run memes` uyarır.
 2. `npm run memes` indirir, keser, sesi eşitler: `content/memes/<durum>/<ad>.mp4`. Değişmeyen satır yeniden indirilmez.
 3. X giriş isterse: `npm run memes -- --browser chrome`
 4. Elle de ekleyebilirsin: `content/memes/<durum>/` klasörüne `.mp4`, `.webm`, `.jpg`, `.png` at. Görseller 10 sn gösterilir; memes.txt'de görselin satırına aralık yazarsan (ör. `0:00-1:30`) o kadar kalır. Çok fotolu tweet alt alta tek uzun görsel olur ve TV'de kayarak okunur.

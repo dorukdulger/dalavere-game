@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-  ALL_SITUATIONS, INSTANT_SITUATIONS, lineSignature, parseMemesTxt, type MemeLine,
+  ALL_SITUATIONS, INSTANT_SITUATIONS, lineSignature, maxSeconds, parseMemesTxt, unknownSituations, type MemeLine,
 } from '../src/shared/memes';
 import { installHint } from './install-hint';
 
@@ -84,6 +84,7 @@ async function main() {
   }
   const { entries, errors } = parseMemesTxt(readFileSync(LIST, 'utf8'));
   for (const e of errors) console.log(`⚠️  memes.txt satır ${e.line}: ${e.message}`);
+  for (const e of unknownSituations(entries)) console.log(`⚠️  memes.txt satır ${e.line}: "${e.situation}" diye bir durum yok, bu klip oyunda çalmaz. Durum listesi dosyanın başında.`);
   mkdirSync(OUT, { recursive: true });
   mkdirSync(CACHE, { recursive: true });
   const manifest: Record<string, string> = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : {};
@@ -142,7 +143,8 @@ async function main() {
         rmSync(imageFile(e), { force: true });
         manifest[key(e)] = lineSignature(e);
         ok.push(key(e));
-        console.log(`✅ ${key(e)}  (${e.start}-${e.end} sn)`);
+        const max = maxSeconds(e.situation);
+        console.log(`✅ ${key(e)}  (${e.start}-${e.end} sn)${e.span && e.span > max ? `  ⚠️ bu durumda en fazla ${max} sn çalar, gerisi kesilir` : ''}`);
       } else failed.push({ e, why: r.tail });
     }
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2));
