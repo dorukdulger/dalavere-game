@@ -29,9 +29,10 @@ const INSTANT_SEEN_GAP = 25;
 const INSTANT_REPEAT_GAP = 30;
 /**
  * Köşe kutusunun en büyük boyu: ekran yüksekliğinin h, genişliğinin w kadarı. Boş köşede açılır, biri yaklaşınca
- * başka köşeye geçer (corner-spot.ts). Aralık 23, kullanıcı: harita küçülmesin, klip küçülsün ve yer değiştirsin.
+ * başka köşeye geçer, yer dar gelirse küçülür (corner-spot.ts SCALES). Aralık 23, kullanıcı: harita küçülmesin,
+ * klip küçülsün ve yer değiştirsin → 0,25 × 0,36; Aralık 24: çok küçük kaldı → eski boyu geri.
  */
-const CORNER_SIZE = { w: 0.25, h: 0.36 };
+const CORNER_SIZE = { w: 0.35, h: 0.5 };
 /** Kutunun ekran kenarına uzaklığı (ekran yüksekliğinin payı) */
 const CORNER_GAP = 0.025;
 /** Yer kontrolü sıklığı ve iki yer değiştirme arası en az süre (ms). Arada biri altına girerse klip saydamlaşır. */

@@ -30,10 +30,17 @@ describe('köşe klibinin yeri', () => {
     expect(covered(boxOf(s), [list])).toBe(0);
   });
 
-  it('tam boya yer yoksa küçülür', () => {
+  it('orta boya da yer yoksa en küçüğe iner', () => {
+    const near = [at(480, 300), at(1440, 300), at(480, 780), at(1440, 780)];
+    expect(pick(near)).toMatchObject({ scale: SMALL, ghost: false });
+  });
+
+  it('biraz dar yerde en küçüğe inmez, sığan en büyük boyu seçer', () => {
     // Her köşede, tam boy kutunun iç kenarının hemen dibinde biri var
     const near = [at(530, 380), at(1390, 380), at(530, 700), at(1390, 700)];
-    expect(pick(near)).toMatchObject({ scale: SMALL, ghost: false });
+    const s = pick(near);
+    expect(s).toMatchObject({ scale: 0.85, ghost: false });
+    expect(hides(boxOf(s), near)).toBe(false);
   });
 
   it('dört köşe de doluysa saydamlaşır, en az kişiyi örten köşede', () => {

@@ -10,7 +10,7 @@ export type Block = Box;
 export type Corner = 'br' | 'bl' | 'tr' | 'tl';
 export interface Spot {
   corner: Corner;
-  /** 1 tam boy; yer dar gelirse SMALL */
+  /** 1 tam boy; yer dar gelirse SCALES sırasıyla küçülür */
   scale: number;
   /** Boş köşe yok: klip saydam, altındaki görünsün */
   ghost: boolean;
@@ -19,6 +19,8 @@ export interface Spot {
 /** Eşitlikte sıra: sağ alt en boş köşedir (sol üstte oyuncu listesi, sağ üstte tur yazısı) */
 const CORNERS: Corner[] = ['br', 'bl', 'tr', 'tl'];
 export const SMALL = 0.7;
+/** Denenen boylar: boş köşeye sığan en büyüğü */
+export const SCALES = [1, 0.85, SMALL];
 /** Klip, oyuncu bu kadar (oyuncu yarıçapı) yaklaşınca yer değiştirir: üstüne gelmesini beklemez */
 const NEAR = 0.8;
 /** Kutunun bu kadarından azı yazıya değiyorsa boş sayılır */
@@ -57,7 +59,7 @@ export function hides(box: Box, actors: Actor[]): boolean {
 
 /**
  * Klip nerede dursun? now: şu anki yeri; hâlâ boşsa yerinden oynamaz (gözü yormasın).
- * Sıra: tam boy boş köşe → küçük boy boş köşe → oyuncusuz ama yazıya değen → en az örten, saydam.
+ * Sıra: tam boy boş köşe → sığan en büyük boyda boş köşe → oyuncusuz ama yazıya değen → en az örten, saydam.
  */
 export function chooseSpot(
   size: { w: number; h: number }, screen: { w: number; h: number }, gap: number, actors: Actor[], blocks: Block[], now: Spot | null,
@@ -79,14 +81,14 @@ export function chooseSpot(
     const l = look(now.corner, now.scale);
     if (!l.crowded && l.page < TOUCH) return now;
   }
-  const all = [1, SMALL].map((s) => CORNERS.map((c) => look(c, s)));
+  const all = SCALES.map((s) => CORNERS.map((c) => look(c, s)));
   for (const list of all) {
     const free = list.filter((l) => !l.crowded && l.page < TOUCH);
     // En uzun süre rahat kalacağı köşe: oyuncuların en uzağı
     const best = free.sort((a, b) => b.near - a.near)[0];
     if (best) return { corner: best.corner, scale: best.scale, ghost: false };
   }
-  const small = all[1]!;
+  const small = all[all.length - 1]!;
   const open = small.filter((l) => l.hidden === 0).sort((a, b) => a.page - b.page || b.near - a.near)[0];
   if (open) return now && !now.ghost && open.corner !== now.corner && look(now.corner, now.scale).hidden === 0 && look(now.corner, now.scale).page <= open.page ? now : { corner: open.corner, scale: SMALL, ghost: false };
   const least = [...small].sort((a, b) => a.hidden - b.hidden || a.page - b.page)[0]!;
