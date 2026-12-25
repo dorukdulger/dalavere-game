@@ -62,7 +62,8 @@ describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
   it('sorular dar: her birinde 10-70 geçerli cevap var, soru metni tekrarlanmaz', () => {
     for (const p of prompts) {
       expect(p.answers.length, p.prompt).toBeGreaterThanOrEqual(10);
-      expect(p.answers.length, p.prompt).toBeLessThanOrEqual(70);
+      // Harry Potter: karakter çok, az bilineni listeden atmak en nadir cevabı yazanı cezalandırır
+      expect(p.answers.length, p.prompt).toBeLessThanOrEqual(p.prompt === 'Bir Harry Potter karakteri' ? 95 : 70);
     }
     expect(new Set(prompts.map((p) => p.prompt)).size).toBe(prompts.length);
     expect(prompts.filter((p) => !p.off).length).toBeGreaterThanOrEqual(40);
@@ -116,6 +117,11 @@ describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
     expect(find("Türkiye'de bir göl", 'van')).toBe('Van Gölü');
     expect(find(manco, 'sarı çizmeli')).toBe('Sarı Çizmeli Mehmet Ağa');
     expect(find(manco, 'barış manço gülpembe')).toBe('Gülpembe');
+    // Türkçe ve İngilizce ad, yalnız ad ya da soyad
+    expect(find('Bir Pixar filmi', 'toy story')).toBe('Oyuncak Hikayesi');
+    expect(find('Bir Pixar filmi', 'walle')).toBe('VOL-İ');
+    expect(find('Bir Harry Potter karakteri', 'hermonie')).toBe('Hermione Granger');
+    expect(find('Bir Harry Potter karakteri', 'malfoy')).toBe('Draco Malfoy');
     // Birkaç cevaba uyuyorsa en bilineni, yani en az puanlısı
     expect(find('Bir ABD eyaleti', 'dakota')).toBe('Güney Dakota');
   });
@@ -127,6 +133,8 @@ describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
     };
     for (const typed of ['mi', 'mal', 'mik', 'Madrid', 'Malatya', 'Peru']) expect(find('M ile başlayan bir ülke', typed), typed).toBe(null);
     expect(find("Afrika'da bir ülke", 'Brunei')).toBe(null);
+    for (const typed of ['Shrek', 'Buz Devri', 'Karlar Ülkesi']) expect(find('Bir Pixar filmi', typed), typed).toBe(null);
+    for (const typed of ['Gandalf', 'Frodo', 'Hogwarts']) expect(find('Bir Harry Potter karakteri', typed), typed).toBe(null);
     expect(find('Adı 5 harfli bir ülke', 'Güney Sudan')).toBe(null);
     expect(find('Adı 5 harfli bir ülke', 'Nijerya')).toBe(null);
   });
