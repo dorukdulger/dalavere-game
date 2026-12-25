@@ -35,7 +35,7 @@ Lobi → Foto adımı → Açılış → [ Bölüm kartı → [ Oyun seçimi →
 - **Bölümler:** son 3 oyun hep **Büyük Final** (puanlar 2 kat). Kalanı eşit bölünür: 13 oyun 5+5+3; 20 oyun 5+4+4+4+3; 26 oyun 6+6+6+5+3.
 - **Oyun seçimi ve koz (her oyundan önce; Aralık 23, kullanıcı isteği: "çark yerine oyuncu da seçse olur, ama seçmesinin sebebi ne"):** genel sıralamanın sonuncusu telefonundan **3 oyundan birini** seçer. Bütün oyunlar nasılsa oynanacağı için seçim, **kozunu** nereye koyacağındır: seçtiği oyunda **kendi puanı 1,5 kat**. Aynı kişi arka arkaya seçmez, eşitlikte kura. 25 sn seçmezse (telefonu kopuksa hemen) kurayla belirlenir. Seçenekler bu gece oynanmamış ve sıradakiyle aynı türden (sakin/aksiyon) oyunlardır; düzen bozulmaz. Koz tanıtım ekranında yazar.
 - **Bölüm sonu:** genel sıralama sondan başa tek tek açılır, herkesin sütunu puanı kadar yükselir. Bölümde en çok puan toplayanın adı anılır. Sahnedeki diziliş sabittir, sonucu önceden söylemez. Bu tablo, o oyunun ardından gelen puan tablosunun yerine geçer.
-- **Reklam arası:** en fazla 90 sn; bağlı herkes "Hazırım" deyince biter. Televizyonda bu gece **hiç görülmemiş klipler** arka arkaya oynar (Aralık 23, kullanıcı: "gözükmeyen çok fazla meme vardı").
+- **Reklam arası:** 90 sn dolunca ya da bağlı herkes "Hazırım" deyince biter; o sırada oynayan klip yarıda kesilmez, sonu beklenir (Aralık 25, kullanıcı isteği; yöneticinin "Geç"i hemen bitirir). Televizyonda bu gece **hiç görülmemiş klipler** arka arkaya oynar (Aralık 23, kullanıcı: "gözükmeyen çok fazla meme vardı").
 - **Son oyundan sonra genel tablo, genel sıralama klibi ve telefonda sıra gösterilmez:** şampiyon finalde belli olur.
 - Oyun iptal edilirse (`Esc`) bölüm yine işler; iptal edilen oyunun puanı bölüm kazancına girmez. Yönetici her adımı "Geç" ile geçer.
 
@@ -65,7 +65,7 @@ Yalnız Game Show'da (sonuç 7 sn, puan tablosu 8 sn durur):
 | Bölüm kartı | 5,5 sn | Bölümün adı, kaç oyun | "Ekrana bak" |
 | Oyun seçimi | ~8 sn + seçmesini bekleme (en fazla 25) | Üç oyun kartı ve seçen kişi | Seçene üç oyun |
 | Bölüm sonu | 4 kişide ~16 sn, 12 kişide ~21 sn | Sütunlar ve genel sıralama | Sonuç bitince sıran ve puanın |
-| Reklam arası | en fazla 90 sn | Klip, geri sayım, kim hazır | "Hazırım" |
+| Reklam arası | en fazla 90 sn + oynayan klibin sonu | Klip, geri sayım, kim hazır | "Hazırım" |
 
 **Uzunluk seçenekleri (Aralık 23, kullanıcı: "oyunların hepsini oynayabilmemiz lazım"):** Game Show 13 oyun (her oyun bir kez, ~45 dk), 20 oyun (~70 dk), 26 oyun (her oyun iki kez, ~90 dk). Varsayılan 13; en kısa seçenek her zaman açık oyun sayısıdır.
 
@@ -242,7 +242,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 
 | Tür | Ne zaman | Süre |
 |---|---|---|
-| **Tanıtım** | Gecenin açılışında (`tanitim-genel`) ve her mini oyun o gece ilk kez açılırken (oyunun görülmemiş tanıtım klibi kaldıkça sonraki gelişlerinde de) | en fazla 15 sn |
+| **Tanıtım** | Gecenin açılışında (`tanitim-genel`) ve her mini oyun o gece ilk kez açılırken (oyunun görülmemiş tanıtım klibi kaldıkça sonraki gelişlerinde de) | en az 15 sn, en fazla 35; daha kısa klip baştan oynar (Aralık 25, kullanıcı isteği; önceden en fazla 15'ti) |
 | **Anlık** | Oyun sürerken bir olayda, köşede küçük görüntü ve ses (kutu videonun kendi oranında, kırpılmaz) | en fazla 15 sn (Aralık 23, Azrail klibi için; önceden 12) |
 | **Sonuç** | Sonuç ekranından sonra, tam ekran (ekrana sığdırılır: dikey video dikey görünür) | en fazla 35 sn |
 
@@ -256,6 +256,7 @@ Meme'ler oyunun spikeridir. Üç yerde çıkarlar:
 - **Yazı şeridi (Aralık 22, kullanıcı isteği):** klip yazısı en altta kendi siyah şeridindedir; görüntü şeridin üstünde kalan alana sığar, yazı görüntünün üstüne binmez (tam ekran ve köşe).
 - Tam ekran klipte telefonlar kilitlenir, oyun sesi kısılır.
 - **Her klibe bir hak (Aralık 23, kullanıcı isteği; Aralık 16'dan beri görülmemiş önce geliyordu):** her klip gecede bir kez oynar. Durumun bütün klipleri birer kez oynayınca haklar yenilenir, sıra her seferinde rastgeledir; başkası varken en son oynayan gelmez. Aynı dosya başka bir durumda çaldıysa hakkı kullanılmıştır. Oyun içi köşe klipleri bundan muaf: bazı olayların tek klibi var, tekrar çalabilirler. Sonuç klibinde, uyan durumlar arasında görülmemiş klibi olan ilk durum seçilir.
+- **Tekrar etmesin (Aralık 25, kullanıcı: "bazı şeyler çok sık çıkıyor gibi"):** Büyük ekranın tarayıcısı hangi klibin ve sorunun kaç kez çıktığını geceler arasında da hatırlar (`src/host/history.ts`); en az çıkan önce gelir. Klipler, Film Karesi, Bilgi Yarışması, Kimin 2026'sı? ve Nadir Cevap için geçerlidir.
 - **Kesilen sahneler:** 10 ve üstü turluk gecelerde jenerik klipleri (yapımcılar, oyuncular) ile mutlu son arasında hâlâ görülmemiş klipler kısa kısa gösterilir (en fazla 15 klip, her biri en fazla 8 sn; uzun yazı görselleri hariç). Boşluk: sıradaki, Escape: hepsini geç. Ayar: `flow.ts` `OUTTAKES`.
 - Kaba hesap: 10 turluk gecede 35-40 klip anı var, kütüphanede ~64 ayrı klip. Görülmemiş önce + oyun içi anlar + kesilen sahneler ile neredeyse hepsi görünür; 20 turda hepsi.
 - Durumun klibi yoksa listedeki bir sonraki uygun duruma geçilir. Hiçbiri yoksa meme aşaması atlanır. **Eksik klip asla hata vermez.**

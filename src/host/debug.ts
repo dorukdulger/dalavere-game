@@ -1,4 +1,4 @@
-import { ALL_SITUATIONS, INSTANT_SITUATIONS } from '../shared/memes';
+import { ALL_SITUATIONS, INSTANT_SITUATIONS, MIN_INTRO_SECONDS } from '../shared/memes';
 import type { HostApp } from './app';
 import type { NightMode } from './flow';
 import { tvUrl } from './net';
@@ -85,7 +85,7 @@ export class DebugPanel {
 
   private async playFull() {
     const s = this.sel.value;
-    const ok = await this.app.memes.playFull(s, { caption: `test: ${s}`, maxSeconds: s.startsWith('tanitim-') ? 6 : 30 });
+    const ok = await this.app.memes.playFull(s, { caption: `test: ${s}`, minSeconds: s.startsWith('tanitim-') ? MIN_INTRO_SECONDS : undefined });
     this.log(ok ? `oynadı: ${s}` : `klip yok: ${s} (oyun bozulmadı ✔)`);
   }
 

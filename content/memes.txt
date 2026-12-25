@@ -62,7 +62,7 @@
 #   Dedikodu:           kart-kazandi (en çok oyu aldı)
 #
 # Gecenin özel anları, tam ekran (en fazla 35 sn)
-#   tanitim-genel       gecenin açılışı (en fazla 15 sn)
+#   tanitim-genel       gecenin açılışı (en az 15 sn)
 #   son-3-tur           son 3 oyun başlıyor, puanlar ikiye katlanıyor
 #   son-tur             son oyun başlıyor
 #   final-sonuncu, final-sondan-ikinci, final-cok-ikinci, final-birinci
@@ -71,7 +71,7 @@
 #                       gecenin sonunda, kürsüden önce, bu sırayla
 #
 # Oyuna özel
-#   tanitim-<oyun>      o oyun ilk kez açılırken (en fazla 15 sn)
+#   tanitim-<oyun>      o oyun ilk kez açılırken (en az 15 sn)
 #   muzik-<oyun>        o oyun sürerken arkada döngüde çalan müzik (en fazla 180 sn)
 #   foto-sunumu         gecenin sonundaki foto sunumunun müziği (en fazla 180 sn)
 #   <oyun> yerine:      expensive-car (Pahalı Araba), reverse-escalator (Ters Merdiven), bug-invasion (Böcek İstilası),
@@ -89,7 +89,7 @@
 #   "Kesilen sahneler" kurgusunda kısaca gösterilir.
 # - muzik-<oyun>: o oyun SÜRERKEN arkada döngüde çalar. foto-sunumu: gecenin sonundaki 2026 foto sunumunun müziği. jenerik-*: gecenin sonunda, kürsüden önce (2027'ye doğru → yapımcılar → oyuncular → kapanış/mutlu son).
 # - Final sırası: sonuncu → sondan ikinci → genel ikinci (final-cok-ikinci klipleri) → şampiyon.
-# - Tanıtım klipleri en fazla 15 sn olmalı.
+# - Tanıtım klipleri en az 15 sn sürer (en fazla 35): 15 saniyeden kısa klip bitince baştan oynar.
 
 # --- Sonuç klipleri (en fazla 35 sn) ---
 ezici-galibiyet | salah-van-dijk-tepki | https://x.com/yalcdb/status/2077483104692744593 |  | Salah ve Van Dijk tepkisi
@@ -150,22 +150,22 @@ lider-devrildi | dolaptan-sarkatan-kardes | https://x.com/yalcdb/status/21335841
 lider-devrildi | adami-sikerler-demedik-mi | https://x.com/ihtilal_mudafii/status/2131469726396355037 | 0:00-0:17 | Adamı sikerler demedik mi şaşkın
 lider-devrildi | ali-koc-genclik-bize-has | https://x.com/turkvideomeme/status/2132503656545354150 |  | Ali Koç gençliği: Bize Has (sad edit)
 
-# --- Tanıtım klipleri (en fazla 15 sn) ---
+# --- Tanıtım klipleri (en az 15, en fazla 35 sn) ---
 tanitim-genel | flash-tv-titanic-roman-havasi | https://x.com/videocuefendi/status/2060377425347834295 | 0:00-0:15 | Flash TV: Titanik roman havası
 tanitim-expensive-car | ezel-pahali-araba | https://x.com/yalcdb/status/2096201404503175551 | 0:00-0:15 | Ezel: pahalı araba
 tanitim-reverse-escalator | kilicdaroglu-yuruyen-merdiven | https://x.com/yalcdb/status/2057493405064659388 | 0:00-0:15 | Kılıçdaroğlu yürüyen merdiven
 tanitim-helicopter | ersoy-ulubey-helikopter | https://x.com/yugusugufarsiv/status/2129652910862541307 | 0:00-0:15 | Ersoy Ülübey: helikopter
 tanitim-bug-invasion | mahalle-kavgasi-cocuklar | https://x.com/yalcdb/status/2132579758613610891 | 0:20-0:35 | Mahalle kavgası
 tanitim-bug-invasion | kongo-bocek-sarkisi | https://x.com/aynenkanziarsiv/status/2074802521856430393 | 0:00-0:15 | Kongo böcek şarkısı
-tanitim-bug-invasion | khontkar-banyoda-karinca-basmasi | https://x.com/mstfyim/status/2135483547607867839 | 0:00-0:07 | Khontkar: banyoda karınca basması
+tanitim-bug-invasion | khontkar-banyoda-karinca-basmasi | https://x.com/mstfyim/status/2135483547607867839 | 0:00-0:15 | Khontkar: banyoda karınca basması
 tanitim-color-memory | batman-universitesi-resim-atolyesi | https://x.com/videocuefendi/status/2004942306286436785 | 0:00-0:15 | Batman Üniversitesi resim atölyesi
-tanitim-gift-bomb | kacin-kacin-mehmet-sef-osurdu | https://x.com/zombalaarsiv/status/2129978207508332557 | 0:03-0:08 | Kaçın! Mehmet Şef osurdu
+tanitim-gift-bomb | kacin-kacin-mehmet-sef-osurdu | https://x.com/zombalaarsiv/status/2129978207508332557 |  | Kaçın! Mehmet Şef osurdu
 tanitim-gift-bomb | batuhanfurkan-panik-yap-her-sey-bitti | https://x.com/yalcdb/status/2086767418106376560 |  | Batuhan Furkan: panik yap, her şeyi sat
 tanitim-zoomies | motor-suren-etekli-kopek | https://x.com/yalcdb/status/1971240646494335139 | 0:00-0:15 | Motor süren etekli köpek
-tanitim-rare-answer | murat-4-yasak-guzelim-yasak | https://x.com/yalcdb/status/2129528705689215363 | 0:00-0:11 | IV. Murat: yasak güzelim yasak
-tanitim-quick-math | anadolu-ajansi-oylari-sayiyor | https://x.com/yalc362/status/1112415824453791744 | 0:00-0:13 | Anadolu Ajansı: oyları sayıyor
+tanitim-rare-answer | murat-4-yasak-guzelim-yasak | https://x.com/yalcdb/status/2129528705689215363 | 0:00-0:15 | IV. Murat: yasak güzelim yasak
+tanitim-quick-math | anadolu-ajansi-oylari-sayiyor | https://x.com/yalc362/status/1112415824453791744 | 0:00-0:15 | Anadolu Ajansı: oyları sayıyor
 tanitim-trivia | gelin-promosyonu-baldiz | https://x.com/yalcdb/status/1965360659849417022 | 0:00-0:15 | Gelin promosyonu: baldız
-tanitim-gossip | adnan-oktar-doom-sohbet | https://x.com/nefiten/status/2135292084966027571 | 0:00-0:10 | Adnan Oktar programı: kudretlimle sohbete devam
+tanitim-gossip | adnan-oktar-doom-sohbet | https://x.com/nefiten/status/2135292084966027571 | 0:00-0:15 | Adnan Oktar programı: kudretlimle sohbete devam
 tanitim-film-frame | can-onduygu-prestige-esek | https://x.com/netarsivv/status/2131826498852032624 | 0:00-0:15 | Can Önduygu ve Onur Erdem: Prestige, sinemadan anlamayanların favori filmi
 
 # --- Anlık memeler (köşede, en fazla 15 sn) ---

@@ -1,6 +1,6 @@
 import { avatarSvg } from '../shared/avatar';
 import { HOLD_TEXT, MIN_PLAYERS, PLAYER_COLORS } from '../shared/constants';
-import { INSTANTS_OF_GAME, MAX_INTRO_SECONDS, PHOTO_SHOW_MUSIC, RESULT_SITUATIONS } from '../shared/memes';
+import { INSTANTS_OF_GAME, MAX_INSTANT_SECONDS, MIN_INTRO_SECONDS, PHOTO_SHOW_MUSIC, RESULT_SITUATIONS } from '../shared/memes';
 import { PHOTO_MAX_PER_PLAYER, PHOTO_STEP_SECONDS, type PhotoInfo } from '../shared/photos';
 import { playPhotoShow, preloadPhotos, type ShowHandle, type ShowPhoto } from './photo-show';
 import type { AdminCommand, ControlLayout, PhoneView, PlayerInfo, PlayerInput } from '../shared/protocol';
@@ -99,7 +99,8 @@ const CORNER_CLIPS = { game: 4, round: 3 };
 /** Kayan jenerik süresi: mutlu son klibiyle (en fazla 35 sn) aşağı yukarı aynı */
 const CREDITS_SECONDS = 34;
 
-interface ClipReq { id: string; caption?: string; scope?: ClipScope; max?: number; kind?: 'video' | 'image' }
+/** min: klip bundan kısaysa baştan oynar (tanıtımlar) */
+interface ClipReq { id: string; caption?: string; scope?: ClipScope; min?: number; max?: number; kind?: 'video' | 'image' }
 const GENEL: ClipScope = { text: 'Genel sıralama' };
 /** pick: klip çalınca hatırlanacak durum (markPlayed) */
 interface ResultReq extends ClipReq { pick?: SituationPick }
@@ -676,7 +677,7 @@ export class Flow {
     this.step = 'clip';
     this.app.viewAll({ screen: 'watch' });
     const token = ++this.clipToken;
-    void this.app.memes.playFull(req.id, { caption: req.caption, scope: req.scope, maxSeconds: req.max, kind: req.kind }).then(() => {
+    void this.app.memes.playFull(req.id, { caption: req.caption, scope: req.scope, minSeconds: req.min, maxSeconds: req.max, kind: req.kind }).then(() => {
       if (token !== this.clipToken || this.destroyed) return;
       then();
     });
@@ -774,7 +775,7 @@ export class Flow {
     // Gecenin açılışı: ilk turdan önce bir kez (klip yoksa atlanır)
     if (!this.openingPlayed) {
       this.openingPlayed = true;
-      if (this.playClips([{ id: 'tanitim-genel', caption: 'Dalavere başlıyor!', max: MAX_INTRO_SECONDS }], () => this.startPhotoStep())) return;
+      if (this.playClips([{ id: 'tanitim-genel', caption: 'Dalavere başlıyor!', min: MIN_INTRO_SECONDS }], () => this.startPhotoStep())) return;
       return this.startPhotoStep();
     }
     // Daha ilk oyun bitmeden TV yenilenirse gece baştan sürsün
@@ -1017,7 +1018,7 @@ export class Flow {
     if (this.introDue(game.id)) {
       this.seenIntro.add(game.id);
       this.app.emit(introSit);
-      if (this.playClips([{ id: `tanitim-${game.id}`, caption: `${entry.icon} ${game.title}`, max: MAX_INTRO_SECONDS }], () => this.showIntro(game))) return;
+      if (this.playClips([{ id: `tanitim-${game.id}`, caption: `${entry.icon} ${game.title}`, min: MIN_INTRO_SECONDS }], () => this.showIntro(game))) return;
     }
     this.showIntro(game);
   }
@@ -1137,7 +1138,7 @@ export class Flow {
     if (!played && this.cornerClips < this.cornerLimit && this.app.memes.hasKind(sit, 'video')) {
       this.pendingInstant = { sit, caption, left: PENDING_INSTANT_SECONDS };
     }
-    if (!played && !MOMENT_ONLY.includes(sit)) this.missed.set(sit, { id: sit, caption, max: MAX_INTRO_SECONDS });
+    if (!played && !MOMENT_ONLY.includes(sit)) this.missed.set(sit, { id: sit, caption, max: MAX_INSTANT_SECONDS });
     // Okunması gereken foto köşeye sığmaz: oyun sonunda ortada, tam ekran
     if (this.app.memes.hasUnseen(sit, 'image')) this.missed.set(sit, { id: sit, caption, kind: 'image' });
   }

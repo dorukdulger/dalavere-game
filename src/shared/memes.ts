@@ -100,8 +100,8 @@ export const MAX_CLIP_SECONDS = 35;
 export const MAX_MUSIC_SECONDS = 180;
 /** Kullanıcı kararları: 3 sn anlaşılmıyordu → 8 (Aralık 16); lo siento yarıda kesiliyordu → 12 (Aralık 16); Azrail klibi → 15 (Aralık 23) */
 export const MAX_INSTANT_SECONDS = 15;
-/** Kullanıcı kararı: tanıtım klipleri en fazla 15 sn (memes.txt) */
-export const MAX_INTRO_SECONDS = 15;
+/** Kullanıcı kararı (Aralık 25; önceden en fazla 15'ti): tanıtım klipleri en az 15 sn; kısa klip baştan oynar */
+export const MIN_INTRO_SECONDS = 15;
 /** Görseller (okunması gereken fotolar) bu kadar ekranda kalır */
 export const IMAGE_SECONDS = 10;
 /** memes.txt'de görsele aralık yazılırsa (uzun yazı) en fazla bu kadar */
@@ -213,8 +213,7 @@ export function parseMemesTxt(text: string): ParseResult {
 /** Bu durumda bir video en fazla kaç saniye çalar */
 export function maxSeconds(situation: string): number {
   if (isMusicSituation(situation)) return MAX_MUSIC_SECONDS;
-  if ((INSTANT_SITUATIONS as readonly string[]).includes(situation)) return MAX_INSTANT_SECONDS;
-  return situation.startsWith('tanitim-') ? MAX_INTRO_SECONDS : MAX_CLIP_SECONDS;
+  return (INSTANT_SITUATIONS as readonly string[]).includes(situation) ? MAX_INSTANT_SECONDS : MAX_CLIP_SECONDS;
 }
 
 /** Durumu yanlış yazılmış satırlar: klip iner ama oyunda hiç çalmaz */

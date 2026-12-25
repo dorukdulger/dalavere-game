@@ -1,4 +1,5 @@
 import type { ControlLayout, PlayerInput } from '../../../shared/protocol';
+import { History } from '../../history';
 import type { GameContext } from '../types';
 import { PartyGame, esc, type PartyStep } from '../_party/base';
 import { loadContent } from '../_party/content';
@@ -16,6 +17,8 @@ interface Prompt { prompt: string; card: string; examples?: string[] }
 interface Card { owner: string; prompt: Prompt; answer: string }
 
 const PER_PLAYER = 3;
+/** Önceki oyunlarda ve gecelerde sorulanlar: en az çıkan önce gelir, oyunculara da farklı sorular düşer */
+const asked = new History('yp_kimin2026');
 const WRITE = 80;
 const GUESS = 13;
 const REVEAL = 5;
@@ -77,7 +80,8 @@ export class YearWrapped extends PartyGame {
     this.setLabel('2026 · kendini ele ver');
     this.setMain(`<div class="wrapped w1"><div class="wk">2026</div><div class="wbig">Kendini ele ver.</div><div class="wsub">Telefonundaki ${PER_PLAYER} soruya <b class="vurgu">yalnız senin yazacağın</b> cevaplar ver.<br>Sonra herkes soracak: bu kim?</div></div>`);
     for (const p of this.players) {
-      const mine = this.rng.shuffle([...this.all]).slice(0, PER_PLAYER);
+      const mine = asked.sort(this.rng.shuffle([...this.all]), (x) => x.prompt).slice(0, PER_PLAYER);
+      for (const x of mine) asked.mark(x.prompt);
       this.assigned.set(p.id, mine);
       this.written.set(p.id, []);
       this.askNext(p.id);

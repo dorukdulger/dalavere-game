@@ -6,6 +6,7 @@
 import type { Rng } from '../shared/rng';
 import type { PlayerInfo } from '../shared/protocol';
 import { avatarSvg } from '../shared/avatar';
+import { MAX_CLIP_SECONDS } from '../shared/memes';
 import type { HostApp } from './app';
 import { boardHtml, escapeHtml, moveArrow, type BoardRow } from './board';
 import { gameById } from './minigames/registry';
@@ -23,6 +24,8 @@ const PICKED_SECONDS = 4.2;
 const bonusText = String(PICK_BONUS).replace('.', ',');
 export const BREAK_SECONDS = 90;
 const AD_SECONDS = 8;
+/** Süre dolunca oynayan reklam klibi sonuna kadar beklenir; takılan video geceyi tutmasın */
+const AD_WAIT_MAX = MAX_CLIP_SECONDS + 5;
 
 export interface StandingRow { id: string; place: number; total: number; /** Bu bölümde topladığı */ gain: number; /** Bölüm başındaki sırası */ from: number }
 
@@ -300,7 +303,7 @@ export class NightShow {
     this.start(act);
   }
 
-  /** Reklam arası: süre dolunca ya da herkes "Hazırım" deyince biter */
+  /** Reklam arası: süre dolunca ya da herkes "Hazırım" deyince, oynayan klip bitince kapanır (Geç: hemen) */
   breakTime(ids: string[], nextTitle: string, done: () => void) {
     const { app } = this;
     const stage = this.open(ids);
@@ -309,6 +312,8 @@ export class NightShow {
     let clock = -1;
     let ad = -1;
     let closing = 0;
+    /** Ara bitti, yalnız oynayan klibin sonu bekleniyor (sn) */
+    let ending = 0;
     const ready = new Set<string>();
     const waitFor = () => ids.map((id) => this.player(id)).filter((p): p is PlayerInfo => !!p && p.connected && !p.fake);
     this.root.innerHTML = `<div class="show-break"><small>Reklam arası</small><h1></h1><div class="tv"></div><p></p><div class="chips"></div><em></em></div>`;
@@ -328,7 +333,7 @@ export class NightShow {
     const nextAd = () => {
       video?.remove();
       video = null;
-      const clip = over ? null : app.memes.takeAd();
+      const clip = over || ending > 0 ? null : app.memes.takeAd();
       this.root.querySelector('.show-break')?.classList.toggle('klip', !!clip);
       if (music) music.volume = clip ? 0 : 0.22;
       if (!clip) return;
@@ -380,8 +385,13 @@ export class NightShow {
         const all = t > 4 && waitFor().every((p) => ready.has(p.id));
         const wait = waitFor().length;
         q('em').textContent = all ? `Yayına dönüyoruz: ${nextTitle}` : `${[...ready].filter((id) => this.player(id)?.connected).length}/${wait} hazır · sırada ${nextTitle}`;
-        if (all || left === 0) closing += dt;
-        else closing = 0;
+        if (all || left === 0) ending += dt;
+        else if (ending > 0) {
+          // Biri geri döndü ve hazır değil: ara sürüyor, klipler de
+          ending = closing = 0;
+          if (!video) nextAd();
+        }
+        if (ending > 0 && (!video || ending > AD_WAIT_MAX)) closing += dt;
         if (closing > 1.6) finish();
       },
       skip: finish,

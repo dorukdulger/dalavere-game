@@ -1,6 +1,7 @@
 import { IMAGE_SECONDS, MAX_CLIP_SECONDS, MAX_IMAGE_SECONDS, MAX_INSTANT_SECONDS, isMusicSituation, isPlayedSituation } from '../shared/memes';
 import { chooseSpot, cornerBox, hides, type Actor, type Block, type Spot } from './corner-spot';
 import { musicEnabled } from './settings';
+import { History } from './history';
 import type { Sfx } from './sfx';
 
 /** seconds: görselin ekranda kalma süresi (memes.txt aralığından) */
@@ -86,6 +87,8 @@ export class MemeManager {
   /** Bu gece ekranda görünen klipler (dosya adı): kaç kez, en son kaçıncı sırada */
   private played = new Map<string, { n: number; at: number }>();
   private playCount = 0;
+  /** Önceki geceler dahil kaç kez çıktı: bu gece eşit olanlardan az çıkmış olan gelir */
+  private history = new History('yp_klipler');
   /** Önden yüklenen, sıradaki klip (durum|tür → adres) */
   private planned = new Map<string, string>();
   /** Anlık durum → en son çaldığı an (sn) */
@@ -167,6 +170,7 @@ export class MemeManager {
 
   private markPlayed(name: string) {
     this.played.set(name, { n: this.playsOf(name) + 1, at: ++this.playCount });
+    this.history.mark(name);
   }
 
   /** Bu gece görülmemiş gerçek klipler (müzik ve çalmayan durumlar hariç, aynı dosya bir kez) */
@@ -187,7 +191,8 @@ export class MemeManager {
   /** Reklam arasında oynayacak klip: bu gece görülmemiş bir video (final ve jenerik klipleri kendi yerine kalsın) */
   takeAd(): MediaClip | null {
     const list = this.unseen().filter((c) => c.kind === 'video' && !/^(final-|jenerik-|tanitim-|son-3-tur|son-tur)/.test(c.situation));
-    const clip = list[Math.floor(Math.random() * list.length)] ?? null;
+    const rare = this.history.least(list, (c) => c.name);
+    const clip = rare[Math.floor(Math.random() * rare.length)] ?? null;
     if (clip) this.markPlayed(clip.name);
     return clip;
   }
@@ -208,7 +213,7 @@ export class MemeManager {
 
   /**
    * Sıradaki klip: her klibin bir hakkı var, durumun bütün klipleri birer kez oynayınca haklar yenilenir.
-   * Hakkı olanlar arasından rastgele; başkası varken en son oynayan gelmez.
+   * Hakkı olanlardan önceki gecelerde en az çıkan, eşitse rastgele; başkası varken en son oynayan gelmez.
    * remove=false: yalnızca bakar (önden yükleme için); sonra aynı klip gelir.
    */
   private pick(situation: string, kind: Clip['kind'] | undefined, remove: boolean): Clip | null {
@@ -220,6 +225,7 @@ export class MemeManager {
       const latest = Math.max(...list.map(at));
       list = list.filter((c) => at(c) !== latest);
     }
+    list = this.history.least(list, (c) => c.name);
     const key = `${situation}|${kind ?? ''}`;
     const planned = this.planned.get(key);
     const clip = list.find((c) => c.url === planned) ?? list[Math.floor(Math.random() * list.length)]!;
@@ -275,7 +281,7 @@ export class MemeManager {
   }
 
   /** Tam ekran klip. Bittiğinde (ya da geçilince / hata olunca) çözülür. Klip yoksa hemen false. */
-  playFull(situation: string, opts: { caption?: string; scope?: ClipScope; maxSeconds?: number; kind?: Clip['kind'] } = {}): Promise<boolean> {
+  playFull(situation: string, opts: { caption?: string; scope?: ClipScope; minSeconds?: number; maxSeconds?: number; kind?: Clip['kind'] } = {}): Promise<boolean> {
     const clip = this.take(situation, opts.kind);
     if (!clip) return Promise.resolve(false);
     return this.showFull(clip, opts, situation);
@@ -376,7 +382,8 @@ export class MemeManager {
     return !!this.music && !this.music.paused;
   }
 
-  private showFull(clip: Clip, opts: { caption?: string; scope?: ClipScope; maxSeconds?: number; imageSeconds?: number }, situation: string): Promise<boolean> {
+  /** minSeconds: video daha kısaysa süre dolana dek baştan oynar, hep sonuna kadar */
+  private showFull(clip: Clip, opts: { caption?: string; scope?: ClipScope; minSeconds?: number; maxSeconds?: number; imageSeconds?: number }, situation: string): Promise<boolean> {
     this.current?.finish();
     this.music?.pause(); // tam ekran klipte müzik durur
     return new Promise((resolve) => {
@@ -388,7 +395,7 @@ export class MemeManager {
       box.className = 'meme-media';
       box.append(el);
       wrap.append(box);
-      const imageTime = Math.min(opts.imageSeconds ?? clip.seconds ?? IMAGE_SECONDS, MAX_IMAGE_SECONDS);
+      const imageTime = Math.min(Math.max(opts.imageSeconds ?? clip.seconds ?? IMAGE_SECONDS, opts.minSeconds ?? 0), MAX_IMAGE_SECONDS);
       if (el instanceof HTMLImageElement) {
         const scroll = () => this.scrollTall(box, el, imageTime);
         // Yazı şeridi de eklendikten sonra ölçülsün
@@ -446,7 +453,13 @@ export class MemeManager {
       };
       this.current = { finish, pause };
       if (video) {
-        video.onended = finish;
+        let shown = 0;
+        video.onended = () => {
+          shown += video.duration || Infinity;
+          // 1 sn pay: 14,6 sn'lik klip iki kez oynamasın
+          if (shown >= (opts.minSeconds ?? 0) - 1) finish();
+          else this.startVideo(video);
+        };
         video.onerror = finish; // bozuk klip: sessizce geç
         this.startVideo(video);
       }
