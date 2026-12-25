@@ -102,9 +102,9 @@ Her klibin gecede **bir oynama hakkı** var; durumun bütün klipleri birer kez 
 
 ### Hazır paket
 
-`npm run memes:download` klipleri GitHub Releases'ten indirip kurar, kendi eklediğin kliplerin üstüne yazmaz. Bağlantın yavaşsa dosyayı [memes sürümünden](https://github.com/dorukdulger/dalavere-game/releases/tag/memes) tarayıcıyla indirip kur: `npm run memes:download -- --file memes-2026-12-25.tar`. Foto sunumunun müziği (ticari şarkı) pakette yoktur, `npm run memes` onu listeden indirir; müziksiz de her şey çalışır.
+`npm run memes:download` klipleri GitHub Releases'ten indirip kurar, kendi eklediğin kliplerin üstüne yazmaz. Bağlantın yavaşsa dosyayı [memes sürümünden](https://github.com/dorukdulger/dalavere-game/releases/tag/memes) tarayıcıyla indirip kur: `npm run memes:download -- --file memes-2026-12-26.tar`. Foto sunumunun müziği (ticari şarkı) pakette yoktur, `npm run memes` onu listeden indirir; müziksiz de her şey çalışır.
 
-Paketi yenilemek (repo sahibi): `npm run memes`, sonra `npm run memes:pack`. Çıkan `content/.cache/memes.tar` dosyasını tarihli yeni bir adla (ör. `memes-2026-12-25.tar`) `memes` sürümüne yükle, `content/memes-pack.json` içindeki `url` değerini o ada çevirip commit'le. Eski dosyanın üstüne yazma: parmak izini eski `memes-pack.json` ile doğrulayan dallarda indirme bozulur.
+Paketi yenilemek (repo sahibi): `npm run memes`, sonra `npm run memes:pack`. Çıkan `content/.cache/memes.tar` dosyasını tarihli yeni bir adla (ör. `memes-2026-12-26.tar`) `memes` sürümüne yükle, `content/memes-pack.json` içindeki `url` değerini o ada çevirip commit'le. Eski dosyanın üstüne yazma: parmak izini eski `memes-pack.json` ile doğrulayan dallarda indirme bozulur.
 
 ## Film kareleri
 

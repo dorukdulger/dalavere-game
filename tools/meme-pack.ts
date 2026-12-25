@@ -6,11 +6,12 @@
  * npm run memes:pack                    → (repo sahibi) paketi üretir: content/.cache/memes.tar + content/memes-pack.json
  *
  * - Var olan dosyaların üstüne yazılmaz: elle eklenen ya da kendi listenden inen klipler kalır.
+ * - Aynı klip birkaç durumda çalıyorsa pakete bir kez girer; öteki yerleri memes/.copies.json yazar, kurarken kopyalanır.
  * - Pakete yalnızca memes.txt'de satırı olan güncel klipler girer; elle atılanlar ve foto sunumunun müziği (uzun ticari şarkı) girmez.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { get as httpGet, type IncomingMessage } from 'node:http';
 import { get as httpsGet } from 'node:https';
 import { dirname, join } from 'node:path';
@@ -22,6 +23,8 @@ const CONTENT = join(process.cwd(), 'content');
 const CACHE = join(CONTENT, '.cache');
 const INFO = join(CONTENT, 'memes-pack.json');
 const MANIFEST = 'memes/.manifest.json';
+/** Pakette bir kez duran dosyanın öteki yerleri: { kopya: asıl } */
+const COPIES = 'memes/.copies.json';
 const TAR = 'memes.tar';
 /** Pakette olabilecek yollar; başka bir şey varsa paket kurulmaz */
 const SAFE = /^(memes|\.thumbs)\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*\.(mp4|jpg)$/;
@@ -69,13 +72,22 @@ async function pack() {
     if (existsSync(join(CONTENT, '.thumbs', `${key}.jpg`))) files.push(`.thumbs/${key}.jpg`);
   }
   if (stale.length) fail(`Bu klipler eksik ya da eski, önce "npm run memes": ${stale.join(', ')}`);
+  const first = new Map<string, string>();
+  const copies: Record<string, string> = {};
+  for (const f of files) {
+    const hash = await sha256(join(CONTENT, f));
+    const same = first.get(hash);
+    if (same) copies[f] = same;
+    else first.set(hash, f);
+  }
   mkdirSync(CACHE, { recursive: true });
   const stage = join(CACHE, 'pack');
   rmSync(stage, { recursive: true, force: true });
   mkdirSync(join(stage, 'memes'), { recursive: true });
+  writeFileSync(join(stage, COPIES), JSON.stringify(copies, null, 2));
   writeFileSync(join(stage, MANIFEST), JSON.stringify(packed, null, 2));
-  writeFileSync(join(CACHE, 'pack.txt'), files.join('\n') + '\n');
-  tar(['-cf', `.cache/${TAR}`, '-C', '.cache/pack', MANIFEST, '-C', '../..', '-T', '.cache/pack.txt'], CONTENT);
+  writeFileSync(join(CACHE, 'pack.txt'), [...first.values()].join('\n') + '\n');
+  tar(['-cf', `.cache/${TAR}`, '-C', '.cache/pack', MANIFEST, COPIES, '-C', '../..', '-T', '.cache/pack.txt'], CONTENT);
   rmSync(stage, { recursive: true, force: true });
   rmSync(join(CACHE, 'pack.txt'));
   const out = join(CACHE, TAR);
@@ -169,17 +181,23 @@ async function download() {
   if (given) writeFileSync(local, readFileSync(given));
   else renameSync(file, local);
   const names = tar(['-tf', TAR], stage).split(/\r?\n/).filter(Boolean);
-  const bad = names.filter((n) => n !== MANIFEST && !SAFE.test(n));
+  const bad = names.filter((n) => n !== MANIFEST && n !== COPIES && !SAFE.test(n));
   if (bad.length) fail(`Pakette beklenmeyen dosya var, kurulmadı: ${bad.slice(0, 3).join(', ')}`);
   tar(['-xf', TAR], stage);
+  const packedFiles = names.filter((n) => SAFE.test(n));
+  for (const [to, from] of Object.entries(readJson<Record<string, string>>(join(stage, COPIES), {}))) {
+    if (!SAFE.test(to) || !names.includes(from) || !SAFE.test(from)) fail(`Pakette beklenmeyen kopya var, kurulmadı: ${to}`);
+    mkdirSync(dirname(join(stage, to)), { recursive: true });
+    copyFileSync(join(stage, from), join(stage, to));
+    packedFiles.push(to);
+  }
 
   // Var olanın üstüne yazma; yalnız yeni kurulan klipler "npm run memes" tarafından bilinir sayılsın
   const packed = readJson<Record<string, string>>(join(stage, MANIFEST), {});
   const mine = readJson<Record<string, string>>(join(CONTENT, MANIFEST), {});
   let added = 0;
   let kept = 0;
-  for (const n of names) {
-    if (n === MANIFEST) continue;
+  for (const n of packedFiles) {
     const m = /^memes\/(.+)\.(mp4|jpg)$/.exec(n);
     const taken = m ? ['mp4', 'jpg', 'jpeg', 'png', 'webm'].some((x) => existsSync(join(CONTENT, 'memes', `${m[1]}.${x}`))) : existsSync(join(CONTENT, n));
     if (taken) {
