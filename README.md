@@ -19,7 +19,7 @@ npm run build
 npm start
 ```
 
-`npm run memes:download` oyunların arasında çıkan 102 klibi indirir (yaklaşık 150 MB). Gecenin asıl eğlencesi bunlar, atlamamanı öneririz. Bazılarında küfür ve kaba mizah var; istemezsen o satırı geç, oyun klipsiz de çalışır. [Klipler hakkında](#klip-paketi)
+`npm run memes:download` oyunların arasında çıkan 104 farklı klibi indirir (yaklaşık 270 MB). Gecenin asıl eğlencesi bunlar, atlamamanı öneririz. Bazılarında küfür ve kaba mizah var; istemezsen o satırı geç, oyun klipsiz de çalışır. [Klipler hakkında](#klip-paketi)
 
 1. Bilgisayarda `http://localhost:3000` adresini aç, **Başlat**'a tıkla ve tam ekran yap (Windows'ta F11, macOS'te Control + Command + F). Varsa bilgisayarı TV'ye bağla.
 2. Telefonlar aynı Wi-Fi'dan ekrandaki QR'ı okutur.
