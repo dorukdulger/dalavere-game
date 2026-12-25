@@ -95,18 +95,15 @@ export function clipSlot(id: string): ClipSlot {
 const NIGHT_WIDE = ['lider-devrildi', 'siralamada-dusus', 'basabas-zirve', 'puan-ucurumu', 'orta-sirada'];
 export const isNightWide = (id: string) => NIGHT_WIDE.includes(id);
 
-/** Bir oyunun bitişinden sonraki oyuna kadar en fazla bu kadar video (kullanıcı, Aralık 23: "4 fazla oluyor") */
-export const MAX_CLIPS_BETWEEN = 3;
+/** Oyun sonunda sonuncu ve birinciden önce en fazla bu kadar olay klibi */
+export const RESULT_EVENTS = 2;
 
 /**
- * Oyun sonunda birinciden önce kaç olay ve sonuncu klibi çalsın. Birincinin yeri hep ayrılır.
- * ahead: sıradaki oyuna girerken çalacaklar (tanıtım, "son 3 oyun", "son oyun"); onlar da sayıdan düşer.
- * lastFirst: tek yer kaldıysa sonuncu mu olay mı (oyundan oyuna değişir ki ikisi de görülsün).
+ * Oyun sonunda sırayla çalacak yerler: olaylar → sonuncu → birinci. Uyan olay sayısına göre 2-4 klip
+ * (kullanıcı, Aralık 25: "2'de çok az gelmeye başladı"). Sıradaki oyunun tanıtımı bu sayıya girmez.
  */
-export function clipPlan(ahead: number, hasEvent: boolean, hasLast: boolean, lastFirst: boolean): { events: number; last: boolean } {
-  const room = Math.max(0, MAX_CLIPS_BETWEEN - 1 - ahead);
-  const last = hasLast && room > 0 && (room > 1 || lastFirst || !hasEvent);
-  return { events: hasEvent ? room - (last ? 1 : 0) : 0, last };
+export function clipQueue(events: number): ClipSlot[] {
+  return [...Array.from({ length: Math.min(events, RESULT_EVENTS) }, () => 'event' as const), 'last', 'winner'];
 }
 
 const shared = (ids: string[]) => (ids.length > 1 ? ids : undefined);

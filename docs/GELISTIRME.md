@@ -80,7 +80,7 @@ Yeniden derlemeden düzenlenir. `npm test` bunları da denetler (ör. her emoji 
 | `content/trivia-words.json` | Bilgi Yarışması, kelime: `{ "q": "ipucu", "a": "cevap", "accept"? }` (3-12 harf) |
 | `content/trivia.json` | Bilgi Yarışması, yazmalı: `{ "q", "a", "kind", "accept"?, "tol"? }`. kind: person/country/city/place/element/planet/film/other/number/year |
 | `content/answer-bank.json` | Bilgi Yarışması öneri listeleri (türe göre); doğru cevabı ele vermesin diye bol çeldirici |
-| `content/rare-prompts.json` | Nadir Cevap (dar tut: 10-70 cevap). `answers`: geçerli cevaplar, **en bilinenden en az bilinene sıralı** (puan sıradaki yerden gelir, 1-5), eş anlamlılar `\|` ile (`"Kıbrıs\|Kuzey Kıbrıs\|KKTC"`); `source`: `deezer` ya da boş (Vikipedi); `starts`: harfli soruda o harf |
+| `content/rare-prompts.json` | Nadir Cevap (dar tut: 10-70 cevap). `answers`: geçerli cevaplar, **en bilinenden en az bilinene sıralı** (puan sıradaki yerden gelir, 1-5), eş anlamlılar `\|` ile (`"Kıbrıs\|Kuzey Kıbrıs\|KKTC"`); `source`: `deezer` ya da boş (Vikipedi); `starts`: harfli soruda o harf; `off: true`: soru sorulmaz, adları yine tanınır |
 | `content/year-prompts.json` | Kimin 2026'sı? soruları |
 | `content/gossip.json` | Dedikodu cümleleri: `{1}` `{2}` `{3}` oyuncu adı, `____` boşluk; ad ekleri `{1:in}` Ali'nin, `{1:i}` Ali'yi, `{1:e}` Ali'ye, `{1:de}` Ali'de, `{1:den}` Ali'den, `{1:le}` Ali'yle |
 | `content/jenerik-ozel.json` | İsteğe bağlı jenerik: `{ "subtitle", "crew": [["görev", "kişi"]] }`, en fazla 40 satır. Git'e girmez |

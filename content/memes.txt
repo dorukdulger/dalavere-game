@@ -58,6 +58,7 @@
 #     cevapsiz          süre doldu, biri hiç cevap vermedi
 #     son-saniye        son saniyede doğru bildi
 #     seri-dogru        3 soruyu üst üste bildi
+#     yanlis-hesap      Hızlı Hesap'ta yanlış sonuç yazdı
 #   Renk Hafızası, Gece Yarısı, Kimin 2026'sı?:  mukemmel (çok iyi), berbat (çok kötü)
 #   Dedikodu:           kart-kazandi (en çok oyu aldı)
 #
@@ -216,6 +217,8 @@ cevapsiz | danilo-sef-cileden-cikti | https://x.com/zombalaarsiv/status/21342428
 seri-dogru | abdullah-avci-bilgi-tecrube | https://x.com/ArsivVid2/status/2133079676973371500 | 0:00-0:12 | Abdullah Avcı: bilgi ve tecrübe
 seri-dogru | gullu-erhan-her-seyimizi-bilen | https://x.com/OWHarchive/status/2094406593123131415 | 0:00-0:10 | Kurtlar Vadisi: Güllü Erhan, her şeyimizi bilen o eleman
 son-saniye | muslera-kurtarisi-bunu-nasil-cikariyosun | https://x.com/yalcdb/status/2125921912119239002 | 0:00-0:07 | Muslera'ya deliren Fenerbahçeli: bunu nasıl çıkarıyosun
+# Hızlı Hesap: yanlış sonuç yazan (oyun başına 1)
+yanlis-hesap | mehmet-ali-erbil-72ye-8-ekle | https://x.com/videocuefendi/status/2008467911938371773 |  | Mehmet Ali Erbil: 72'ye 8 ekle, 76
 # Renk Hafızası: kusursuz renk · berbat renk
 mukemmel | uludag-g-10-numara-kedi | https://x.com/juliuscaesar26_/status/2040380463009747446 |  | Uludağ G: 10 numara kedi
 berbat | danilo-sef-tabagi | https://x.com/yalcdb/status/2120091311734976652 |  | Danilo Şef: ben böyle tabağı...

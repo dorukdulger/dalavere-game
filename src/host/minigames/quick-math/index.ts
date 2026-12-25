@@ -15,6 +15,7 @@ export class QuickMath extends TypedQuizGame {
   controlsLegend = ['Ekrandaki işlemi çöz, sonucu yaz', '*Hızlı doğru* daha çok puan'];
   protected questionTime = 15;
   protected revealTime = 3;
+  protected wrongMeme = 'yanlis-hesap';
 
   /** Zorluk soru soru artar. Tüm sonuçlar pozitif tam sayıdır. */
   protected makeQuestions(): TypedQuestion[] {

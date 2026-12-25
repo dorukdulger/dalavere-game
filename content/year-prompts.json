@@ -77,17 +77,6 @@
   ]
  },
  {
-  "prompt": "Restoranda menüye bakmadan ne söylersin?",
-  "card": "menüye bakmadan bunu söylüyor:",
-  "examples": [
-   "Adana, acılı",
-   "Tavuk şinitzel",
-   "Mantarlı makarna",
-   "Mercimek çorbası",
-   "Karışık pizza"
-  ]
- },
- {
   "prompt": "Herkesin bayıldığı ama senin sevmediğin şey?",
   "card": "herkes bayılıyor, o sevmiyor:",
   "examples": [
@@ -143,17 +132,6 @@
   ]
  },
  {
-  "prompt": "Hangi yarışma ya da programa katılsan efsane olursun?",
-  "card": "bu programa katılsa efsane olur:",
-  "examples": [
-   "Survivor",
-   "MasterChef",
-   "Kim Milyoner Olmak İster",
-   "Gelin görümce",
-   "O Ses Türkiye"
-  ]
- },
- {
   "prompt": "Çocukken hayalin ne olmaktı?",
   "card": "çocukken bunu olmak istiyordu:",
   "examples": [
@@ -173,17 +151,6 @@
    "Tencereden yerim",
    "Koltukları yatak yaparım",
    "Bütün ışıkları açarım"
-  ]
- },
- {
-  "prompt": "Uykusuz ya da çakırkeyif olunca ne yaparsın?",
-  "card": "kafası güzelken ya da uykusuzken:",
-  "examples": [
-   "Eski sevgiliye yazarım",
-   "Herkese sarılırım",
-   "Felsefe yaparım",
-   "Yemek söylerim",
-   "Susup gülerim"
   ]
  },
  {

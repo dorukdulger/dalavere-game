@@ -79,6 +79,16 @@ async function main() {
   const own = (slug: string) => files(slug).some((f) => !/^\d\.webp$/.test(f));
   const unknown = only.filter((s) => !picks[s]);
   if (unknown.length) console.log(`⚠️  film-frames.json'da yok: ${unknown.join(', ')}`);
+  // Listeden silinen filmin inmiş kareleri de gider (kendi karesi olan klasöre dokunulmaz)
+  const gone = only.length ? [] : Object.keys(done).filter((s) => !picks[s]);
+  for (const s of gone) {
+    if (!own(s)) rmSync(join(OUT, s), { recursive: true, force: true });
+    delete done[s];
+  }
+  if (gone.length) {
+    writeFileSync(MANIFEST, JSON.stringify(done, null, 1));
+    console.log(`🧹 Listeden çıkan ${gone.length} filmin kareleri silindi`);
+  }
   const all = Object.keys(picks).filter((s) => !only.length || only.includes(s));
   const todo = all.filter((s) => !own(s) && (force || files(s).length < picks[s]!.t.length || done[s] !== frameSignature(picks[s]!)));
   console.log(`🎬 ${all.length} film · ${all.length - todo.length} hazır · ${todo.length} çıkarılacak`);

@@ -17,9 +17,10 @@ export const META = {
  * answers: geçerli cevap listesi, "Asıl ad|eş anlamlı|...". Telefonda çıkmaz: yazılana en yakınını oyun bulur (match.ts). Ölçülen bilinirliğe göre
  * çoktan aza sıralıdır: puan sıradaki yerden gelir
  * source: bilinirlik nereden ölçüldü (yazılmazsa Türkçe Vikipedi okunması)
+ * off: sorulmaz; adları yine tanınır ki başka sorunun yazım hatası sanılmasın ("Malatya" ≠ "Malezya")
  * starts: harfli soru ("M ile başlayan bir ülke"): bu harfle başlamayan cevap geçersizdir
  */
-interface Prompt { prompt: string; emoji?: string; starts?: string; answers: string[]; source?: keyof typeof SOURCES }
+interface Prompt { prompt: string; off?: boolean; emoji?: string; starts?: string; answers: string[]; source?: keyof typeof SOURCES }
 const SOURCES = { wiki: 'Vikipedi’de okunma', deezer: 'Deezer’da dinlenme' };
 /** Kullanıcı isteği (Aralık 17): 7-8 tur */
 const ROUNDS = 7;
@@ -66,9 +67,10 @@ export class RareAnswer extends PartyGame {
   }
 
   async init(ctx: GameContext) {
-    this.all = (await loadContent<Prompt[]>('rare-prompts')).filter((p) => p.prompt && p.answers?.length);
+    const list = (await loadContent<Prompt[]>('rare-prompts')).filter((p) => p.prompt && p.answers?.length);
+    this.all = list.filter((p) => !p.off);
     if (!this.all.length) throw new Error('content/rare-prompts.json boş');
-    this.known = knownNames(this.all.map((p) => p.answers));
+    this.known = knownNames(list.map((p) => p.answers));
     await super.init(ctx);
   }
 
