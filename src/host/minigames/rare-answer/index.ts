@@ -17,11 +17,12 @@ export const META = {
  * answers: geçerli cevap listesi, "Asıl ad|eş anlamlı|...". Telefonda çıkmaz: yazılana en yakınını oyun bulur (match.ts). Ölçülen bilinirliğe göre
  * çoktan aza sıralıdır: puan sıradaki yerden gelir
  * source: bilinirlik nereden ölçüldü (yazılmazsa Türkçe Vikipedi okunması)
+ *   elle: ölçülemedi, sırayı biz verdik (Aralık 25, kullanıcı onayıyla)
  * off: sorulmaz; adları yine tanınır ki başka sorunun yazım hatası sanılmasın ("Malatya" ≠ "Malezya")
  * starts: harfli soru ("M ile başlayan bir ülke"): bu harfle başlamayan cevap geçersizdir
  */
 interface Prompt { prompt: string; off?: boolean; emoji?: string; starts?: string; answers: string[]; source?: keyof typeof SOURCES }
-const SOURCES = { wiki: 'Vikipedi’de okunma', deezer: 'Deezer’da dinlenme', appstore: 'App Store’da oy sayısı', youtube: 'YouTube’da izlenme', 'youtube-wiki': 'YouTube ve Vikipedi' };
+const SOURCES = { wiki: 'Vikipedi’de okunma', deezer: 'Deezer’da dinlenme', appstore: 'App Store’da oy sayısı', youtube: 'YouTube’da izlenme', 'youtube-wiki': 'YouTube ve Vikipedi', 'imdb-wiki': 'IMDb ve Vikipedi', elle: 'bizim sıralamamız' };
 /** Kullanıcı isteği (Aralık 17): 7-8 tur */
 const ROUNDS = 7;
 /** Önceki oyunlarda ve gecelerde sorulanlar: en az çıkan önce gelir */
