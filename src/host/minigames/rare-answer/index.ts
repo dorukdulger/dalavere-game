@@ -21,7 +21,7 @@ export const META = {
  * starts: harfli soru ("M ile başlayan bir ülke"): bu harfle başlamayan cevap geçersizdir
  */
 interface Prompt { prompt: string; off?: boolean; emoji?: string; starts?: string; answers: string[]; source?: keyof typeof SOURCES }
-const SOURCES = { wiki: 'Vikipedi’de okunma', deezer: 'Deezer’da dinlenme' };
+const SOURCES = { wiki: 'Vikipedi’de okunma', deezer: 'Deezer’da dinlenme', appstore: 'App Store’da oy sayısı', youtube: 'YouTube’da izlenme', 'youtube-wiki': 'YouTube ve Vikipedi' };
 /** Kullanıcı isteği (Aralık 17): 7-8 tur */
 const ROUNDS = 7;
 /** Önceki oyunlarda ve gecelerde sorulanlar: en az çıkan önce gelir */
