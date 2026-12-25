@@ -1,4 +1,5 @@
 import type { ControlLayout, PlayerInput } from '../../../shared/protocol';
+import { History } from '../../history';
 import type { GameContext } from '../types';
 import { PartyGame, esc, type PartyStep } from '../_party/base';
 import { loadContent } from '../_party/content';
@@ -22,6 +23,8 @@ interface Prompt { prompt: string; emoji?: string; starts?: string; answers: str
 const SOURCES = { wiki: 'Vikipedi’de okunma', deezer: 'Deezer’da dinlenme' };
 /** Kullanıcı isteği (Aralık 17): 7-8 tur */
 const ROUNDS = 7;
+/** Önceki oyunlarda ve gecelerde sorulanlar: en az çıkan önce gelir */
+const asked = new History('yp_nadir');
 const WRITE = 22;
 const REVEAL = 10;
 /** Listede olmayan cevap varsa yöneticiye karar için ek süre */
@@ -74,7 +77,8 @@ export class RareAnswer extends PartyGame {
   }
 
   protected buildSteps(): PartyStep[] {
-    this.prompts = this.rng.shuffle([...this.all]).slice(0, ROUNDS);
+    this.prompts = asked.sort(this.rng.shuffle([...this.all]), (p) => p.prompt).slice(0, ROUNDS);
+    for (const p of this.prompts) asked.mark(p.prompt);
     const steps: PartyStep[] = [];
     this.prompts.forEach((p, i) => {
       steps.push({

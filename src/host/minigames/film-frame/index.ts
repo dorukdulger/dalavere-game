@@ -1,4 +1,5 @@
 import { FRAMES_PER_FILM, MIN_FRAMES, filmSlug } from '../../../shared/film-frames';
+import { History } from '../../history';
 import type { GameContext } from '../types';
 import { loadContent } from '../_party/content';
 import { TypedQuizGame, type TypedQuestion } from '../_party/typed-quiz';
@@ -17,6 +18,8 @@ export const META = {
 /** series: true → cevap serinin geneli; serinin her filmi doğru sayılır */
 interface EmojiEntry { emoji: string; answer: string; accept?: string[]; hint?: string; series?: boolean }
 const COUNT = 8;
+/** Önceki oyunlarda ve gecelerde sorulan filmler: en az çıkan önce gelir */
+const asked = new History('yp_filmler');
 
 export class FilmFrame extends TypedQuizGame {
   id = META.id;
@@ -54,12 +57,13 @@ export class FilmFrame extends TypedQuizGame {
     const ready = this.films.filter((f) => !f.isSeries && (this.frames[filmSlug(f.tr)]?.length ?? 0) >= MIN_FRAMES);
     // Seri başına en fazla bir film
     const used = new Set<string>();
-    const picked = this.rng.shuffle([...ready]).filter((f) => {
+    const picked = asked.sort(this.rng.shuffle([...ready]), (f) => f.tr).filter((f) => {
       const key = f.series ?? f.tr;
       return !used.has(key) && used.add(key);
     }).slice(0, COUNT);
     if (picked.length < COUNT) return this.emojiQuestions();
     return picked.map((film) => {
+      asked.mark(film.tr);
       const frames = this.frames[filmSlug(film.tr)]!.slice(0, FRAMES_PER_FILM);
       for (const src of frames) {
         const img = new Image();
@@ -83,7 +87,8 @@ export class FilmFrame extends TypedQuizGame {
   private emojiQuestions(): TypedQuestion[] {
     if (this.emojis.length < 3) throw new Error('Film karesi yok (npm run frames) ve content/emoji-films.json en az 3 kayıt içermeli');
     console.info('[oyun] Film Karesi: kareler inmemiş (npm run frames), emoji soruları kullanılıyor');
-    return this.rng.shuffle([...this.emojis]).slice(0, COUNT).map((e) => {
+    return asked.sort(this.rng.shuffle([...this.emojis]), (e) => e.emoji).slice(0, COUNT).map((e) => {
+      asked.mark(e.emoji);
       const film = this.films.find((f) => f.tr === e.answer)!;
       return {
         prompt: e.emoji,

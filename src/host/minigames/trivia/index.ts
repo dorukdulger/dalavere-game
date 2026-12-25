@@ -1,3 +1,4 @@
+import { History } from '../../history';
 import type { GameContext } from '../types';
 import { loadContent } from '../_party/content';
 import { TypedQuizGame, type TypedQuestion } from '../_party/typed-quiz';
@@ -31,6 +32,8 @@ const TWIST_REVEAL = 7;
 const WORD_TIME = 26;
 /** Bu gece sorulanlar: oyun ikinci kez açılırsa aynı sorular gelmesin */
 const asked = new Set<string>();
+/** Önceki geceler dahil sorulanlar: en az çıkan önce gelir */
+const history = new History('yp_bilgi');
 const KIND_LABEL: Record<string, string> = {
   person: 'Kişi', country: 'Ülke', city: 'Şehir', place: 'Yer', element: 'Element', planet: 'Gök cismi',
   number: 'Sayı', year: 'Yıl', film: 'Film', other: '',
@@ -87,8 +90,9 @@ export class Trivia extends TypedQuizGame {
       for (const x of pool) asked.delete(x.q);
       fresh = pool;
     }
-    const x = this.rng.pick(fresh);
+    const x = this.rng.pick(history.least(fresh, (e) => e.q));
     asked.add(x.q);
+    history.mark(x.q);
     return x;
   }
 

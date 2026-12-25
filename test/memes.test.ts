@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { History } from '../src/host/history';
 import { ACTIVE_GAME_IDS, ALL_SITUATIONS, imageSeconds, lineSignature, maxSeconds, parseMemesTxt, parseRange, parseTime, parseVolume, sourceHandle, unknownSituations, videoSources } from '../src/shared/memes';
 
 describe('memes.txt okuma', () => {
@@ -54,7 +55,7 @@ a | z | https://x.com/a/status/3 | 0:01-0:05 | Başlık | çok`);
   });
 
   it('durum başına en uzun süre', () => {
-    expect(['son-anda', 'kacin', 'tanitim-genel', 'tanitim-zoomies', 'muzik-zoomies', 'foto-sunumu'].map(maxSeconds)).toEqual([35, 15, 15, 15, 180, 180]);
+    expect(['son-anda', 'kacin', 'tanitim-genel', 'tanitim-zoomies', 'muzik-zoomies', 'foto-sunumu'].map(maxSeconds)).toEqual([35, 15, 35, 35, 180, 180]);
   });
 
   it('memes.txt başındaki liste her durumu ve oyunu anlatır', () => {
@@ -125,6 +126,42 @@ describe('meme oynatıcı: gece boyunca önce görülmemiş klip', () => {
     expect(m.unseen()).toEqual([]); // müzik sayılmaz
     m.newNight();
     expect(m.unseen().map((c) => c.name).sort()).toEqual(['a.mp4', 'b.mp4', 'c.mp4']);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('geceler arası hafıza', () => {
+  const store = new Map<string, string>();
+  const stub = () => vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+
+  it('en az çıkan önce gelir, yeniden açılınca hatırlanır, bozuk kayıt sorun olmaz', () => {
+    stub();
+    const h = new History('t');
+    h.mark('a');
+    h.mark('a');
+    h.mark('b');
+    const again = new History('t');
+    expect(again.sort(['a', 'b', 'c'], (x) => x)).toEqual(['c', 'b', 'a']);
+    expect(again.least(['a', 'b'], (x) => x)).toEqual(['b']);
+    store.set('bozuk', '{');
+    expect(new History('bozuk').count('a')).toBe(0);
+    vi.unstubAllGlobals();
+  });
+
+  it('yeni gecede ilk gelen klip, önceki gecelerde görülmemiş olandır', async () => {
+    store.clear();
+    stub();
+    const clip = (name: string) => ({ name, url: `/${name}`, kind: 'video', title: name });
+    vi.stubGlobal('fetch', async () => ({ json: async () => ({ real: { 'son-anda': ['a', 'b', 'c', 'd'].map(clip) }, test: {} }) }));
+    const { MemeManager } = await import('../src/host/memes');
+    const seen: string[] = [];
+    for (let night = 0; night < 4; night++) {
+      const m = new MemeManager({ setVolume() {} } as never, false) as unknown as { refresh(): Promise<void>; take(s: string): { name: string }; newNight(): void };
+      await m.refresh();
+      m.newNight();
+      seen.push(m.take('son-anda').name);
+    }
+    expect(seen.sort()).toEqual(['a', 'b', 'c', 'd']);
     vi.unstubAllGlobals();
   });
 });
