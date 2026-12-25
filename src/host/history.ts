@@ -32,9 +32,10 @@ export class History {
     return [...list].sort((a, b) => this.count(id(a)) - this.count(id(b)));
   }
 
-  /** Yalnız en az çıkanlar */
-  least<T>(list: readonly T[], id: (x: T) => string): T[] {
-    const min = Math.min(...list.map((x) => this.count(id(x))));
-    return list.filter((x) => this.count(id(x)) === min);
+  /** Yalnız en az çıkanlar. share: payı 2 olan iki kat çok çıkabilir */
+  least<T>(list: readonly T[], id: (x: T) => string, share: (x: T) => number = () => 1): T[] {
+    const score = (x: T) => Math.floor(this.count(id(x)) / share(x));
+    const min = Math.min(...list.map(score));
+    return list.filter((x) => score(x) === min);
   }
 }

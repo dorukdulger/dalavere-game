@@ -141,6 +141,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
       const titles: Record<string, string> = {};
       const spans: Record<string, number> = {};
       let sources: string[] = [];
+      let favorites: string[] = [];
       try {
         const { entries } = parseMemesTxt(await readFile(join(root, 'content', 'memes.txt'), 'utf8'));
         for (const e of entries) {
@@ -148,12 +149,13 @@ export async function createApp(opts: AppOptions): Promise<App> {
           if (e.span) spans[`${e.situation}/${e.name}`] = e.span;
         }
         sources = videoSources(entries);
+        favorites = [...new Set(entries.filter((e) => e.favorite).map((e) => e.name))];
       } catch {
         /* liste yoksa başlıklar addan üretilir */
       }
       const [real, test] = await Promise.all([scanClips(root, 'memes', titles, spans), scanClips(root, 'memes-test')]);
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ real, test, sources }));
+      res.end(JSON.stringify({ real, test, sources, favorites }));
       return;
     }
     if (url.pathname === '/api/frames') return json(res, 200, await scanFrames(root));

@@ -1,4 +1,4 @@
-import { IMAGE_SECONDS, MAX_CLIP_SECONDS, MAX_IMAGE_SECONDS, MAX_INSTANT_SECONDS, isMusicSituation, isPlayedSituation } from '../shared/memes';
+import { IMAGE_SECONDS, INSTANT_SITUATIONS, MAX_CLIP_SECONDS, MAX_IMAGE_SECONDS, MAX_INSTANT_SECONDS, isMusicSituation, isPlayedSituation } from '../shared/memes';
 import { chooseSpot, cornerBox, hides, type Actor, type Block, type Spot } from './corner-spot';
 import { musicEnabled } from './settings';
 import { History } from './history';
@@ -14,7 +14,7 @@ export interface MediaClip { situation: string; name: string; url: string; kind:
 export interface ClipScope { text: string; gameId?: string }
 
 const MUSIC_VOLUME = 0.55;
-interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<string, Omit<Clip, 'test'>[]>; sources?: string[] }
+interface Library { real: Record<string, Omit<Clip, 'test'>[]>; test: Record<string, Omit<Clip, 'test'>[]>; sources?: string[]; favorites?: string[] }
 
 /**
  * Anlık (köşe) memeler arası en az süre (sn).
@@ -28,6 +28,8 @@ const INSTANT_SEEN_GAP = 25;
  * Kullanıcı kararı (Aralık 18): 90 sn Zoomies'in kısa turlarında tekrarı engelliyordu → 30.
  */
 const INSTANT_REPEAT_GAP = 30;
+/** Favori klip (memes.txt'de ★), üstünden bu kadar klip geçince aynı gece yeniden hak kazanır (kullanıcı, Aralık 25) */
+const FAVORITE_REST = 12;
 /**
  * Köşe kutusunun en büyük boyu: ekran yüksekliğinin h, genişliğinin w kadarı. Boş köşede açılır, biri yaklaşınca
  * başka köşeye geçer, yer dar gelirse küçülür (corner-spot.ts SCALES). Aralık 23, kullanıcı: harita küçülmesin,
@@ -87,6 +89,8 @@ export class MemeManager {
   /** Bu gece ekranda görünen klipler (dosya adı): kaç kez, en son kaçıncı sırada */
   private played = new Map<string, { n: number; at: number }>();
   private playCount = 0;
+  /** Favori kliplerin adları (uzantısız) */
+  private favorites = new Set<string>();
   /** Önceki geceler dahil kaç kez çıktı: bu gece eşit olanlardan az çıkmış olan gelir */
   private history = new History('yp_klipler');
   /** Önden yüklenen, sıradaki klip (durum|tür → adres) */
@@ -122,6 +126,7 @@ export class MemeManager {
       }
       this.lib = lib;
       this.videoSources = data.sources ?? [];
+      this.favorites = new Set(data.favorites ?? []);
       // Kart oyunu için gerçek klipler (müzik hariç), aynı dosya bir kez
       const seen = new Set<string>();
       this.real = [];
@@ -165,11 +170,22 @@ export class MemeManager {
   }
 
   private playsOf(name: string): number {
-    return this.played.get(name)?.n ?? 0;
+    const p = this.played.get(name);
+    if (!p) return 0;
+    return this.isFavorite(name) && this.playCount - p.at >= FAVORITE_REST ? p.n - 1 : p.n;
+  }
+
+  private isFavorite(name: string): boolean {
+    return this.favorites.has(name.replace(/\.[a-z0-9]+$/i, ''));
+  }
+
+  /** Önceki geceler dahil en az çıkanlar; favoriler iki kat çok çıkabilir */
+  private rarest<T extends { name: string }>(list: T[]): T[] {
+    return this.history.least(list, (c) => c.name, (c) => (this.isFavorite(c.name) ? 2 : 1));
   }
 
   private markPlayed(name: string) {
-    this.played.set(name, { n: this.playsOf(name) + 1, at: ++this.playCount });
+    this.played.set(name, { n: (this.played.get(name)?.n ?? 0) + 1, at: ++this.playCount });
     this.history.mark(name);
   }
 
@@ -177,7 +193,9 @@ export class MemeManager {
   unseen(): MediaClip[] {
     const out: MediaClip[] = [];
     const names = new Set<string>();
-    for (const [sit, clips] of Object.entries(this.lib)) {
+    // Aynı klip köşede kısaltılmış olabilir: önce tam ekran hali
+    const corner = (s: string) => Number((INSTANT_SITUATIONS as readonly string[]).includes(s));
+    for (const [sit, clips] of Object.entries(this.lib).sort(([a], [b]) => corner(a) - corner(b))) {
       if (isMusicSituation(sit) || !isPlayedSituation(sit)) continue;
       for (const c of clips) {
         if (c.test || this.played.has(c.name) || names.has(c.name)) continue;
@@ -191,7 +209,7 @@ export class MemeManager {
   /** Reklam arasında oynayacak klip: bu gece görülmemiş bir video (final ve jenerik klipleri kendi yerine kalsın) */
   takeAd(): MediaClip | null {
     const list = this.unseen().filter((c) => c.kind === 'video' && !/^(final-|jenerik-|tanitim-|son-3-tur|son-tur)/.test(c.situation));
-    const rare = this.history.least(list, (c) => c.name);
+    const rare = this.rarest(list);
     const clip = rare[Math.floor(Math.random() * rare.length)] ?? null;
     if (clip) this.markPlayed(clip.name);
     return clip;
@@ -225,7 +243,7 @@ export class MemeManager {
       const latest = Math.max(...list.map(at));
       list = list.filter((c) => at(c) !== latest);
     }
-    list = this.history.least(list, (c) => c.name);
+    list = this.rarest(list);
     const key = `${situation}|${kind ?? ''}`;
     const planned = this.planned.get(key);
     const clip = list.find((c) => c.url === planned) ?? list[Math.floor(Math.random() * list.length)]!;

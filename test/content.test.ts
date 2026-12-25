@@ -38,12 +38,12 @@ describe('meme listesi ve oyunlar', () => {
   it('yeni klipler doğru durumlarda: baldız tanıtımı, Abdullah Avcı serisi, Fatih Tekke, bro cookin', () => {
     const where = (name: string) => entries.filter((e) => e.name === name).map((e) => e.situation);
     expect(where('gelin-promosyonu-baldiz')).toEqual(['tanitim-trivia']);
-    expect(where('abdullah-avci-bilgi-tecrube')).toEqual(['seri-dogru']);
-    expect(where('fatih-tekke-basarisizliktan-korkuyor')).toEqual(['acik-ara-sonuncu']);
+    expect(where('abdullah-avci-bilgi-tecrube')).toEqual(['dort-puan', 'seri-dogru', 'mukemmel']);
+    expect(where('fatih-tekke-basarisizliktan-korkuyor')).toEqual(['acik-ara-sonuncu', 'cevapsiz', 'final-sondan-ikinci']);
     expect(where('bro-cookin-alevler-icinde')).toEqual(['bomba-patladi', 'kart-kazandi']);
     // Hediye Bomba'nın her anında en az 2 klip var
     for (const s of ['tanitim-gift-bomb', 'bomba-patladi', 'birini-dusurme', 'kacin', 'nazar', 'son-iki']) expect(entries.filter((e) => e.situation === s && e.link).length, s).toBeGreaterThan(1);
-    expect(entries.filter((e) => e.situation === 'kart-kazandi')).toHaveLength(3);
+    expect(entries.filter((e) => e.situation === 'kart-kazandi')).toHaveLength(4);
   });
 
   it('Dedikodu cümleleri: tek boşluk, en az bir oyuncu adı, yuvalar sıralı, ekler geçerli', () => {
