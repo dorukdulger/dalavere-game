@@ -130,6 +130,45 @@ describe('meme oynatıcı: gece boyunca önce görülmemiş klip', () => {
   });
 });
 
+describe('favori klipler (★)', () => {
+  it('başlıktaki ★ okunur ama ekranda görünmez; gerçek listede her favori birden çok durumda', () => {
+    const r = parseMemesTxt('son-anda | a | LINK_YOK | | ★ Başlık\nson-anda | b | LINK_YOK | | Başlık');
+    expect(r.entries.map((e) => [e.title, e.favorite])).toEqual([['Başlık', true], ['Başlık', false]]);
+    const { entries } = parseMemesTxt(readFileSync('content/memes.txt', 'utf8'));
+    for (const name of new Set(entries.filter((e) => e.favorite).map((e) => e.name))) expect(entries.filter((e) => e.name === name).length, name).toBeGreaterThan(1);
+  });
+
+  it('favori 12 klip sonra yeniden hak kazanır, daha önce kazanmaz; favori olmayan kazanmaz', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+    const clip = (name: string) => ({ name: `${name}.mp4`, url: `/${name}`, kind: 'video', title: name });
+    const other = Array.from({ length: 12 }, (_, i) => clip(`x${i}`));
+    vi.stubGlobal('fetch', async () => ({ json: async () => ({ real: { uyanis: [clip('fav')], 'son-ikili': [clip('duz')], 'normal-galibiyet': other }, test: {}, favorites: ['fav'] }) }));
+    const { MemeManager } = await import('../src/host/memes');
+    const m = new MemeManager({ setVolume() {} } as never, false) as unknown as { refresh(): Promise<void>; take(s: string): { name: string }; hasUnseen(s: string): boolean };
+    await m.refresh();
+    m.take('son-ikili');
+    m.take('uyanis');
+    for (let i = 0; i < 11; i++) m.take('normal-galibiyet');
+    expect(m.hasUnseen('uyanis')).toBe(false);
+    m.take('normal-galibiyet');
+    expect(m.hasUnseen('uyanis')).toBe(true);
+    expect(m.hasUnseen('son-ikili')).toBe(false);
+    m.take('uyanis');
+    expect(m.hasUnseen('uyanis')).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('reklam arası ve kesilen sahneler köşe için kısaltılmış hali değil tam klibi alır', async () => {
+    const clip = (url: string) => ({ name: 'a.mp4', url, kind: 'video', title: 'A' });
+    vi.stubGlobal('fetch', async () => ({ json: async () => ({ real: { 'bomba-patladi': [clip('/kisa')], 'ust-uste-sonuncu': [clip('/tam')] }, test: {} }) }));
+    const { MemeManager } = await import('../src/host/memes');
+    const m = new MemeManager({ setVolume() {} } as never, false);
+    await m.refresh();
+    expect(m.unseen().map((c) => c.url)).toEqual(['/tam']);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('geceler arası hafıza', () => {
   const store = new Map<string, string>();
   const stub = () => vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });

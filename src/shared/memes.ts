@@ -116,6 +116,8 @@ export interface MemeLine {
   end: number;
   /** Meme Kartları'nda görünen ad */
   title: string;
+  /** Başlık ★ ile başlıyorsa: kullanıcının favorisi, gecede birden çok çalabilir */
+  favorite: boolean;
   /** Yazılan aralığın kırpılmamış uzunluğu (sn); aralık boşsa null. Görsellerde ekranda kalma süresi. */
   span: number | null;
   /** Ses çarpanı (memes.txt'de "%70" → 0.7); yazılmadıysa 1 */
@@ -205,7 +207,7 @@ export function parseMemesTxt(text: string): ParseResult {
     if (volume === null) return void errors.push({ line, message: `Geçersiz ses: "${vol}" (örnek %70)` });
     const full = range ? parseRange(range, Infinity) : null;
     const span = full ? full.end - full.start : null;
-    entries.push({ line, situation, name, link: isLink ? link : null, start: r.start, end: r.end, title: title || humanize(name), span, volume, raw });
+    entries.push({ line, situation, name, link: isLink ? link : null, start: r.start, end: r.end, title: title.replace(/^★\s*/, '') || humanize(name), favorite: title.startsWith('★'), span, volume, raw });
   });
   return { entries, errors };
 }
