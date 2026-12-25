@@ -55,7 +55,7 @@ describe('Nadir Cevap eşleştirme', () => {
 });
 
 describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
-  const prompts: { prompt: string; starts?: string; answers: string[] }[] = JSON.parse(readFileSync('content/rare-prompts.json', 'utf8'));
+  const prompts: { prompt: string; off?: boolean; starts?: string; answers: string[] }[] = JSON.parse(readFileSync('content/rare-prompts.json', 'utf8'));
 
   const known = knownNames(prompts.map((p) => p.answers));
 
@@ -65,7 +65,7 @@ describe('Nadir Cevap soruları (content/rare-prompts.json)', () => {
       expect(p.answers.length, p.prompt).toBeLessThanOrEqual(70);
     }
     expect(new Set(prompts.map((p) => p.prompt)).size).toBe(prompts.length);
-    expect(prompts.length).toBeGreaterThanOrEqual(50);
+    expect(prompts.filter((p) => !p.off).length).toBeGreaterThanOrEqual(40);
   });
 
   it('sıra ölçülen bilinirliği izler: herkesin bildiği başta, az bilinen sonda', () => {

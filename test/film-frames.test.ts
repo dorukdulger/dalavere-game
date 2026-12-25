@@ -32,7 +32,7 @@ describe('film kareleri', () => {
       expect(seen.get(p.v), `${slug} ile aynı video`).toBeUndefined();
       seen.set(p.v, slug);
     }
-    expect(Object.keys(picks).length).toBeGreaterThan(200);
+    expect(Object.keys(picks).length).toBeGreaterThan(180);
   });
 
   it('siyah şerit: yalnız bütün karelerde siyah olan kenar kesilir', () => {

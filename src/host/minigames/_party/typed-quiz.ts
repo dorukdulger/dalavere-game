@@ -64,6 +64,8 @@ export function advanceStreaks(streak: Map<string, number>, ids: string[], ok: (
 export abstract class TypedQuizGame extends PartyGame {
   protected questionTime = 20;
   protected revealTime = 4;
+  /** Yanlış cevap verene çalan köşe klibi (oyun başına 1); boşsa çalmaz */
+  protected wrongMeme = '';
   protected questions: TypedQuestion[] = [];
   private current = -1;
   private answers = new Map<string, { text: string; at: number; ok: boolean; partial: boolean }>();
@@ -72,6 +74,7 @@ export abstract class TypedQuizGame extends PartyGame {
   /** Oyuncu başına üst üste doğru cevap sayısı (3 olunca köşe klibi) */
   private streak = new Map<string, number>();
   private streakMemed = false;
+  private wrongMemed = false;
   /** Bu soruda açılmış kare sayısı */
   private framesOpen = 0;
   /** Kelime sorusunda açılmış harf sayısı */
@@ -250,14 +253,18 @@ export abstract class TypedQuizGame extends PartyGame {
     // Doğru serisi: tam doğru seriyi uzatır, gerisi sıfırlar
     const hot = advanceStreaks(this.streak, this.players.map((p) => p.id), (pid) => !!this.answers.get(pid)?.ok);
     const onFire = this.streakMemed ? undefined : hot;
-    // Köşe klipleri: son saniyede doğru cevap · süre doldu, cevap yok
+    // Köşe klipleri: yanlış cevap (yalnız Hızlı Hesap) · son saniyede doğru cevap · süre doldu, cevap yok
     const late = rows.find((r) => r.a?.ok && r.a.at >= this.timeOf(q) - LAST_SECOND);
+    const wrong = this.wrongMeme && !this.wrongMemed ? rows.find((r) => r.a && !r.a.ok) : undefined;
     const silent = rows.find((r) => !r.a && this.ctx.isConnected(r.pid));
     if (onFire) {
       this.streakMemed = true;
       this.memeOnce('seri-dogru', onFire);
     }
-    else if (late) this.memeOnce('son-saniye', late.pid);
+    else if (wrong) {
+      this.wrongMemed = true;
+      this.memeOnce(this.wrongMeme, wrong.pid);
+    } else if (late) this.memeOnce('son-saniye', late.pid);
     else if (silent) this.memeOnce('cevapsiz', silent.pid);
   }
 

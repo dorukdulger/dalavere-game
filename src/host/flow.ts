@@ -21,7 +21,7 @@ import {
   applyRound, emptyScores, multiplierFor, normalizeRanking, placesFromRanking, rankByPoints, scoreboard, standings,
   finalRoles,
 } from './scoring';
-import { clipPlan, clipSlot, freshMemory, isNightWide, markPlayed, pickSituations, type ClipSlot, type SituationPick } from './situations';
+import { clipQueue, clipSlot, freshMemory, isNightWide, markPlayed, pickSituations, type ClipSlot, type SituationPick } from './situations';
 import { planNight } from './night-plan';
 import { boardHtml, escapeHtml, inGame, moveArrow, settleBoard, type BoardRow } from './board';
 import { INTRO_WAIT, mostReady } from './ready';
@@ -81,6 +81,7 @@ const INSTANT_FOR_EVENT: Record<string, string> = {
   berbat: 'berbat',
   'kart-kazandi': 'kart-kazandi',
   'seri-dogru': 'seri-dogru',
+  'yanlis-hesap': 'yanlis-hesap',
   'yakin-takip': 'yakin-takip',
   zabita: 'zabita',
   nazar: 'nazar',
@@ -861,21 +862,6 @@ export class Flow {
     return !this.seenIntro.has(gameId) || this.app.memes.hasUnseen(`tanitim-${gameId}`);
   }
 
-  /** Bu oyun bitti: sıradaki oyun başlayana kadar kaç duyuru ve tanıtım klibi çalacak */
-  private clipsAhead(): number {
-    const next = this.round + 1;
-    if (next >= this.totalRounds) return 0;
-    const { memes } = this.app;
-    const id = gameById(this.peekNextGameId() ?? '')?.id;
-    const intro = (g: string) => memes.has(`tanitim-${g}`) && this.introDue(g);
-    return [
-      this.last3At(next) && memes.has('son-3-tur'),
-      this.lastAt(next) && memes.has('son-tur'),
-      // Game Show'da oyun henüz seçilmedi: gelebilecek herhangi birinin tanıtımı için yer ayrılır
-      this.show ? this.bag.some(intro) : !!id && intro(id),
-    ].filter(Boolean).length;
-  }
-
   private nextGameId(): string {
     const ids = this.gameIds.filter((id) => gameById(id));
     if (ids.length === 1) return ids[0]!;
@@ -1251,8 +1237,8 @@ export class Flow {
   }
 
   /**
-   * Oyun sonu klipleri (kullanıcı isteği, Aralık 23): oyunda olanlar → sonuncu → birinci. Sıradaki oyunun
-   * tanıtımıyla birlikte en fazla MAX_CLIPS_BETWEEN video.
+   * Oyun sonu klipleri (kullanıcı isteği, Aralık 23): oyunda olanlar → sonuncu → birinci. 2-4 klip,
+   * sıradaki oyunun tanıtımı hariç (clipQueue).
    * Her klibin bir hakkı var: önce görülmemişler. Yerin bütün klipleri birer kez oynadıysa aralarından rastgele biri
    * tekrar çalar. Oyun içi olaylar burada tekrar etmez (köşede zaten yeniden çalabiliyorlar).
    */
@@ -1263,7 +1249,6 @@ export class Flow {
       // Yarışma programında son oyunun ardından genel sıralama söylenmez: şampiyon finalde belli olur
       .filter((r) => !(this.show && this.round + 1 >= this.totalRounds && r.scope === GENEL));
     this.missed.clear();
-    const lasts = slot('last');
     const unseen = (c: ResultReq) => this.app.memes.hasUnseen(c.id, c.kind);
     const plays = (c: ResultReq) => this.app.memes.plays(c.id, c.kind);
     const usable = (c: ResultReq) => (c.pick ? Number.isFinite(plays(c)) : unseen(c));
@@ -1275,24 +1260,18 @@ export class Flow {
       const ready = list.filter((c) => plays(c) === least);
       return ready[Math.floor(this.rng.next() * ready.length)];
     };
-    // Tek yer varsa görülmemiş klibi olan önce, ikisi de eşitse sırayla
-    const newEvent = events.some(unseen);
-    const newLast = lasts.some(unseen);
-    const plan = clipPlan(this.clipsAhead(), events.some(usable), lasts.some(usable), newEvent !== newLast ? newLast : this.round % 2 === 0);
-    const queue = [...Array.from({ length: plan.events }, () => events), ...(plan.last ? [lasts] : [])];
+    const queue = clipQueue(events.filter(usable).length);
     const next = (): void => {
-      const list = queue.shift();
-      const last = !list;
-      const pool = list ?? slot('winner');
-      const req = choose(pool);
-      const then = last ? () => this.afterMeme() : next;
-      if (!req) return then();
+      const place = queue.shift();
+      if (!place) return this.afterMeme();
+      const req = choose(place === 'event' ? events : slot(place));
+      if (!req) return next();
       // Aynı durum iki kez üst üste anılmasın
       const at = events.indexOf(req);
       if (at >= 0) events.splice(at, 1);
       if (req.pick) this.memory = markPlayed(this.memory, req.pick.id, req.pick.subject);
       this.app.log(`meme: ${req.id}${req.pick && req.pick.id !== req.id ? ` (${req.pick.id})` : ''}`);
-      if (!this.playClips([req], then)) then();
+      if (!this.playClips([req], next)) next();
     };
     next();
   }

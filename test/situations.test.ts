@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipPlan, clipSlot, freshMemory, isNightWide, MAX_CLIPS_BETWEEN, markPlayed, pickSituations, type RoundFacts } from '../src/host/situations';
+import { clipQueue, clipSlot, freshMemory, isNightWide, markPlayed, pickSituations, type RoundFacts } from '../src/host/situations';
 import { RESULT_SITUATIONS } from '../src/shared/memes';
 
 const P = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -172,18 +172,8 @@ describe('durum seçimi', () => {
     expect(ids(facts({}))).not.toContain('dort-puan');
   });
 
-  it('iki oyun arasında en fazla 3 video, sıradaki oyunun tanıtımı dahil; birincinin yeri hep var', () => {
-    for (const ahead of [0, 1, 2]) for (const ev of [true, false]) for (const last of [true, false]) for (const first of [true, false]) {
-      const p = clipPlan(ahead, ev, last, first);
-      expect(p.events + Number(p.last) + 1 + ahead).toBeLessThanOrEqual(MAX_CLIPS_BETWEEN);
-      expect(p.events).toBeGreaterThanOrEqual(0);
-    }
-    expect(clipPlan(0, true, true, true)).toEqual({ events: 1, last: true });
-    // tek yer: sırayla sonuncu ya da olay
-    expect(clipPlan(1, true, true, true)).toEqual({ events: 0, last: true });
-    expect(clipPlan(1, true, true, false)).toEqual({ events: 1, last: false });
-    expect(clipPlan(1, false, true, false)).toEqual({ events: 0, last: true });
-    expect(clipPlan(2, true, true, true)).toEqual({ events: 0, last: false });
+  it('oyun sonunda 2-4 klip: en fazla iki olay, sonra sonuncu, en son birinci', () => {
+    expect([0, 1, 2, 5].map((n) => clipQueue(n).join(' '))).toEqual(['last winner', 'event last winner', 'event event last winner', 'event event last winner']);
   });
 
   it('sonuncu ve birinci klipleri biten oyunu, gidişat klipleri genel sıralamayı anlatır', () => {
