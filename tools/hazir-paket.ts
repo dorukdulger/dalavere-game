@@ -16,9 +16,9 @@ export function fail(msg: string): never {
   process.exit(1);
 }
 
-/** tar: Windows 10+, macOS ve Linux'ta hazır gelir. Yollar göreli verilir (GNU tar "C:" yolunu sunucu sanar). */
+/** tar: Windows 10+, macOS ve Linux'ta hazır gelir. Yollar göreli verilir (GNU tar "C:" yolunu sunucu sanar). COPYFILE_DISABLE: macOS pakete gizli "._" dosyaları eklemesin. */
 export function tar(argv: string[], cwd: string): string {
-  const r = spawnSync('tar', argv, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  const r = spawnSync('tar', argv, { cwd, env: { ...process.env, COPYFILE_DISABLE: '1' }, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (r.status !== 0) fail(`tar çalışmadı: ${r.error?.message ?? r.stderr}`);
   return r.stdout;
 }
