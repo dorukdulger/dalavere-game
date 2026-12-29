@@ -1,6 +1,6 @@
 {
   "name": "dalavere-game",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,8 @@
     "memes": "tsx tools/memes.ts",
     "memes:download": "tsx tools/meme-pack.ts",
     "frames": "tsx tools/film-frames.ts",
+    "frames:download": "tsx tools/frame-pack.ts",
+    "frames:pack": "tsx tools/frame-pack.ts pack",
     "memes:pack": "tsx tools/meme-pack.ts pack",
     "paket": "tsx tools/paket.ts",
     "virus": "bash tools/virus-tara.sh"

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { scanFrames } from '../src/server/media';
-import { FRAMES_PER_FILM, contentBox, filmSlug, type FramePicks } from '../src/shared/film-frames';
+import { FRAMES_PER_FILM, contentBox, filmSlug, parsePlaylist, type FramePicks } from '../src/shared/film-frames';
 
 const films: { tr: string; en?: string; aka?: string[]; year?: number; isSeries?: boolean }[] = JSON.parse(readFileSync('content/films.json', 'utf8'));
 const picks: FramePicks = JSON.parse(readFileSync('content/film-frames.json', 'utf8'));
@@ -33,6 +33,17 @@ describe('film kareleri', () => {
       seen.set(p.v, slug);
     }
     expect(Object.keys(picks).length).toBeGreaterThan(180);
+  });
+
+  it('video akışı listesi: her parçanın başladığı saniye ve tam adresi çıkar', () => {
+    const list = '#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:5.25,\na.ts\n#EXTINF:4.5,\r\nhttps://b.example/b.ts\r\n#EXTINF:3,\n/c.ts\n#EXT-X-ENDLIST\n';
+    const { init, segments } = parsePlaylist(list, 'https://a.example/x/list.m3u8');
+    expect(init).toBe('https://a.example/x/init.mp4');
+    expect(segments).toEqual([
+      { start: 0, url: 'https://a.example/x/a.ts' },
+      { start: 5.25, url: 'https://b.example/b.ts' },
+      { start: 9.75, url: 'https://a.example/c.ts' },
+    ]);
   });
 
   it('siyah şerit: yalnız bütün karelerde siyah olan kenar kesilir', () => {

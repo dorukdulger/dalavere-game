@@ -24,7 +24,7 @@ npm run dev
 
 - Big screen: open `http://localhost:3000/?debug=1`. The debug panel lets you add fake players and start any mini game directly.
 - Meme clips (optional): `npm run memes:download` installs our ready-made pack, no extra tools needed. To build your own set instead, edit `content/memes.txt` and run `npm run memes`. The game also works with no clips at all.
-- Film stills (optional): `npm run frames` needs `ffmpeg` and `yt-dlp` (`winget install Gyan.FFmpeg yt-dlp.yt-dlp` on Windows, `brew install ffmpeg yt-dlp` on macOS).
+- Film stills (optional): `npm run frames:download` installs the ready-made set, no extra tools needed. Without them the film game falls back to emoji questions. To extract them yourself, `npm run frames` needs `ffmpeg` and `yt-dlp` (`winget install Gyan.FFmpeg yt-dlp.yt-dlp` on Windows, `brew install ffmpeg yt-dlp` on macOS).
 - Phones: scan the QR code in the lobby, or run `npm run phones -- 8` to connect 8 fake phones.
 
 ## Before you open a pull request

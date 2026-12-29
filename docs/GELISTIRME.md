@@ -13,7 +13,8 @@ Kurulum ve oynanış için [README](../README.md), kurallar ve tasarım için [G
 | `npm run phones -- 8` | 8 sahte telefon bağlar (yalnızca test) |
 | `npm run memes:download` | Hazır klip paketini indirir |
 | `npm run memes` | `content/memes.txt` listesindeki klipleri indirir ve keser |
-| `npm run frames` | Film Karesi oyununun karelerini çıkarır |
+| `npm run frames:download` | Film Karesi oyununun hazır karelerini indirir |
+| `npm run frames` | Kareleri videolardan kendin çıkarır |
 
 `memes` ve `frames` komutları `ffmpeg` ve `yt-dlp` ister. Windows: `winget install Gyan.FFmpeg yt-dlp.yt-dlp`, macOS: `brew install ffmpeg yt-dlp`.
 
@@ -32,7 +33,7 @@ src/server/   http, ws, oda (oyuncu kaydı), erişim izinleri
 src/host/     büyük ekran: sahne, lobi, akış yöneticisi, puanlama, final
   minigames/<kimlik>/   her mini oyun kendi klasöründe
 src/phone/    telefon: lobi, genel kontroller
-tools/        fake-phones.ts, memes.ts, meme-pack.ts, film-frames.ts
+tools/        fake-phones.ts, memes.ts, meme-pack.ts, film-frames.ts, frame-pack.ts
 test/         vitest
 ```
 
@@ -117,12 +118,16 @@ git push origin v1.0.0
 
 [surum.yml](../.github/workflows/surum.yml) testleri çalıştırır, paketleri üretir, ClamAV ile tarar, Windows, Mac (iki işlemci) ve Linux'ta açıp dener; hepsi geçerse sürümü yayınlar. Yayınlamadan denemek için: `surum-deneme/` ile başlayan bir dal gönder ya da GitHub'da **Actions > Sürüm > Run workflow**.
 
-- Paketi kendi bilgisayarında üretmek (macOS, Linux): `npm run paket -- mac`. Çıkan dosya `paket/` klasöründedir. Yalnız git'teki içerik ve hazır klip paketi girer; kendi jeneriğin, soruların, kliplerin ve `data/` girmez.
+- Paketi kendi bilgisayarında üretmek (macOS, Linux): `npm run paket -- mac`. Çıkan dosya `paket/` klasöründedir. Yalnız git'teki içerik, hazır klip paketi ve hazır kareler girer; kendi jeneriğin, soruların, kliplerin, karelerin ve `data/` girmez.
 - Virüs taraması: `npm run virus` (ClamAV gerekir, kurulumu [virus-tara.sh](../tools/virus-tara.sh) başında).
 - Paketteki Node.js sürümü ve parmak izleri [paket.ts](../tools/paket.ts) başındadır. Node güvenlik güncellemesi çıkınca oradan yükselt.
-- Klip kaldırmak: klip paketini yenile, yeni sürüm yayınla ve klibi içeren eski sürümlerin zip'lerini sil.
+- Klip ya da film karesi kaldırmak: o paketi yenile, yeni sürüm yayınla ve onu içeren eski sürümlerin zip'lerini sil.
 
 ## Film kareleri
+
+`npm run frames:download` hazır kareleri `memes` sürümünden indirip kurar, karesi olan filme dokunmaz. Elle indirdiysen: `npm run frames:download -- --file frames-<tarih>.tar`.
+
+Hazır kareleri yenilemek (repo sahibi): `npm run frames`, sonra `npm run frames:pack`. Çıkan `content/.cache/frames-<tarih>.tar` dosyasını `memes` sürümüne yükle, **sonra** `content/frames-pack.json` dosyasını commit'le. Eski dosyanın üstüne yazma. Bazı filmler çıkarılamıyorsa `npm run frames:pack -- --eksikle`.
 
 `npm run frames` kareleri `content/frames/<film>/1.webp` ... `4.webp` olarak yazar. Anahtar ya da hesap gerekmez. Yarıda kesilirse yeniden çalıştır, kaldığı yerden sürer.
 

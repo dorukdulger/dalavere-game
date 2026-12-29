@@ -18,6 +18,24 @@ export function frameSignature(p: FramePicks[string]): string {
   return `${p.v}@${p.t.join(',')}`;
 }
 
+/** HLS listesi (m3u8) → parçalar ve videonun kaçıncı saniyesinde başladıkları */
+export function parsePlaylist(text: string, base: string): { init: string | null; segments: { start: number; url: string }[] } {
+  const segments: { start: number; url: string }[] = [];
+  let init: string | null = null;
+  let start = 0;
+  let length = 0;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (line.startsWith('#EXTINF:')) length = Number.parseFloat(line.slice(8)) || 0;
+    else if (line.startsWith('#EXT-X-MAP:')) init = new URL(/URI="([^"]+)"/.exec(line)![1]!, base).href;
+    else if (line && !line.startsWith('#')) {
+      segments.push({ start, url: new URL(line, base).href });
+      start += length;
+    }
+  }
+  return { init, segments };
+}
+
 /** Bu parlaklığın altı siyah şerit sayılır (video sıkıştırması tam 0 vermez) */
 const BLACK = 28;
 /** Bir satır/sütunda bu orandan fazla parlak nokta varsa artık görüntüdür */

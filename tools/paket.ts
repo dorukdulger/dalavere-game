@@ -1,12 +1,13 @@
 /**
- * Kod bilmeyenler için indirilip çift tıklanan paketleri üretir: Node.js, oyun ve klipler tek zip'te.
+ * Kod bilmeyenler için indirilip çift tıklanan paketleri üretir: Node.js, oyun, klipler ve film kareleri tek zip'te.
  *
  * npm run paket                          → Windows, Mac ve Linux paketleri: paket/
  * npm run paket -- windows               → yalnız biri (windows, mac, linux)
  * npm run paket -- --klip-paketi x.tar   → klipleri indirmek yerine elindeki memes.tar'dan kurar
+ * npm run paket -- --kare-paketi x.tar   → film kareleri için aynısı
  *
  * macOS ya da Linux'ta çalışır (`zip` ve `tar` gerekir). Yayınlarken bunu GitHub Actions çalıştırır (.github/workflows/surum.yml).
- * - Pakete yalnız git'teki içerik ve parmak izi doğrulanmış klip paketi girer: data/, kendi jeneriğin ve kendi kliplerin GİRMEZ.
+ * - Pakete yalnız git'teki içerik, parmak izi doğrulanmış klip paketi ve kare paketi girer: data/, kendi jeneriğin, kliplerin ve karelerin GİRMEZ.
  * - Node.js nodejs.org'dan iner ve buradaki parmak iziyle doğrulanır. Sürümü yükseltince SHASUMS256.txt'ten yenilerini yaz.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -45,9 +46,10 @@ const ROOT = process.cwd();
 const OUT = join(ROOT, 'paket');
 const WORK = join(OUT, '.calisma');
 const args = process.argv.slice(2);
-const tarIdx = args.indexOf('--klip-paketi');
-const clipTar = tarIdx >= 0 ? resolve(args[tarIdx + 1] ?? '') : null;
-const names = args.filter((a, i) => !a.startsWith('--') && (tarIdx < 0 || i !== tarIdx + 1));
+const tarOf = (flag: string) => (args.includes(flag) ? resolve(args[args.indexOf(flag) + 1] ?? '') : null);
+const clipTar = tarOf('--klip-paketi');
+const frameTar = tarOf('--kare-paketi');
+const names = args.filter((a, i) => !a.startsWith('--') && !['--klip-paketi', '--kare-paketi'].includes(args[i - 1] ?? ''));
 const wanted = names.length ? names : Object.keys(TARGETS);
 
 const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -84,14 +86,15 @@ async function buildApp(to: string) {
   writeFileSync(join(to, 'package.json'), `${JSON.stringify({ name: 'dalavere', version, private: true, type: 'module' }, null, 2)}\n`);
 }
 
-/** Git'teki içerik + doğrulanmış klip paketi. Aynı klip pakette bir kez durur, kalanını ilk açılış kopyalar (server/home.ts). */
+/** Git'teki içerik + doğrulanmış klip ve kare paketleri. Aynı klip pakette bir kez durur, kalanını ilk açılış kopyalar (server/home.ts). */
 async function buildContent(to: string) {
   const tracked = execFileSync('git', ['ls-files', '-z', 'content'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
   for (const f of tracked) {
     mkdirSync(dirname(join(to, f)), { recursive: true });
     copyFileSync(join(ROOT, f), join(to, f));
   }
-  await run(process.execPath, ['--import', import.meta.resolve('tsx'), join(ROOT, 'tools', 'meme-pack.ts'), ...(clipTar ? ['--file', clipTar] : [])], to);
+  const tool = (file: string, given: string | null) => run(process.execPath, ['--import', import.meta.resolve('tsx'), join(ROOT, 'tools', file), ...(given ? ['--file', given] : [])], to);
+  await Promise.all([tool('meme-pack.ts', clipTar), tool('frame-pack.ts', frameTar)]);
   const content = join(to, 'content');
   rmSync(join(content, '.cache'), { recursive: true, force: true });
   const first = new Map<string, string>();

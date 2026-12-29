@@ -8,7 +8,7 @@ Evde, tek büyük ekranın etrafında oynanan parti oyunu. Herkesin telefonu kum
 
 ## İndir ve oyna
 
-Kod bilmen ya da başka bir program kurman gerekmez. Oyun ve klipler tek dosyada gelir.
+Kod bilmen ya da başka bir program kurman gerekmez. Oyun, klipler ve film kareleri tek dosyada gelir.
 
 | Bilgisayarın | İndir |
 |---|---|
@@ -36,11 +36,14 @@ git clone https://github.com/dorukdulger/dalavere-game.git
 cd dalavere-game
 npm install
 npm run memes:download
+npm run frames:download
 npm run build
 npm start
 ```
 
 `npm run memes:download` oyunların arasında çıkan 104 farklı klibi indirir (yaklaşık 165 MB). Gecenin asıl eğlencesi bunlar, atlamamanı öneririz. Bazılarında küfür ve kaba mizah var; istemezsen o satırı geç, oyun klipsiz de çalışır. [Klipler hakkında](#klip-paketi)
+
+`npm run frames:download` Film Karesi oyununun karelerini indirir (yaklaşık 32 MB). Onlar olmadan bu oyun emoji sorularıyla oynanır. [Kareler hakkında](#film-kareleri)
 
 1. Bilgisayarda `http://localhost:3000` adresini aç, **Başlat**'a tıkla ve tam ekran yap (Windows'ta F11, macOS'te Control + Command + F). Varsa bilgisayarı TV'ye bağla.
 2. Telefonlar aynı Wi-Fi'dan ekrandaki QR'ı okutur.
@@ -139,7 +142,15 @@ Elinde hazır video varsa `content/memes/<durum>/` klasörüne atman yeterli. Ay
 
 ### Film kareleri
 
-Film Karesi oyunu filmlerin gerçek sahneleriyle oynanabilir; kareler yoksa emoji sorularıyla oynanır. Kareler repoda yoktur, `ffmpeg` ve `yt-dlp` ile kendi bilgisayarında çıkarırsın:
+Film Karesi oyunu filmlerin gerçek sahneleriyle oynanır; kareler yoksa emoji soruları gelir. İndirilen oyunda kareler hazır gelir. Kaynak koddan çalıştırıyorsan:
+
+```sh
+npm run frames:download
+```
+
+Karelerin hakları yapımcılarına aittir, MIT lisansına **dahil değildir** ve ticari amaçla kullanılmaz. Bir karenin kaldırılmasını istiyorsan issue aç.
+
+Hazır paket yerine kareleri kendin de çıkarabilirsin (`ffmpeg` ve `yt-dlp` gerekir):
 
 ```sh
 # Windows (sonra terminali yeniden aç)
