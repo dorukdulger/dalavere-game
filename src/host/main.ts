@@ -1,9 +1,11 @@
 import './style.css';
 import { HostApp } from './app';
+import { ignoreMediaKeys } from './media-keys';
 import { avatarSvg } from '../shared/avatar';
 
 const debug = new URLSearchParams(location.search).has('debug');
 const app = new HostApp(debug);
+ignoreMediaKeys();
 
 // Tarayıcı sesli otomatik oynatmayı engeller: ilk adım bir "Başlat" tıklaması.
 const start = document.createElement('div');
