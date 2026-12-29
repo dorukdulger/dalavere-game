@@ -1,9 +1,11 @@
 # v ile başlayan etiket (ör. v1.0.0) gönderilince: paketleri üretir, virüs taraması yapar,
-# Windows, Mac ve Linux'ta açıp dener; hepsi geçerse yayınlar. Elle çalıştırılırsa yayınlamadan dener.
+# Windows, Mac ve Linux'ta açıp dener; hepsi geçerse yayınlar.
+# Elle çalıştırılırsa ya da surum-deneme/ ile başlayan bir dal gönderilirse yayınlamadan dener.
 name: Sürüm
 on:
   push:
     tags: ['v*']
+    branches: ['surum-deneme/**']
   workflow_dispatch:
 
 permissions:
@@ -49,6 +51,7 @@ jobs:
   dene:
     needs: paket
     strategy:
+      fail-fast: false # biri takılınca ötekilerin sonucu da görünsün
       matrix:
         include:
           - { os: windows-latest, zip: Windows }
@@ -71,7 +74,13 @@ jobs:
         with:
           name: paketler
           path: indirilen
-      - run: unzip -q "indirilen/Dalavere-${{ matrix.zip }}.zip" -d "deneme klasoru"
+      - name: Çıkart (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Expand-Archive -Path "indirilen/Dalavere-${{ matrix.zip }}.zip" -DestinationPath "deneme klasoru"
+      - name: Çıkart (Mac, Linux)
+        if: runner.os != 'Windows'
+        run: unzip -q "indirilen/Dalavere-${{ matrix.zip }}.zip" -d "deneme klasoru"
       - run: node tools/paket/dene.mjs "deneme klasoru/Dalavere"
 
   yayinla:
