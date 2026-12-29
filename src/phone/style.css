@@ -281,6 +281,12 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .arena-row { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .full:has(.pad.arena) .head { position: absolute; left: 0; right: 0; top: auto; bottom: calc(42% + 10px); padding: 0 10px; z-index: 3; pointer-events: none; }
 .full:has(.pad.arena) .head h1, .full:has(.pad.arena) .head .hint { display: none; }
+/* Tam ekran açılışta (Ana Ekrana Ekle) üst çubuk ve tanıtım kartı da payın içinde kalır */
+#app:has(.pad.arena) .bar { padding-top: calc(8px + env(safe-area-inset-top)); }
+#app:has(.pad.arena) .intro-card { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+@media (orientation: landscape) and (max-height: 520px) {
+  #app:has(.pad.arena) .intro-card { padding: 12px calc(16px + env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+}
 .pad.arena { display: block; padding: 0; }
 .arena-box { position: absolute; inset: 0; overflow: hidden; background: var(--gece); }
 .arena-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

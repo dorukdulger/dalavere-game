@@ -6,6 +6,7 @@
  * Kareler filmlerin YouTube'daki fragmanlarından (eski Türk filmlerinde filmin kendisinden) alınır: gerçek sahne, afiş değil.
  * Her film için hangi videonun hangi saniyeleri olduğu elle seçildi, ZORDAN KOLAYA sıralı. Video bütün olarak inmez, yalnız o anlar okunur.
  * yt-dlp ve ffmpeg gerekir (npm run memes ile aynı araçlar). Kareler repoya konmaz (.gitignore).
+ * Araç kurmadan hazır kareler: npm run frames:download (tools/frame-pack.ts).
  *
  * Kendi karelerin: content/frames/<film>/ klasörüne .jpg / .png at; içinde bunlardan olan klasöre dokunulmaz.
  */
@@ -13,7 +14,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { contentBox, frameSignature, type FramePicks } from '../src/shared/film-frames';
+import { contentBox, frameSignature, parsePlaylist, type FramePicks } from '../src/shared/film-frames';
 import { installHint } from './install-hint';
 
 const OUT = join(process.cwd(), 'content', 'frames');
@@ -30,9 +31,11 @@ const args = process.argv.slice(2);
 const force = args.includes('--force');
 const only = args.filter((a) => !a.startsWith('--'));
 
-function run(cmd: string, argv: string[]): Promise<Buffer> {
+function run(cmd: string, argv: string[], input?: Buffer): Promise<Buffer> {
   return new Promise((ok, no) => {
     const p = spawn(cmd, argv, { shell: false });
+    p.stdin.on('error', () => undefined); // ffmpeg kareyi alınca girişi erken kapatır
+    p.stdin.end(input);
     const out: Buffer[] = [];
     let err = '';
     const timer = setTimeout(() => p.kill(), 90_000);
@@ -47,10 +50,34 @@ function run(cmd: string, argv: string[]): Promise<Buffer> {
   });
 }
 
+async function get(url: string): Promise<Buffer> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  if (!res.ok) throw new Error(`video parçası inmedi (HTTP ${res.status})`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+/**
+ * Videonun t. saniyesindeki kareler (png). Akışta (m3u8) ffmpeg'e ileri sardırılmaz: birkaç saniye yanlış yere düşüyor.
+ * Onun yerine o anın parçası listeden bulunup indirilir, kare parçanın içinden alınır.
+ */
+async function shotsAt(url: string, times: number[]): Promise<Buffer[]> {
+  const png = ['-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', '-'];
+  if (!url.includes('.m3u8')) return Promise.all(times.map((t) => run('ffmpeg', ['-loglevel', 'error', '-ss', String(t), '-i', url, ...png])));
+  const { init, segments } = parsePlaylist((await get(url)).toString('utf8'), url);
+  const head = init ? await get(init) : Buffer.alloc(0);
+  return Promise.all(times.map(async (t) => {
+    const i = segments.filter((s) => s.start <= t).length - 1;
+    if (i < 0) throw new Error(`video ${t}. saniyeyi içermiyor`);
+    // Sonraki parça da: an tam sınıra denk gelebilir
+    const parts = await Promise.all(segments.slice(i, i + 2).map((s) => get(s.url)));
+    return run('ffmpeg', ['-loglevel', 'error', '-i', 'pipe:0', '-ss', (t - segments[i]!.start).toFixed(3), ...png], Buffer.concat([head, ...parts]));
+  }));
+}
+
 async function extract(slug: string, pick: FramePicks[string]) {
   const page = `https://www.youtube.com/watch?v=${pick.v}`;
   const url = (await run('yt-dlp', ['--no-warnings', '--no-playlist', '-f', FORMAT, '-g', page])).toString().trim().split('\n')[0]!.trim();
-  const shots = await Promise.all(pick.t.map((t) => run('ffmpeg', ['-loglevel', 'error', '-ss', String(t), '-i', url, '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', '-'])));
+  const shots = await shotsAt(url, pick.t);
   // Siyah şeritler: dört karenin hepsinde siyah olan kenar kesilir (tek karedeki karanlık sahne şerit sanılmasın)
   const grays = await Promise.all(shots.map((s) => sharp(s).greyscale().raw().toBuffer({ resolveWithObject: true })));
   const { width, height } = grays[0]!.info;
@@ -69,6 +96,7 @@ async function main() {
   const missing = ['yt-dlp', 'ffmpeg'].filter((c) => spawnSync(c, [c === 'ffmpeg' ? '-version' : '--version'], { stdio: 'ignore' }).status !== 0);
   if (missing.length) {
     console.log(`❌ Eksik araç: ${missing.join(', ')}. ${installHint(missing)}`);
+    console.log('   Araç kurmadan hazır kareler: npm run frames:download');
     console.log('   (Karesiz de oynanır: kareler yerine emoji soruları gelir.)');
     process.exit(1);
   }

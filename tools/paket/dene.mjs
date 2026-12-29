@@ -32,6 +32,10 @@ try {
   const clips = Object.values(real).flat();
   check(clips.length >= 100, `${clips.length} klip hazır`);
   check((await fetch(base + clips[0].url, { headers: { range: 'bytes=0-99' } })).status === 206, 'klip oynatılabiliyor');
+  // Az film olursa oyun emoji sorularına döner
+  const films = Object.values(await (await fetch(`${base}/api/frames`)).json());
+  check(films.length >= 100 && films.every((f) => f.length === 4), `${films.length} filmin kareleri hazır`);
+  check((await fetch(base + films[0][0])).headers.get('content-type') === 'image/webp', 'film karesi geliyor');
   // Android'in ham yolladığı HEIC foto: gerçek yükleme yolundan geçip webp olmalı
   const talk = (path, hello, want) => new Promise((ok, no) => {
     const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);

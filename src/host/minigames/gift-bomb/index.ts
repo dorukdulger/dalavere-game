@@ -80,8 +80,9 @@ export class GiftBomb implements MiniGame {
   private rng!: Rng;
   private sim!: GiftSim;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(39, 16 / 9, 1, 300);
-  private camBase = new THREE.Vector3(0, 32, 23);
+  private camera = new THREE.PerspectiveCamera(30, 16 / 9, 1, 300);
+  /** Uzaktan ve dar açıyla: salonun kenarları dik durur, yamulmaz */
+  private camBase = new THREE.Vector3(0, 42.3, 30.7);
   private place!: Place;
   private view!: SceneView;
   private views = new Map<string, View>();
@@ -105,6 +106,8 @@ export class GiftBomb implements MiniGame {
   private won = false;
   private hud!: { root: HTMLElement; timer: HTMLElement; list: HTMLElement; count: HTMLElement; callout: HTMLElement };
   private hudT = 0;
+  private fitKey = '';
+  private fitZoom = 1;
   private calloutT = 0;
 
   isAvailable(ctx: Pick<GameContext, 'players'>) {
@@ -128,12 +131,10 @@ export class GiftBomb implements MiniGame {
     }
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(0, 0, -0.9);
-    // Soldaki liste salonun üstüne binmesin
-    this.camera.setViewOffset(1, 1, -0.04, 0, 1, 1);
     this.buildHud();
     this.draw(0);
     this.updateHud(0, true);
-    this.view = { scene: this.scene, camera: this.camera, spare: 0.1, room: this.listEdge(), actors: () => this.sim.alive() };
+    this.view = { scene: this.scene, camera: this.camera, zoom: this.fit(), actors: () => this.sim.alive() };
     ctx.stage.show(this.view);
     for (const p of ctx.players) ctx.setHint(p.id, 'Hediye sende değilse kaç!');
   }
@@ -524,9 +525,32 @@ export class GiftBomb implements MiniGame {
     this.hud.callout.style.display = 'none';
   }
 
-  /** Oyuncu listesinin sağ kenarı, ekranın payı olarak: salon hep listenin sağında kalır, köşede kimse gizlenmez */
-  private listEdge() {
-    return Math.min(0.3, this.hud.list.getBoundingClientRect().right / window.innerWidth);
+  /**
+   * Salon ekranın ortasında, simetrik durur; soldaki liste yan duvarın üstüne gelir. Oyun alanının sol kenarı listeye değecekse
+   * salon ortadan küçülür: köşede kimse listenin altında kalmaz. (Eskiden sağa kaydırılıyordu, kamera yamuk duruyordu.)
+   */
+  private fit(): number {
+    const list = this.hud.list.getBoundingClientRect();
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const key = `${Math.round(list.right)},${Math.round(list.bottom)},${W},${H}`;
+    if (key === this.fitKey) return this.fitZoom;
+    this.fitKey = key;
+    const cam = this.camera.clone();
+    cam.aspect = W / H;
+    cam.updateProjectionMatrix();
+    cam.position.copy(this.camBase);
+    cam.updateMatrixWorld();
+    // Oyun alanının sol kenarı (karakter payıyla): arka ve ön köşe, ekranda -1..1
+    const back = new THREE.Vector3(-B.halfX - 1, 0, -B.halfZ - 1).project(cam);
+    const front = new THREE.Vector3(-B.halfX - 1, 0, B.halfZ + 1).project(cam);
+    const x = (list.right / W) * 2 - 1;
+    const y = 1 - (list.bottom / H) * 2;
+    const m = (back.x - front.x) / (back.y - front.y);
+    const k = (x - m * y) / (front.x - m * front.y);
+    // Liste ön köşeden de aşağı iniyorsa yalnız o köşe sayılır
+    this.fitZoom = Math.max(0.6, Math.min(1, y / k < front.y ? x / front.x : k));
+    return this.fitZoom;
   }
 
   private callout(text: string, seconds = 2.2, big = false) {
@@ -542,7 +566,7 @@ export class GiftBomb implements MiniGame {
     this.hudT -= dt;
     if (this.hudT > 0 && !force) return;
     this.hudT = 0.15;
-    if (this.view) this.view.room = this.listEdge();
+    if (this.view) this.view.zoom = this.fit();
     const alive = this.sim.alive().length;
     this.hud.timer.textContent = `${alive} kişi kaldı`;
     this.hud.timer.classList.toggle('warn', alive === 2);
