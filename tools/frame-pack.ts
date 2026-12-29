@@ -21,6 +21,9 @@ const MANIFEST = 'frames/.manifest.json';
 const RELEASE = 'https://github.com/dorukdulger/dalavere-game/releases/download/memes';
 /** Pakette olabilecek yollar; başka bir şey varsa paket kurulmaz */
 const SAFE = /^frames\/([a-z0-9][a-z0-9-]*)\/\d\.webp$/;
+const allowed = (n: string) => n === MANIFEST || SAFE.test(n);
+/** macOS'un tar'ı izinli dosyaların yanına "._1.webp" gibi gizli eşler koyabilir (Mac'te listede görünmez, Linux ve Windows'ta görünür): kurulmaz */
+const macTwin = (n: string) => /(^|\/)\._[^/]+$/.test(n) && allowed(n.replace(/\._([^/]+)$/, '$1'));
 
 interface PackInfo { url: string; sha256: string; bytes: number; films: number; date: string }
 
@@ -58,7 +61,7 @@ async function pack() {
     copyFileSync(join(CONTENT, f), join(stage, f));
   }
   writeFileSync(join(stage, 'list.txt'), [MANIFEST, ...list].join('\n') + '\n');
-  tar(['-cf', `../${name}`, '-T', 'list.txt'], stage);
+  tar(['--no-xattrs', '-cf', `../${name}`, '-T', 'list.txt'], stage);
   rmSync(stage, { recursive: true, force: true });
   const out = join(CACHE, name);
   const info: PackInfo = { url: `${RELEASE}/${name}`, sha256: await sha256(out), bytes: statSync(out).size, films: Object.keys(packed).length, date };
@@ -86,9 +89,9 @@ async function download() {
   };
   if ((await sha256(local)) !== info.sha256) stop('Paket doğrulanamadı (yarım inmiş ya da sürümler farklı). "git pull" yapıp tekrar dene.');
   const names = tar(['-tf', 'frames.tar'], stage).split(/\r?\n/).filter(Boolean);
-  const bad = names.filter((n) => n !== MANIFEST && !SAFE.test(n));
+  const bad = names.filter((n) => !allowed(n) && !macTwin(n));
   if (bad.length) stop(`Pakette beklenmeyen dosya var, kurulmadı: ${bad.slice(0, 3).join(', ')}`);
-  tar(['-xf', 'frames.tar'], stage);
+  tar(['--exclude=._*', '-xf', 'frames.tar'], stage);
 
   const packed = readJson<Record<string, string>>(join(stage, MANIFEST), {});
   const mine = readJson<Record<string, string>>(join(CONTENT, MANIFEST), {});
