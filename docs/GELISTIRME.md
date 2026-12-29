@@ -115,7 +115,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-[surum.yml](../.github/workflows/surum.yml) testleri çalıştırır, paketleri üretir, ClamAV ile tarar, Windows, Mac (iki işlemci) ve Linux'ta açıp dener; hepsi geçerse sürümü yayınlar. Yayınlamadan denemek için: GitHub'da **Actions > Sürüm > Run workflow**.
+[surum.yml](../.github/workflows/surum.yml) testleri çalıştırır, paketleri üretir, ClamAV ile tarar, Windows, Mac (iki işlemci) ve Linux'ta açıp dener; hepsi geçerse sürümü yayınlar. Yayınlamadan denemek için: `surum-deneme/` ile başlayan bir dal gönder ya da GitHub'da **Actions > Sürüm > Run workflow**.
 
 - Paketi kendi bilgisayarında üretmek (macOS, Linux): `npm run paket -- mac`. Çıkan dosya `paket/` klasöründedir. Yalnız git'teki içerik ve hazır klip paketi girer; kendi jeneriğin, soruların, kliplerin ve `data/` girmez.
 - Virüs taraması: `npm run virus` (ClamAV gerekir, kurulumu [virus-tara.sh](../tools/virus-tara.sh) başında).
