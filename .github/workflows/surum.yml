@@ -55,7 +55,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, zip: Windows }
-          - { os: macos-latest, zip: Mac }
+          - { os: macos-15, zip: Mac } # Apple işlemci; macos-latest (26) sırasında makine bulunamadı
           - { os: macos-15-intel, zip: Mac }
           - { os: ubuntu-latest, zip: Linux }
     runs-on: ${{ matrix.os }}
