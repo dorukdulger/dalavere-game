@@ -100,6 +100,11 @@ export class Access {
     return typeof id === 'string' && typeof key === 'string' && same(key, this.playerKey(id));
   }
 
+  /** Bu bilgisayardan gelen bağlantı (test araçları tek adresten çok telefon açar) */
+  isLocal(req: IncomingMessage): boolean {
+    return fromThisComputer(req.socket.remoteAddress);
+  }
+
   isTv(req: IncomingMessage, url: URL): boolean {
     if (!sameOrigin(req)) return false;
     const key = url.searchParams.get('tv');

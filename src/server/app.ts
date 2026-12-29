@@ -11,11 +11,12 @@ import { EMOJIS, MAX_PLAYERS } from '../shared/constants';
 import { parseMemesTxt, videoSources } from '../shared/memes';
 import { parseNight, parseSaved, type SavedNight } from '../shared/night';
 import { Access, parseUrl, sameOrigin } from './access';
+import { BASE_HEADERS, BROADCAST_COST, CSP, MAX_SOCKETS_PER_ADDRESS, RateLimit } from './limits';
 import { listAddresses } from './network';
 import { scanClips, scanFrames, serveMedia } from './media';
 import { Room } from './room';
 import { PHOTO_ID, PhotoStore } from './photos';
-import { PHOTO_MAX_BYTES, PHOTO_MAX_PER_PLAYER } from '../shared/photos';
+import { PHOTO_MAX_BYTES, PHOTO_MAX_PER_PLAYER, PHOTO_MAX_UPLOADS } from '../shared/photos';
 
 export interface AppOptions {
   port: number;
@@ -40,10 +41,11 @@ interface Tagged extends WebSocket {
   playerId?: string;
 }
 
-const MIME: Record<string, string> = {
+export const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4',
   '.webm': 'video/webm', '.json': 'application/json', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
+  '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json',
 };
 
 export async function createApp(opts: AppOptions): Promise<App> {
@@ -117,7 +119,12 @@ export async function createApp(opts: AppOptions): Promise<App> {
   };
 
   // ---------- HTTP ----------
+  const ONLY_TV = 'Yalnız büyük ekran açabilir';
+  /** Oyuncunun o an süren yüklemeleri: fazlası belleği doldurmasın */
+  const uploading = new Map<string, number>();
   server.on('request', (req, res) => {
+    for (const [k, v] of Object.entries(BASE_HEADERS)) res.setHeader(k, v);
+    if (opts.mode !== 'dev') res.setHeader('content-security-policy', CSP);
     void handleHttp(req, res).catch((err) => {
       log(`HTTP hatası: ${String(err)}`);
       if (!res.headersSent) res.writeHead(500);
@@ -158,7 +165,10 @@ export async function createApp(opts: AppOptions): Promise<App> {
       res.end(JSON.stringify({ real, test, sources, favorites }));
       return;
     }
-    if (url.pathname === '/api/frames') return json(res, 200, await scanFrames(root));
+    if (url.pathname === '/api/frames') {
+      if (!access.isTv(req, url)) return json(res, 403, { error: ONLY_TV });
+      return json(res, 200, await scanFrames(root));
+    }
     if (url.pathname === '/api/photos' || url.pathname.startsWith('/api/photos/')) return handlePhotos(req, res, url);
     const photoFile = /^\/photos\/([a-z0-9]{12}\.(?:webp|jpg|png))$/.exec(url.pathname);
     if (photoFile) {
@@ -175,6 +185,8 @@ export async function createApp(opts: AppOptions): Promise<App> {
     if (await serveMedia(root, url.pathname, req, res)) return;
     const content = /^\/content\/([a-z0-9-]+)\.json$/.exec(url.pathname);
     if (content) {
+      // Soruların cevapları burada: telefondan açılıp bakılamasın
+      if (!access.isTv(req, url)) return json(res, 403, { error: ONLY_TV });
       try {
         const body = await readFile(join(root, 'content', `${content[1]}.json`));
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -247,10 +259,24 @@ export async function createApp(opts: AppOptions): Promise<App> {
         req.resume();
         return json(res, 403, { error: 'Foto yükleme şu an kapalı' });
       }
-      const body = await readBody(req, PHOTO_MAX_BYTES);
-      if (!body) return json(res, 413, { error: 'Foto çok büyük' });
-      if (!body.length) return json(res, 400, { error: 'Boş dosya' });
-      const r = await photos.add(pid, body);
+      const now = uploading.get(pid) ?? 0;
+      const all = [...uploading.values()].reduce((a, b) => a + b, 0);
+      if (now >= PHOTO_MAX_PER_PLAYER || all >= PHOTO_MAX_UPLOADS) {
+        req.resume();
+        return json(res, 503, { error: 'Önceki fotolar hâlâ yükleniyor' }); // 5xx: telefon biraz bekleyip yeniden dener
+      }
+      uploading.set(pid, now + 1);
+      let r: Awaited<ReturnType<typeof photos.add>>;
+      try {
+        const body = await readBody(req, PHOTO_MAX_BYTES);
+        if (!body) return json(res, 413, { error: 'Foto çok büyük' });
+        if (!body.length) return json(res, 400, { error: 'Boş dosya' });
+        r = await photos.add(pid, body);
+      } finally {
+        const left = (uploading.get(pid) ?? 1) - 1;
+        if (left > 0) uploading.set(pid, left);
+        else uploading.delete(pid);
+      }
       if (!r.ok) return json(res, r.status, { error: r.message });
       log(`📸 ${player.name}: foto ${await photos.count(pid)}/${PHOTO_MAX_PER_PLAYER}`);
       void photosChanged(pid);
@@ -288,6 +314,8 @@ export async function createApp(opts: AppOptions): Promise<App> {
 
   // ---------- WebSocket ----------
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  /** Adres başına açık bağlantı sayısı */
+  const socketsFrom = new Map<string, number>();
   server.on('upgrade', (req, socket, head) => {
     socket.on('error', () => socket.destroy());
     const url = parseUrl(req.url);
@@ -299,7 +327,16 @@ export async function createApp(opts: AppOptions): Promise<App> {
     }
     // Başka bir sitenin sayfası bu bilgisayardaki oyuna bağlanamasın
     if (!sameOrigin(req)) return void socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+    const from = req.socket.remoteAddress ?? '';
+    const local = access.isLocal(req);
+    if (!local && (socketsFrom.get(from) ?? 0) >= MAX_SOCKETS_PER_ADDRESS) return void socket.end('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');
     wss.handleUpgrade(req, socket, head, (ws) => {
+      socketsFrom.set(from, (socketsFrom.get(from) ?? 0) + 1);
+      ws.on('close', () => {
+        const left = (socketsFrom.get(from) ?? 1) - 1;
+        if (left > 0) socketsFrom.set(from, left);
+        else socketsFrom.delete(from);
+      });
       ws.on('error', () => undefined); // reddedilen bağlantı da bozuk veri yollayabilir
       if (path === WS_HOST_PATH && !access.isTv(req, url)) return ws.close(CLOSE_NOT_TV, 'not_tv');
       const t = ws as Tagged;
@@ -328,9 +365,12 @@ export async function createApp(opts: AppOptions): Promise<App> {
 
   function onPhone(ws: Tagged) {
     const helloTimeout = setTimeout(() => ws.close(), 5000);
+    const limit = new RateLimit(Date.now());
     ws.on('message', (data) => {
+      if (!limit.take(1, Date.now())) return;
       const msg = parseJson(data) as PhoneToServer | null;
       if (!msg || typeof msg !== 'object') return;
+      if (msg.type !== 'input' && msg.type !== 'ping' && !limit.take(BROADCAST_COST - 1, Date.now())) return;
       if (!ws.playerId) {
         if (msg.type !== 'hello') return;
         clearTimeout(helloTimeout);

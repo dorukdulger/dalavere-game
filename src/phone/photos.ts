@@ -116,7 +116,7 @@ export class PhotoUploader {
   }
 
   addFiles(files: FileList | File[]) {
-    const list = [...files].filter((f) => !f.type || f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+    const list = [...files].filter((f) => !f.type || f.type.startsWith('image/') || /\.(heic|heif|hif|avif|jpe?g|png|webp)$/i.test(f.name));
     const take = list.slice(0, this.room);
     this.dropped = list.length - take.length;
     for (const file of take) this.pending.push({ key: this.nextKey++, file, preview: null, status: 'prep' });

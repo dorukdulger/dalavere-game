@@ -4,8 +4,12 @@
 export const PHOTO_MAX_PER_PLAYER = 10;
 /** Saklanan fotonun uzun kenarı (px) */
 export const PHOTO_MAX_EDGE = 1920;
-/** Yüklenen tek dosyanın üst sınırı (telefon küçültüp gönderir; bu yalnızca güvenlik sınırı) */
-export const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+/** Yüklenen tek dosyanın üst sınırı. Telefon küçültüp gönderir; açamadığı 50 MP HEIC ise ham gelir (~10-15 MB) */
+export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
+/** Herkesin toplam aynı anda süren yüklemesi: telefonlar sırayla yükler, 12 kişi 12 eder */
+export const PHOTO_MAX_UPLOADS = 24;
+/** Açılınca belleği dolduracak "bomba" görseller çözülmez (200 MP telefon fotosu sığar) */
+export const PHOTO_MAX_PIXELS = 210_000_000;
 /** Sunumun üst sınırı (şarkı 5 dk; sunum en fazla 2,5 dk) */
 export const SHOW_MAX_SECONDS = 150;
 export const FRAME_MIN_SECONDS = 3;

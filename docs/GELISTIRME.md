@@ -106,6 +106,22 @@ Her klibin gecede **bir oynama hakkı** var; durumun bütün klipleri birer kez 
 
 Paketi yenilemek (repo sahibi): `npm run memes`, sonra `npm run memes:pack`. Çıkan `content/.cache/memes.tar` dosyasını tarihli yeni bir adla (ör. `memes-2026-12-26.tar`) `memes` sürümüne yükle, `content/memes-pack.json` içindeki `url` değerini o ada çevirip commit'le. Eski dosyanın üstüne yazma: parmak izini eski `memes-pack.json` ile doğrulayan dallarda indirme bozulur.
 
+## Sürüm yayınlamak
+
+Kod bilmeyenlerin indirdiği paketleri GitHub Actions üretir. Repo sahibi:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+[surum.yml](../.github/workflows/surum.yml) testleri çalıştırır, paketleri üretir, ClamAV ile tarar, Windows, Mac (iki işlemci) ve Linux'ta açıp dener; hepsi geçerse sürümü yayınlar. Yayınlamadan denemek için: GitHub'da **Actions > Sürüm > Run workflow**.
+
+- Paketi kendi bilgisayarında üretmek (macOS, Linux): `npm run paket -- mac`. Çıkan dosya `paket/` klasöründedir. Yalnız git'teki içerik ve hazır klip paketi girer; kendi jeneriğin, soruların, kliplerin ve `data/` girmez.
+- Virüs taraması: `npm run virus` (ClamAV gerekir, kurulumu [virus-tara.sh](../tools/virus-tara.sh) başında).
+- Paketteki Node.js sürümü ve parmak izleri [paket.ts](../tools/paket.ts) başındadır. Node güvenlik güncellemesi çıkınca oradan yükselt.
+- Klip kaldırmak: klip paketini yenile, yeni sürüm yayınla ve klibi içeren eski sürümlerin zip'lerini sil.
+
 ## Film kareleri
 
 `npm run frames` kareleri `content/frames/<film>/1.webp` ... `4.webp` olarak yazar. Anahtar ya da hesap gerekmez. Yarıda kesilirse yeniden çalıştır, kaldığı yerden sürer.
