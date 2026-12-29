@@ -1,0 +1,116 @@
+# v ile başlayan etiket (ör. v1.0.0) gönderilince: paketleri üretir, virüs taraması yapar,
+# Windows, Mac ve Linux'ta açıp dener; hepsi geçerse yayınlar. Elle çalıştırılırsa yayınlamadan dener.
+name: Sürüm
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run paket
+      - name: Virüs tarayıcısını kur
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clamav
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+      - name: Paketleri çıkartıp tara
+        run: |
+          for z in Windows Mac Linux; do unzip -q "paket/Dalavere-$z.zip" -d "$RUNNER_TEMP/$z"; done
+          cd "$RUNNER_TEMP"
+          RAPOR="$GITHUB_WORKSPACE/paket/virus-taramasi.txt" bash "$GITHUB_WORKSPACE/tools/virus-tara.sh" Windows Mac Linux
+      - name: Parmak izleri
+        run: cd paket && sha256sum *.zip | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paketler
+          path: |
+            paket/*.zip
+            paket/*.txt
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: error
+
+  dene:
+    needs: paket
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, zip: Windows }
+          - { os: macos-latest, zip: Mac }
+          - { os: macos-15-intel, zip: Mac }
+          - { os: ubuntu-latest, zip: Linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paketler
+          path: indirilen
+      - run: unzip -q "indirilen/Dalavere-${{ matrix.zip }}.zip" -d "deneme klasoru"
+      - run: node tools/paket/dene.mjs "deneme klasoru/Dalavere"
+
+  yayinla:
+    needs: [paket, dene]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paketler
+          path: indirilen
+      - name: Dosyaların bu repodan üretildiğini belgele
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: indirilen/*.zip
+      - name: Yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notlar.md <<'SON'
+          Bilgisayarına uygun dosyayı indir, klasöre çıkart, çift tıkla. Kod bilmek ya da başka program kurmak gerekmez.
+
+          | Bilgisayar | Dosya |
+          |---|---|
+          | Windows 10 / 11 | `Dalavere-Windows.zip` |
+          | Mac (macOS 13.5+) | `Dalavere-Mac.zip` |
+          | Linux (x64) | `Dalavere-Linux.zip` |
+
+          İlk açılışta çıkan uyarı ve adımlar: paketteki `OKU-BENI.txt`. Kliplerin bazılarında küfür ve kaba mizah var.
+
+          **Virüs taraması**
+
+          SON
+          { echo '```'; grep -E '^(Tarayıcı|Deneme|Sonuç|Scanned files|Infected files)' indirilen/virus-taramasi.txt; echo '```'; } >> notlar.md
+          gh release create "$TAG" --verify-tag --latest --title "Dalavere $TAG" --notes-file notlar.md indirilen/*.zip indirilen/*.txt

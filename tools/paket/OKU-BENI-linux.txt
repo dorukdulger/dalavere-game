@@ -1,0 +1,26 @@
+DALAVERE (Linux, x64)
+
+AÇMAK İÇİN
+
+Bu klasörde bir terminal aç ve çalıştır:  ./dalavere.sh
+Güvenlik duvarın açıksa 3000 numaralı porta (TCP) ev ağından izin ver.
+
+NASIL OYNANIR
+
+1. Tarayıcıda açılan sayfada Başlat'a tıkla, tam ekran yap (F11).
+   Varsa bilgisayarı TV'ye bağla.
+2. Herkes telefonunu AYNI Wi-Fi'a bağlayıp ekrandaki QR kodu okutur.
+3. İlk giren kişi yöneticidir, oyunu telefonundan seçer.
+
+3-12 kişi oynar. Oyun sırasında internet gerekmez, ev ağı yeter.
+Açılan siyah pencereyi oyun bitene kadar kapatma.
+
+BİLMEN İYİ OLUR
+
+- Oyunların arasında çıkan kliplerin bazılarında küfür ve kaba mizah var.
+  Klipsiz oynamak için uygulama/content/memes klasörünü sil.
+- Yüklenen fotolar yalnız bu bilgisayarda, uygulama/data klasöründe durur.
+- Oyunu kaldırmak için bu klasörü silmen yeterli; bilgisayara başka bir şey kurulmaz.
+
+Telefon bağlanamıyorsa ve diğer sorunlar için:
+https://github.com/dorukdulger/dalavere-game#sorun-giderme

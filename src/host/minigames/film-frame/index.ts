@@ -1,5 +1,6 @@
 import { FRAMES_PER_FILM, MIN_FRAMES, filmSlug } from '../../../shared/film-frames';
 import { History } from '../../history';
+import { tvUrl } from '../../net';
 import type { GameContext } from '../types';
 import { loadContent } from '../_party/content';
 import { TypedQuizGame, type TypedQuestion } from '../_party/typed-quiz';
@@ -41,7 +42,7 @@ export class FilmFrame extends TypedQuizGame {
     const [emojis, films, frames] = await Promise.all([
       loadContent<EmojiEntry[]>('emoji-films'),
       loadContent<Film[]>('films'),
-      fetch('/api/frames', { cache: 'no-store' }).then((r) => (r.ok ? (r.json() as Promise<Record<string, string[]>>) : {})).catch(() => ({})),
+      fetch(tvUrl('/api/frames'), { cache: 'no-store' }).then((r) => (r.ok ? (r.json() as Promise<Record<string, string[]>>) : {})).catch(() => ({})),
     ]);
     this.films = films.filter((f) => f.tr);
     const known = new Set(this.films.map((f) => f.tr));

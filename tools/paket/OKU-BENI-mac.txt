@@ -1,0 +1,32 @@
+DALAVERE (Mac)
+
+macOS 13.5 ya da üstü gerekir.
+
+AÇMAK İÇİN
+
+1. Dalavere.command dosyasına çift tıkla. macOS ilk seferde engeller, Bitti'ye bas.
+   (Oyunun ücretli Apple geliştirici imzası yok, uyarı bu yüzden çıkar.)
+2. Sistem Ayarları > Gizlilik ve Güvenlik sayfasının altında "Yine de Aç"a bas.
+3. Dalavere.command dosyasına yeniden çift tıkla. Bu yalnız ilk seferde gerekir.
+4. "Gelen ağ bağlantılarını kabul etsin mi?" diye sorarsa İzin Ver'e bas,
+   yoksa telefonlar bağlanamaz.
+
+NASIL OYNANIR
+
+1. Tarayıcıda açılan sayfada Başlat'a tıkla, tam ekran yap (Control + Command + F).
+   Varsa bilgisayarı TV'ye bağla.
+2. Herkes telefonunu AYNI Wi-Fi'a bağlayıp ekrandaki QR kodu okutur.
+3. İlk giren kişi yöneticidir, oyunu telefonundan seçer.
+
+3-12 kişi oynar. Oyun sırasında internet gerekmez, ev ağı yeter.
+Açılan siyah pencereyi oyun bitene kadar kapatma.
+
+BİLMEN İYİ OLUR
+
+- Oyunların arasında çıkan kliplerin bazılarında küfür ve kaba mizah var.
+  Klipsiz oynamak için uygulama/content/memes klasörünü sil.
+- Yüklenen fotolar yalnız bu bilgisayarda, uygulama/data klasöründe durur.
+- Oyunu kaldırmak için bu klasörü silmen yeterli; bilgisayara başka bir şey kurulmaz.
+
+Telefon bağlanamıyorsa ve diğer sorunlar için:
+https://github.com/dorukdulger/dalavere-game#sorun-giderme

@@ -12,7 +12,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { get as httpGet, type IncomingMessage } from 'node:http';
+import type { IncomingMessage } from 'node:http';
 import { get as httpsGet } from 'node:https';
 import { dirname, join } from 'node:path';
 import { Transform } from 'node:stream';
@@ -112,7 +112,8 @@ async function pack() {
  */
 function open(url: string, family: 0 | 4, hops = 5): Promise<IncomingMessage> {
   return new Promise((ok, no) => {
-    const req = (url.startsWith('http:') ? httpGet : httpsGet)(url, { family }, (res) => {
+    if (!url.startsWith('https:')) return no(new Error('şifresiz adres kabul edilmez'));
+    const req = httpsGet(url, { family }, (res) => {
       const { statusCode = 0, headers } = res;
       if (statusCode < 300 || statusCode >= 400 || !headers.location) return ok(res);
       res.resume();

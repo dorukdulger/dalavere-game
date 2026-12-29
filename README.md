@@ -6,9 +6,30 @@ Evde, tek büyük ekranın etrafında oynanan parti oyunu. Herkesin telefonu kum
 
 *A Turkish local party game: one big screen, everyone's phone is a controller. It runs on your own computer with Node.js, and phones join by scanning a QR code. The interface is in Turkish.*
 
-## Hızlı başlangıç
+## İndir ve oyna
 
-[Node.js](https://nodejs.org) 22.12 ya da üstü gerekir (kurulumu aşağıda).
+Kod bilmen ya da başka bir program kurman gerekmez. Oyun ve klipler tek dosyada gelir.
+
+| Bilgisayarın | İndir |
+|---|---|
+| **Windows** 10 / 11 | [Dalavere-Windows.zip](https://github.com/dorukdulger/dalavere-game/releases/latest/download/Dalavere-Windows.zip) |
+| **Mac** (macOS 13.5 ve üstü) | [Dalavere-Mac.zip](https://github.com/dorukdulger/dalavere-game/releases/latest/download/Dalavere-Mac.zip) |
+| **Linux** (x64) | [Dalavere-Linux.zip](https://github.com/dorukdulger/dalavere-game/releases/latest/download/Dalavere-Linux.zip) |
+
+1. İnen ZIP'i klasöre çıkart (Windows: sağ tık > **Tümünü ayıkla**).
+2. Klasördeki **Dalavere** dosyasına çift tıkla (Linux: `./dalavere.sh`). Oyun tarayıcıda açılır.
+3. İlk açılışta bilgisayarın uyarır, çünkü oyunun ücretli yayıncı imzası yok:
+   - **Windows:** "Windows kişisel bilgisayarınızı korudu" ekranında **Ek bilgi > Yine de çalıştır**. Güvenlik duvarı sorarsa **Özel ağlar**'ı işaretleyip izin ver.
+   - **Mac:** Uyarıda **Bitti**'ye bas. **Sistem Ayarları > Gizlilik ve Güvenlik** sayfasının altında **Yine de Aç**'a bas, sonra dosyaya yeniden çift tıkla. Ağ izni sorarsa **İzin Ver**.
+4. Sayfada **Başlat**'a tıkla, tam ekran yap ve telefonlarla ekrandaki QR'ı okut. Telefonlar aynı Wi-Fi'da olmalı.
+
+Açılan siyah pencere oyunun kendisidir, bitene kadar kapatma. Kaldırmak için klasörü silmen yeterli. Kliplerin bazılarında küfür ve kaba mizah var; klipsiz oynamak için `uygulama/content/memes` klasörünü sil.
+
+**Güvenli mi?** Paketleri GitHub bu repodaki koddan üretir, ClamAV ile virüs taramasından geçirir ve yayınlamadan önce Windows, Mac ve Linux'ta açıp dener. Tarama raporu (`virus-taramasi.txt`) ve dosyaların parmak izleri [sürüm sayfasındadır](https://github.com/dorukdulger/dalavere-game/releases/latest). Ayrıntılar: [SECURITY.md](SECURITY.md).
+
+## Kaynak koddan çalıştır
+
+Kodla uğraşmak isteyenler için. [Node.js](https://nodejs.org) 22.12 ya da üstü gerekir (kurulumu aşağıda).
 
 ```sh
 git clone https://github.com/dorukdulger/dalavere-game.git
@@ -29,7 +50,9 @@ Oyun gecesinde internet gerekmez, ev ağı yeter.
 
 ![Lobi: solda QR, ortada oyun tezgâhları, sağda oyuncular](docs/gorseller/lobi.jpg)
 
-## Kurulum
+## Node.js kurulumu
+
+Yalnız kaynak koddan çalıştıranlar için.
 
 ### Windows
 
@@ -96,7 +119,7 @@ Hepsi isteğe bağlıdır, oyun bunlar olmadan da tam çalışır.
 
 ### Klip paketi
 
-Oyunların arasında duruma uygun kısa klipler oynar (ezici galibiyet, son anda kazanma, sonuncu olma...). Hızlı başlangıçta atladıysan hazır paketi sonradan da indirebilirsin:
+Oyunların arasında duruma uygun kısa klipler oynar (ezici galibiyet, son anda kazanma, sonuncu olma...). İndirilen oyunda klipler hazır gelir. Kaynak koddan çalıştırıyorsan hazır paketi istediğin zaman indirebilirsin:
 
 ```sh
 npm run memes:download
@@ -151,8 +174,8 @@ O gecenin oyuncuları kendiliğinden eklenir. "Proje sahibi: dorukdulger" satır
 1. **Aynı Wi-Fi mı?** Telefon mobil veriye düşmüş olabilir. Wi-Fi'ı kapatıp aç.
 2. **Doğru adres mi?** Lobideki listeden başka bir adres seç (VPN, VirtualBox ve WSL yanlış adres gösterebilir) ya da adresi telefona elle yaz. `http://` ile başlamalı, `https://` değil.
 3. **Güvenlik duvarı:**
-   - Windows: *Windows Güvenliği > Güvenlik duvarı ve ağ koruması > Bir uygulamaya güvenlik duvarı üzerinden izin ver* altında `Node.js JavaScript Runtime` için **Özel** kutusunu işaretle. Ev ağın "Ortak" görünüyorsa *Ayarlar > Ağ ve İnternet > Wi-Fi > (ağın)* altında **Özel ağ** yap.
-   - macOS: *Sistem Ayarları > Ağ > Güvenlik Duvarı > Seçenekler* altında `node` için gelen bağlantılara izin ver.
+   - Windows: *Windows Güvenliği > Güvenlik duvarı ve ağ koruması > Bir uygulamaya güvenlik duvarı üzerinden izin ver* altında `Node.js JavaScript Runtime` (ya da `node.exe`) için **Özel** kutusunu işaretle. Ev ağın "Ortak" görünüyorsa *Ayarlar > Ağ ve İnternet > Wi-Fi > (ağın)* altında **Özel ağ** yap.
+   - macOS: *Sistem Ayarları > Ağ > Güvenlik Duvarı > Seçenekler* altında `node` (indirilen oyunda `node-arm64` ya da `node-x64`) için gelen bağlantılara izin ver.
 4. **Misafir ağı:** bazı modemler misafir ağında cihazları birbirinden yalıtır. Ana ağa geç ya da modemde "istemci yalıtımı" (AP isolation) ayarını kapat. Son çare: bilgisayarı bir telefonun hotspot'una bağla.
 5. **Oda dolu:** en fazla 12 kişi. Lobide 2 dakikadan uzun kopuk kalan silinir.
 
@@ -184,7 +207,7 @@ $env:PORT=4000; npm start            # Windows PowerShell
 
 ## Gizlilik
 
-Yüklenen fotolar ve gece kaydı yalnızca sunucuyu çalıştıran bilgisayarda, `data/` klasöründe durur. Yeni gecenin foto adımı eski fotoları siler. Oyun ev ağı için tasarlandı; sunucuyu internete açma.
+iPhone ve Android fotoları (HEIC dahil) olduğu gibi yüklenebilir; konum ve cihaz bilgisi silinerek saklanır. Yüklenen fotolar ve gece kaydı yalnızca sunucuyu çalıştıran bilgisayarda, `data/` klasöründe durur. Yeni gecenin foto adımı eski fotoları siler. Oyun ev ağı için tasarlandı; sunucuyu internete açma.
 
 ## Geliştirme
 

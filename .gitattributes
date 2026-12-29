@@ -1,0 +1,6 @@
+*.bat text eol=crlf
+*.command text eol=lf
+*.sh text eol=lf
+*.heic binary
+*.avif binary
+tools/paket/OKU-BENI-windows.txt text eol=crlf

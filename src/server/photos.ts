@@ -1,12 +1,14 @@
 /**
  * 2026 foto sunumu: fotoları bu bilgisayarda (data/photos) saklar.
- * Telefon fotoyu küçültüp gönderir; sunucu sharp ile webp'ye çevirir (EXIF yönü uygulanır, meta veri silinir).
+ * Telefon fotoyu küçültüp gönderir; açamadığı türü (Android'de HEIC) olduğu gibi yollar.
+ * Sunucu sharp ile webp'ye çevirir (EXIF yönü uygulanır, konum dahil meta veri silinir).
  * sharp yüklenemezse gelen dosya (jpeg/png/webp) olduğu gibi saklanır.
  */
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { PHOTO_MAX_EDGE, PHOTO_MAX_PER_PLAYER, type PhotoInfo } from '../shared/photos';
+import { decodeHeic } from './heic';
+import { PHOTO_MAX_EDGE, PHOTO_MAX_PER_PLAYER, PHOTO_MAX_PIXELS, type PhotoInfo } from '../shared/photos';
 
 interface Entry {
   id: string;
@@ -23,11 +25,17 @@ export const PHOTO_ID = /^[a-z0-9]{12}$/;
 
 const TYPE: Record<Entry['ext'], string> = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 
-/** Dosyanın ilk baytlarından tür */
-function sniff(buf: Buffer): Entry['ext'] | null {
+/** Dosyanın ilk baytlarından tür. Uzantıya ve tarayıcının söylediğine güvenilmez. */
+export function sniff(buf: Buffer): Entry['ext'] | 'heic' | 'avif' | null {
   if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
   if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
   if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  if (buf.length > 16 && buf.toString('ascii', 4, 8) === 'ftyp') {
+    // Ana marka + uyumlu markalar: Samsung ve iPhone "mif1" ya da "heic" ile başlatabilir
+    const brands = buf.toString('ascii', 8, Math.min(buf.readUInt32BE(0), buf.length, 128)).match(/.{4}/gs) ?? [];
+    if (brands.some((b) => b === 'avif' || b === 'avis')) return 'avif';
+    if (brands.some((b) => /^(hei[cxms]|hev[cxms]|mif1|msf1)$/.test(b))) return 'heic';
+  }
   return null;
 }
 
@@ -92,23 +100,28 @@ export class PhotoStore {
     if (this.entries.filter((e) => e.pid === pid).length >= PHOTO_MAX_PER_PLAYER) {
       return { ok: false, status: 409, message: `En fazla ${PHOTO_MAX_PER_PLAYER} foto` };
     }
+    // Telefonların çektiği türler çözücüye ulaşır: JPEG, HEIC, AVIF, PNG, WebP. SVG, TIFF gibileri gereksiz saldırı yüzeyi
+    const kind = sniff(body);
+    if (!kind) return { ok: false, status: 415, message: 'Bu dosya açılamadı (foto değil mi?)' };
     let out: Buffer;
     let ext: Entry['ext'];
     const sharp = await this.getSharp();
     if (sharp) {
       try {
-        out = await sharp(body, { failOn: 'error' })
-          .rotate()
+        const input = kind === 'heic'
+          ? await decodeHeic(body).then((r) => sharp(r.data, { raw: { width: r.width, height: r.height, channels: 4 }, limitInputPixels: PHOTO_MAX_PIXELS }))
+          : sharp(body, { failOn: 'error', limitInputPixels: PHOTO_MAX_PIXELS }).rotate();
+        out = await input
           .resize({ width: PHOTO_MAX_EDGE, height: PHOTO_MAX_EDGE, fit: 'inside', withoutEnlargement: true })
           .webp({ quality: 80 })
           .toBuffer();
         ext = 'webp';
-      } catch {
-        return { ok: false, status: 415, message: 'Bu dosya açılamadı (foto değil mi?)' };
+      } catch (err) {
+        this.log(`⚠️ Foto açılamadı (${kind}, ${(body.length / 1024 / 1024).toFixed(1)} MB): ${String(err).split('\n')[0]}`);
+        return { ok: false, status: 415, message: 'Bu foto açılamadı, başka bir foto dene' };
       }
     } else {
-      const kind = sniff(body);
-      if (!kind) return { ok: false, status: 415, message: 'Desteklenmeyen dosya' };
+      if (kind === 'heic' || kind === 'avif') return { ok: false, status: 415, message: 'Bu foto türü bu bilgisayarda açılamıyor' };
       out = body;
       ext = kind;
     }
