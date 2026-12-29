@@ -3,10 +3,8 @@ import * as THREE from 'three';
 export interface SceneView {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  /** Görüntünün solunda oyun alanı olmayan pay (0..1): room önce burayı kullanır */
-  spare?: number;
-  /** Oyuncu listesinin sağ kenarı (0..1): liste uzayınca da oyun alanının üstüne binmesin diye görüntü hep bunun sağında kalır */
-  room?: number;
+  /** Oyun alanı oyuncu listesine değmesin diye görüntü ekranın ortasından bu oranda (0..1) küçülür; yumuşak geçer */
+  zoom?: number;
   /** Oyundaki herkesin yeri (dünya): köşe klibi üstlerine binmez, başka köşeye geçer */
   actors?: () => Iterable<{ x: number; y?: number; z: number }>;
 }
@@ -49,10 +47,8 @@ export class Stage {
   /** 0 tam · 1 düşük çözünürlük · 2 ayrıca gölgesiz */
   quality = 0;
   private slow = 0;
-  /** Ekranın solunda oyuncu listesine ayrılan pay (0..1), yumuşak geçer */
-  private aside = 0;
-  /** render'da görüntüye uygulanan sıkıştırma (1: yok) */
-  private squeeze = 1;
+  /** render'da görüntüye uygulanan küçültme (1: yok) */
+  private zoom = 1;
 
   constructor(container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -81,7 +77,7 @@ export class Stage {
     if (view) {
       view.camera.aspect = window.innerWidth / window.innerHeight;
       view.camera.updateProjectionMatrix();
-      this.aside = view.room ?? 0;
+      this.zoom = view.zoom ?? 1;
       this.slow = -4; // sahne kurulurken takılması sayılmasın
       this.applyQuality();
     }
@@ -94,7 +90,7 @@ export class Stage {
     const W = window.innerWidth;
     const H = window.innerHeight;
     const cam = view.camera;
-    const k = this.squeeze;
+    const k = this.zoom;
     const out: { x: number; y: number; r: number }[] = [];
     for (const p of view.actors()) {
       POINT.set(p.x, (p.y ?? 0) + ACTOR.y, p.z).applyMatrix4(cam.matrixWorldInverse);
@@ -102,23 +98,21 @@ export class Stage {
       if (depth < cam.near) continue;
       const r = (ACTOR.r * cam.projectionMatrix.elements[5]! * k * H) / (2 * depth);
       POINT.applyMatrix4(cam.projectionMatrix);
-      const x = ((POINT.x * k + 1 - k + 1) / 2) * W;
+      const x = ((POINT.x * k + 1) / 2) * W;
       const y = ((1 - POINT.y * k) / 2) * H;
       if (x > -r && x < W + r && y > -r && y < H + r) out.push({ x, y, r });
     }
     return out;
   }
 
-  /** Oyunun kamerasına dokunmadan yalnız çizimde: görüntünün [spare, 1] bölümü ekranın [aside, 1] bölümüne iner */
+  /** view.zoom: oyunun kamerasına dokunmadan yalnız çizimde, ekranın ortasından küçültür */
   private render(view: SceneView, dt: number) {
-    this.aside += ((view.room ?? 0) - this.aside) * Math.min(1, dt * 9);
-    const spare = view.spare ?? 0;
-    const k = (this.squeeze = Math.min(1, (1 - this.aside) / (1 - spare)));
+    this.zoom += (Math.min(1, view.zoom ?? 1) - this.zoom) * Math.min(1, dt * 9);
+    const k = this.zoom;
     if (k > 0.999) return this.renderer.render(view.scene, view.camera);
     const { projectionMatrix: m, projectionMatrixInverse: inv } = view.camera;
     KEEP.copy(m);
-    // Sağ kenar yerinde kalır, dikeyde ortalanır
-    m.premultiply(SQUEEZE.set(k, 0, 0, 1 - k, 0, k, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
+    m.premultiply(SQUEEZE.makeScale(k, k, 1));
     inv.copy(m).invert();
     this.renderer.render(view.scene, view.camera);
     m.copy(KEEP);

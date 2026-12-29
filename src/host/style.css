@@ -220,7 +220,10 @@ select { font: inherit; font-size: .9rem; font-weight: 600; background: var(--yu
 .tus { display: inline-block; padding: 0 .55em .06em; border-radius: .5em; background: var(--pembe); color: var(--murekkep); font-weight: 800; line-height: 1.3; }
 .gift-hud .timer { font-size: 1.9rem; }
 .gift-hud .pos .hot { color: var(--hata); }
-.gift-hud .pos .it { padding-left: .7rem; }
+/* Simgenin yeri hep ayrılı: hediye gelince liste genişleyip salonu kıpırdatmasın */
+.gift-hud .pos .it { padding-left: .7rem; min-width: 2.1rem; }
+/* Kalabalıkta liste sıkışır: salon ortada kalırken üstüne binmesin */
+.gift-hud .pos:has(> :nth-child(8)) div { min-height: 1.8rem; font-size: 1.1rem; }
 /* Kendi içinde turu olan oyunlar: sağ üstte tur, aralarda ara sıralama */
 .series-round { position: fixed; top: 1.2rem; right: 1.2rem; padding: .35em .8em; border-radius: .7rem; background: var(--cam); font-size: 1.5rem; font-weight: 800; }
 .rows .r .nm small { margin-left: .7em; font-size: .62em; font-weight: 600; opacity: .7; }
