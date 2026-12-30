@@ -43,6 +43,22 @@ describe('köşe klibinin yeri', () => {
     expect(hides(boxOf(s), near)).toBe(false);
   });
 
+  it('dikey klip, geniş klibin sığmadığı yere tam boy sığar', () => {
+    // Orta alan dolu: iki yanda ekranın dörtte biri kadar boşluk var
+    const middle = [at(560, 540), at(1360, 540), at(620, 900), at(1300, 900), at(620, 180), at(1300, 180)];
+    const open = (w: number, h: number) => chooseSpot({ w, h }, screen, gap, middle, [], null);
+    expect(open(672, 540).scale).toBeLessThan(1);
+    expect(open(249, 540)).toMatchObject({ scale: 1, ghost: false });
+  });
+
+  it('küçülmüş klip yer açılınca aynı köşede büyür, sınırdayken kıpırdamaz', () => {
+    const now: Spot = { corner: 'br', scale: SMALL, ghost: false };
+    expect(pick([at(300, 300)], [], now)).toEqual({ corner: 'br', scale: 1, ghost: false });
+    // Tam boyda kutunun sol kenarı 1413: biraz ötesinde biri varken yalnız orta boya çıkar
+    expect(pick([at(1280, 900)], [], now)).toEqual({ corner: 'br', scale: 0.85, ghost: false });
+    expect(pick([at(1450, 900)], [], now)).toBe(now);
+  });
+
   it('dört köşe de doluysa saydamlaşır, en az kişiyi örten köşede', () => {
     const s = pick([at(100, 100), at(200, 200), at(1800, 100), at(1700, 90), at(100, 1000), at(1800, 1000), at(1700, 1000)]);
     expect(s).toEqual({ corner: 'bl', scale: SMALL, ghost: true });

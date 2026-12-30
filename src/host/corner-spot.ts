@@ -23,6 +23,8 @@ export const SMALL = 0.7;
 export const SCALES = [1, 0.85, SMALL];
 /** Klip, oyuncu bu kadar (oyuncu yarıçapı) yaklaşınca yer değiştirir: üstüne gelmesini beklemez */
 const NEAR = 0.8;
+/** Küçülmüş klip, büyüyünce en yakın oyuncuya bu kadar (oyuncu yarıçapı) yer kalacaksa büyür: sınırda bir büyüyüp bir küçülmesin */
+const ROOMY = 4;
 /** Kutunun bu kadarından azı yazıya değiyorsa boş sayılır */
 const TOUCH = 0.01;
 
@@ -58,7 +60,7 @@ export function hides(box: Box, actors: Actor[]): boolean {
 }
 
 /**
- * Klip nerede dursun? now: şu anki yeri; hâlâ boşsa yerinden oynamaz (gözü yormasın).
+ * Klip nerede dursun? now: şu anki yeri; hâlâ boşsa yerinden oynamaz (gözü yormasın), küçülmüşse ve yer açıldıysa aynı köşede büyür.
  * Sıra: tam boy boş köşe → sığan en büyük boyda boş köşe → oyuncusuz ama yazıya değen → en az örten, saydam.
  */
 export function chooseSpot(
@@ -69,17 +71,22 @@ export function chooseSpot(
     let near = Infinity;
     let hidden = 0;
     let crowded = false;
+    let roomy = true;
     for (const a of actors) {
       const c = clearance(box, a);
       near = Math.min(near, c);
       if (c < 0) hidden++;
       if (c < a.r * NEAR) crowded = true;
+      if (c < a.r * ROOMY) roomy = false;
     }
-    return { corner, scale, near, hidden, crowded, page: covered(box, blocks) };
+    return { corner, scale, near, hidden, crowded, roomy, page: covered(box, blocks) };
   };
   if (now && !now.ghost) {
     const l = look(now.corner, now.scale);
-    if (!l.crowded && l.page < TOUCH) return now;
+    if (!l.crowded && l.page < TOUCH) {
+      const grown = SCALES.filter((s) => s > now.scale).map((s) => look(now.corner, s)).find((g) => g.roomy && g.page < TOUCH);
+      return grown ? { corner: now.corner, scale: grown.scale, ghost: false } : now;
+    }
   }
   const all = SCALES.map((s) => CORNERS.map((c) => look(c, s)));
   for (const list of all) {

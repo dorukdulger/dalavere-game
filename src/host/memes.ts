@@ -529,6 +529,7 @@ export class MemeManager {
     this.lastInstant = now;
     const wrap = document.createElement('div');
     wrap.className = 'meme-corner';
+    wrap.style.visibility = 'hidden'; // yeri seçilince görünür
     const { el, video } = this.makeMedia(clip);
     const box = document.createElement('div');
     box.className = 'meme-media';
@@ -553,14 +554,17 @@ export class MemeManager {
       if (this.music) this.music.volume = MUSIC_VOLUME;
     };
     this.corner = finish;
-    // Yer: önce oyuncuların en uzağındaki boş köşe; biri yaklaşınca sönüp başka köşede açılır
+    // Yer: önce oyuncuların en uzağındaki boş köşe; biri yaklaşınca sönüp başka köşede açılır.
+    // Klibin oranı bilinmeden seçilmez: dikey klip geniş kutuya göre yer arayıp boş yere küçülüyordu (Aralık 30).
     let spot: Spot | null = null;
     let placedAt = 0;
-    let full = { w: window.innerWidth * CORNER_SIZE.w, h: window.innerHeight * CORNER_SIZE.h };
+    let full: { w: number; h: number } | null = null;
     let blocks: Block[] = [];
     let blocksAt = -Infinity;
     const put = (s: Spot) => {
+      if (!full) return;
       spot = s;
+      wrap.style.visibility = '';
       placedAt = performance.now();
       const gap = `${Math.round(window.innerHeight * CORNER_GAP)}px`;
       wrap.style.left = s.corner[1] === 'l' ? gap : '';
@@ -572,6 +576,7 @@ export class MemeManager {
       box.style.height = `${Math.round(full.h * s.scale)}px`;
     };
     const place = () => {
+      if (!full) return;
       const screen = { w: window.innerWidth, h: window.innerHeight };
       const gap = screen.h * CORNER_GAP;
       const actors = this.actors();
@@ -594,7 +599,6 @@ export class MemeManager {
         wrap.classList.remove('move', 'ghost');
       }, 140);
     };
-    place();
     const watch = window.setInterval(place, CORNER_CHECK);
     // Kutuyu videonun oranına göre boyutla (CORNER_SIZE sınırına sığdır)
     const fit = (w: number, h: number) => {
@@ -608,7 +612,9 @@ export class MemeManager {
         bh = bw / aspect;
       }
       full = { w: bw, h: bh };
-      if (spot) put(spot);
+      // Altyazı dar klipte alta iner: boyu yer aranmadan önce ölçülsün
+      wrap.style.width = `${Math.round(bw)}px`;
+      place();
     };
     if (video) {
       if (video.videoWidth) fit(video.videoWidth, video.videoHeight);
