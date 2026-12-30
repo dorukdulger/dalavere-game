@@ -6,7 +6,9 @@ import { Character, sharedResources, spreadLabels } from '../../../shared/charac
 import { halo, Kit, sign } from '../../../shared/kit';
 import { makeRng, type Rng } from '../../../shared/rng';
 import { disposeTree, withShadow } from '../../../shared/world';
+import { clearZoom } from '../../clear-zoom';
 import { Bursts, HintThrottle, Shake, emojiSprite } from '../../fx';
+import type { SceneView } from '../../stage';
 import type { GameContext, MiniGame, MiniGameResult } from '../types';
 
 export const META = {
@@ -152,7 +154,11 @@ export class BugInvasion implements MiniGame {
   private ctx!: GameContext;
   private rng!: Rng;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(50, 16 / 9, 1, 500);
+  /** Uzaktan ve dar açıyla, tam ortadan: masa simetrik durur, yamulmaz */
+  private camera = new THREE.PerspectiveCamera(30, 16 / 9, 1, 500);
+  private view!: SceneView;
+  private fitKey = '';
+  private fitZoom = 1;
   private players = new Map<string, Player>();
   private bugs: Bug[] = [];
   private bugMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -190,14 +196,14 @@ export class BugInvasion implements MiniGame {
         input: emptyInput(), prevPush: false, mag: 0,
       });
     });
-    this.camera.position.set(0, 33, 24);
-    this.camera.lookAt(0, 0, 1.5);
-    // Soldaki can listesi masanın üstüne binmesin: görüntüyü biraz sağa kaydır (en-boy oranını sahne ayarlar)
-    this.camera.setViewOffset(1, 1, -0.06, 0, 1, 1);
+    this.camera.position.set(0, 57.4, 39.4);
+    this.camera.lookAt(0, 0, 0.2);
     this.camBase.copy(this.camera.position);
     this.buildHud();
     this.place(0);
-    ctx.stage.show({ scene: this.scene, camera: this.camera, actors: () => [...this.players.values()].filter((p) => !p.out) });
+    this.updateHud(0, true);
+    this.view = { scene: this.scene, camera: this.camera, zoom: this.fit(), actors: () => [...this.players.values()].filter((p) => !p.out) };
+    ctx.stage.show(this.view);
     for (const p of ctx.players) ctx.setHint(p.id, '❤️❤️❤️ Böceklerden kaç!');
   }
 
@@ -805,6 +811,32 @@ export class BugInvasion implements MiniGame {
     this.hud.callout.style.display = 'none';
   }
 
+  /**
+   * Masa ekranın ortasında durur. Oyun alanının kenarı soldaki can listesine değecekse görüntü ortadan küçülür:
+   * kimse listenin altında kalmaz. (Eskiden görüntü sağa kaydırılıyordu, masa yamuk duruyordu.)
+   */
+  private fit(): number {
+    const list = this.hud.list.getBoundingClientRect();
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const key = `${Math.round(list.right)},${Math.round(list.bottom)},${W},${H}`;
+    if (key === this.fitKey) return this.fitZoom;
+    this.fitKey = key;
+    const cam = this.camera.clone();
+    cam.aspect = W / H;
+    cam.updateProjectionMatrix();
+    cam.position.copy(this.camBase);
+    cam.updateMatrixWorld();
+    // Alanın çevresi, karakter payıyla: ayak hizası ve baş hizası
+    const edge: THREE.Vector3[] = [];
+    for (let k = 0; k < 48; k++) {
+      const a = (k / 48) * Math.PI * 2;
+      for (const y of [0, 2.6]) edge.push(new THREE.Vector3(Math.sin(a) * (T.arenaStart + 1), y, Math.cos(a) * (T.arenaStart + 1)).project(cam));
+    }
+    this.fitZoom = clearZoom(edge, { x: (list.right / W) * 2 - 1, y: 1 - (list.bottom / H) * 2 });
+    return this.fitZoom;
+  }
+
   /** big: herkesi ilgilendiren uyarı ortada; kişilerin haberi üst şeritte, sahneyi örtmez */
   private callout(text: string, big = false) {
     this.hud.callout.classList.toggle('big', big);
@@ -830,6 +862,7 @@ export class BugInvasion implements MiniGame {
         return `<div class="${p.out ? 'gone' : ''}">${avatarSvg(p.info)}<span>${name}</span><span class="it">${hearts}</span></div>`;
       });
     this.hud.list.innerHTML = rows.join('');
+    if (this.view) this.view.zoom = this.fit();
   }
 }
 
