@@ -92,7 +92,7 @@ Yeniden derlemeden düzenlenir. `npm test` bunları da denetler (ör. her emoji 
 ### Kendi listen
 
 1. `content/memes.txt` içine X, TikTok ya da YouTube linkini, alınacak aralığı (`00:03-00:11`) ve durumu yaz. Örnek satır ve bütün durumların listesi dosyanın başında. Tanınmayan durumda `npm run memes` uyarır.
-2. `npm run memes` indirir, keser, sesi eşitler: `content/memes/<durum>/<ad>.mp4`. Değişmeyen satır yeniden indirilmez.
+2. `npm run memes` indirir, keser, sesi eşitler: `content/memes/<durum>/<ad>.mp4`. Değişmeyen satır yeniden indirilmez. Videonun içinde siyah şerit varsa satırın sonuna `| kes` yaz: şeritler atılır, görüntü büyür.
 3. X giriş isterse: `npm run memes -- --browser chrome`
 4. Elle de ekleyebilirsin: `content/memes/<durum>/` klasörüne `.mp4`, `.webm`, `.jpg`, `.png` at. Görseller 10 sn gösterilir; memes.txt'de görselin satırına aralık yazarsan (ör. `0:00-1:30`) o kadar kalır. Çok fotolu tweet alt alta tek uzun görsel olur ve TV'de kayarak okunur.
 5. Deneme videoları: `npm run memes -- --placeholders` komutu `content/memes-test/` klasörünü doldurur. Bunlar **yalnızca `/?debug=1` modunda** ve o durumun gerçek klibi yoksa oynar.
@@ -103,9 +103,9 @@ Her klibin gecede **bir oynama hakkı** var; durumun bütün klipleri birer kez 
 
 ### Hazır paket
 
-`npm run memes:download` klipleri GitHub Releases'ten indirip kurar, kendi eklediğin kliplerin üstüne yazmaz. Bağlantın yavaşsa dosyayı [memes sürümünden](https://github.com/dorukdulger/dalavere-game/releases/tag/memes) tarayıcıyla indirip kur: `npm run memes:download -- --file memes-2026-12-26.tar`. Foto sunumunun müziği (ticari şarkı) pakette yoktur, `npm run memes` onu listeden indirir; müziksiz de her şey çalışır.
+`npm run memes:download` klipleri GitHub Releases'ten indirip kurar, kendi eklediğin kliplerin üstüne yazmaz; yalnız `memes.txt` satırı sonradan değişmiş hazır klipleri yeniler. Bağlantın yavaşsa dosyayı [memes sürümünden](https://github.com/dorukdulger/dalavere-game/releases/tag/memes) tarayıcıyla indirip kur: `npm run memes:download -- --file memes-2026-12-30.tar`. Foto sunumunun müziği (ticari şarkı) pakette yoktur, `npm run memes` onu listeden indirir; müziksiz de her şey çalışır.
 
-Paketi yenilemek (repo sahibi): `npm run memes`, sonra `npm run memes:pack`. Çıkan `content/.cache/memes.tar` dosyasını tarihli yeni bir adla (ör. `memes-2026-12-26.tar`) `memes` sürümüne yükle, `content/memes-pack.json` içindeki `url` değerini o ada çevirip commit'le. Eski dosyanın üstüne yazma: parmak izini eski `memes-pack.json` ile doğrulayan dallarda indirme bozulur.
+Paketi yenilemek (repo sahibi): `npm run memes`, sonra `npm run memes:pack`. Çıkan `content/.cache/memes.tar` dosyasını tarihli yeni bir adla (ör. `memes-2026-12-30.tar`) `memes` sürümüne yükle, `content/memes-pack.json` içindeki `url` değerini o ada çevirip commit'le. Eski dosyanın üstüne yazma: parmak izini eski `memes-pack.json` ile doğrulayan dallarda indirme bozulur.
 
 ## Sürüm yayınlamak
 

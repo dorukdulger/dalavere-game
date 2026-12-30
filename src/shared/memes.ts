@@ -122,6 +122,8 @@ export interface MemeLine {
   span: number | null;
   /** Ses çarpanı (memes.txt'de "%70" → 0.7); yazılmadıysa 1 */
   volume: number;
+  /** Satırda "kes" yazıyorsa: videonun içindeki siyah şeritler atılır */
+  crop: boolean;
   raw: string;
 }
 
@@ -192,10 +194,13 @@ export function parseMemesTxt(text: string): ParseResult {
     if (!raw || raw.startsWith('#')) return;
     const parts = raw.split('|').map((p) => p.trim());
     if (parts.length < 3) {
-      errors.push({ line, message: 'Biçim: durum | ad | link | başlangıç-bitiş | başlık | ses' });
+      errors.push({ line, message: 'Biçim: durum | ad | link | başlangıç-bitiş | başlık | ses | kes' });
       return;
     }
-    const [situation = '', name = '', link = '', range = '', title = '', vol = ''] = parts;
+    const [situation = '', name = '', link = '', range = '', title = '', ...rest] = parts;
+    // Başlıktan sonrası: ses ve "kes", hangi sırayla yazılırsa yazılsın
+    const crop = rest.some((p) => p.toLowerCase() === 'kes');
+    const vol = rest.filter((p) => p && p.toLowerCase() !== 'kes').join(' ');
     if (!SAFE.test(situation)) return void errors.push({ line, message: `Geçersiz durum: "${situation}"` });
     if (!SAFE.test(name)) return void errors.push({ line, message: `Geçersiz ad (küçük harf, rakam, tire): "${name}"` });
     const music = isMusicSituation(situation);
@@ -207,7 +212,7 @@ export function parseMemesTxt(text: string): ParseResult {
     if (volume === null) return void errors.push({ line, message: `Geçersiz ses: "${vol}" (örnek %70)` });
     const full = range ? parseRange(range, Infinity) : null;
     const span = full ? full.end - full.start : null;
-    entries.push({ line, situation, name, link: isLink ? link : null, start: r.start, end: r.end, title: title.replace(/^★\s*/, '') || humanize(name), favorite: title.startsWith('★'), span, volume, raw });
+    entries.push({ line, situation, name, link: isLink ? link : null, start: r.start, end: r.end, title: title.replace(/^★\s*/, '') || humanize(name), favorite: title.startsWith('★'), span, volume, crop, raw });
   });
   return { entries, errors };
 }
@@ -230,6 +235,6 @@ export function imageSeconds(span: number | null | undefined): number {
 
 /** İşlenmiş klibin değişip değişmediğini anlamak için satır imzası (başlık değişince yeniden kesilmez) */
 export function lineSignature(e: MemeLine): string {
-  // Ses yalnız değiştirildiyse imzaya girer: eski satırlar yeniden kesilmez
-  return `${e.link}|${e.start}|${e.end}${e.volume !== 1 ? `|v${e.volume}` : ''}`;
+  // Ses ve şerit kesme yalnız yazıldıysa imzaya girer: eski satırlar yeniden kesilmez
+  return `${e.link}|${e.start}|${e.end}${e.volume !== 1 ? `|v${e.volume}` : ''}${e.crop ? '|kes' : ''}`;
 }
