@@ -39,7 +39,7 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 let lastTouch = 0;
 document.addEventListener('touchend', (e) => {
   const now = Date.now();
-  if (now - lastTouch < 300 && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+  if (now - lastTouch < 300 && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
   lastTouch = now;
 }, { passive: false });
 

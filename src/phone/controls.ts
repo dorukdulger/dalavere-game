@@ -172,7 +172,10 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
   if (!layout.locked && layout.text) {
     const row = document.createElement('div');
     row.className = 'answer-row';
-    const input = document.createElement('input');
+    // Serbest cevap satıra sığmayınca alta geçer, kutu büyür (Aralık 30: uzun cevabın başı görünmüyordu)
+    const wraps = !layout.text.numeric && !layout.text.suggestions;
+    const input = document.createElement(wraps ? 'textarea' : 'input');
+    if (input instanceof HTMLTextAreaElement) input.rows = 1;
     input.className = 'answer-input';
     input.placeholder = layout.text.placeholder;
     input.maxLength = layout.text.maxLength;
@@ -180,13 +183,23 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
     input.autocapitalize = 'off';
     input.spellcheck = false;
     input.enterKeyHint = 'send';
-    if (layout.text.numeric) {
+    if (layout.text.numeric && input instanceof HTMLInputElement) {
       input.inputMode = 'numeric';
       input.pattern = '[0-9]*';
     }
     input.value = state.text ?? '';
     row.append(input);
     pad.append(row);
+    const fit = () => {
+      if (!wraps) return;
+      input.style.height = 'auto';
+      input.style.height = `${input.scrollHeight}px`;
+    };
+    if (wraps) {
+      window.addEventListener('resize', fit); // telefon yan çevrilince satır sayısı değişir
+      cleanups.push(() => window.removeEventListener('resize', fit));
+      requestAnimationFrame(fit); // yeniden kurulan ekranda yazı hazır gelir; ölçü GÖNDER eklendikten sonra belli olur
+    }
     inlineSubmit = row;
     const sugg = document.createElement('div');
     sugg.className = 'sugg';
@@ -216,21 +229,32 @@ export function mountControls(container: HTMLElement, layout: ControlLayout, sen
       }
     };
     input.addEventListener('input', () => {
+      // Yapıştırılan yazıdaki satır sonları boşluk olur
+      if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/[\r\n]+/g, ' ');
+      fit();
       state.text = input.value;
       remember();
       schedule();
       renderSugg();
     });
-    input.addEventListener('keydown', (e) => {
+    const box: HTMLElement = input; // iki tür kutunun ortak olayları
+    box.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
         tapButton('submit');
       }
     });
+    // Bazı Android klavyeleri Enter'ı tuş olarak değil doğrudan satır sonu olarak yollar
+    box.addEventListener('beforeinput', (e) => {
+      if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+      e.preventDefault();
+      tapButton('submit');
+    });
     renderSugg();
     // Kutuyu telefon kendisi boşaltmaz: bağlantı koptuysa ya da oyun duraklatıldıysa cevap TV'ye ulaşmamıştır
     clearText = () => {
       input.value = state.text = '';
+      fit();
       remember();
       renderSugg();
     };
