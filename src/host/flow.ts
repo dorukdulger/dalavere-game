@@ -25,6 +25,7 @@ import { clipQueue, clipSlot, freshMemory, isNightWide, markPlayed, pickSituatio
 import { planNight } from './night-plan';
 import { boardHtml, escapeHtml, inGame, moveArrow, settleBoard, type BoardRow } from './board';
 import { INTRO_WAIT, mostReady } from './ready';
+import { fitIntro } from './intro-fit';
 import { SkipGuard } from './skip-guard';
 import { musicEnabled } from './settings';
 import { nightSummary, playSlides, type SlideDeck, type RoundRecord, type Slide } from './wrapped';
@@ -192,6 +193,7 @@ export class Flow {
   private ended = false;
   private rng = makeRng(Date.now() & 0xffffffff);
   private onKey = (e: KeyboardEvent) => this.key(e);
+  private onResize = () => this.fitIntro();
   /** Test paneli: bir sonraki karede mini oyun hata fırlatmış gibi davran. */
   crashNext = false;
 
@@ -210,6 +212,7 @@ export class Flow {
     if (mode === 'mixed') this.show = new NightShow(app, this.rng, (id) => this.everyone.get(id));
     this.stopTicker = app.stage.addTicker((dt) => this.tick(dt));
     window.addEventListener('keydown', this.onKey);
+    window.addEventListener('resize', this.onResize);
     void loadCredits().then((list) => (this.creditList = list));
     app.net.send({ type: 'phase', phase: 'game' });
     app.memes.newNight();
@@ -236,6 +239,7 @@ export class Flow {
     this.finalScene = null;
     this.stopTicker();
     window.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('resize', this.onResize);
     this.screen.remove();
     this.holdEl?.remove();
   }
@@ -1021,12 +1025,15 @@ export class Flow {
     const legend = game.controlsLegend.map((c) => `<div>${markHtml(c)}</div>`).join('');
     this.setScreen(`
       <div class="intro" data-game="${game.id}">
-        <div class="num">${this.party ? 'Oyun' : 'Tur'} ${this.round + 1} / ${this.totalRounds} · Birinciye ${this.win * mult} puan${mult > 1 ? ' <b>(2 kat)</b>' : ''}${this.koz ? ` · <b>Koz: ${escapeHtml(this.name(this.koz))} (${String(PICK_BONUS).replace('.', ',')} kat)</b>` : ''}</div>
-        <h1>${escapeHtml(game.title)}</h1>
-        <div class="rule">${escapeHtml(game.rule)}</div>
-        <div class="ctrl">${legend}</div>
-        ${hold ? `<div class="hold ${hold}"><i></i>${HOLD_TEXT[hold]}</div>` : ''}
-        <div class="ready-box"></div>
+        <div class="intro-body">
+          <div class="num">${this.party ? 'Oyun' : 'Tur'} ${this.round + 1} / ${this.totalRounds} · Birinciye ${this.win * mult} puan${mult > 1 ? ' <b>(2 kat)</b>' : ''}${this.koz ? ` · <b>Koz: ${escapeHtml(this.name(this.koz))} (${String(PICK_BONUS).replace('.', ',')} kat)</b>` : ''}</div>
+          <h1>${escapeHtml(game.title)}</h1>
+          <div class="how">
+            <div><div class="rule">${escapeHtml(game.rule)}</div><div class="ctrl">${legend}</div></div>
+            ${hold ? `<div class="hold ${hold}"><i></i>${HOLD_TEXT[hold]}</div>` : ''}
+          </div>
+          <div class="ready-box"></div>
+        </div>
       </div>`);
     for (const pid of this.known) {
       if (this.participants.includes(pid)) this.app.view(pid, this.controlsView(game, this.hints.get(pid), true, pid));
@@ -1076,6 +1083,12 @@ export class Flow {
       : '<div class="wait"></div>';
     box.innerHTML = `<div class="chips">${chips}</div>${status}`;
     this.renderWait();
+    this.fitIntro();
+  }
+
+  private fitIntro() {
+    const intro = this.screen.querySelector<HTMLElement>('.intro');
+    if (intro) fitIntro(intro);
   }
 
   private renderWait() {
