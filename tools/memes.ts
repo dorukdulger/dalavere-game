@@ -16,6 +16,7 @@ import {
   ALL_SITUATIONS, INSTANT_SITUATIONS, lineSignature, maxSeconds, parseMemesTxt, unknownSituations, type MemeLine,
 } from '../src/shared/memes';
 import { installHint } from './install-hint';
+import { cropFilter } from './serit';
 
 const ROOT = process.cwd();
 const LIST = join(ROOT, 'content', 'memes.txt');
@@ -137,10 +138,11 @@ async function main() {
       mkdirSync(join(OUT, e.situation), { recursive: true });
       const r = await run('ffmpeg', [
         '-y', '-loglevel', 'error', '-ss', String(e.start), '-i', join(CACHE, src), '-t', String(e.end - e.start),
-        '-vf', VIDEO_FILTER, '-af', `loudnorm=I=-16:TP=-1.5:LRA=11${e.volume !== 1 ? `,volume=${e.volume}` : ''}`, ...ENCODE, outFile(e),
+        '-vf', `${e.crop ? cropFilter(join(CACHE, src), e.start, e.end - e.start) : ''}${VIDEO_FILTER}`, '-af', `loudnorm=I=-16:TP=-1.5:LRA=11${e.volume !== 1 ? `,volume=${e.volume}` : ''}`, ...ENCODE, outFile(e),
       ]);
       if (r.ok) {
         rmSync(imageFile(e), { force: true });
+        rmSync(join(THUMBS, `${key(e)}.jpg`), { force: true }); // küçük resim de yenilensin
         manifest[key(e)] = lineSignature(e);
         ok.push(key(e));
         const max = maxSeconds(e.situation);

@@ -42,6 +42,16 @@ a | z | https://x.com/a/status/3 | 0:01-0:05 | Başlık | çok`);
     expect(lineSignature(r.entries[0]!)).toBe('https://x.com/a/status/1|1|5|v0.7');
   });
 
+  it('"kes": siyah şeritler atılır, sesle birlikte ve tek başına yazılabilir; yazılmadıysa eski imza aynı kalır', () => {
+    const r = parseMemesTxt(`a | x | https://x.com/a/status/1 | 0:01-0:05 | Başlık | kes
+a | y | https://x.com/a/status/2 | 0:01-0:05 | Başlık | %70 | kes
+a | z | https://x.com/a/status/3 | 0:01-0:05 | Başlık |
+a | w | https://x.com/a/status/4 | 0:01-0:05 | Başlık | kesme`);
+    expect(r.entries.map((e) => [e.crop, e.volume])).toEqual([[true, 1], [true, 0.7], [false, 1]]);
+    expect(r.errors.map((e) => e.line)).toEqual([4]);
+    expect(r.entries.map(lineSignature)).toEqual(['https://x.com/a/status/1|1|5|kes', 'https://x.com/a/status/2|1|5|v0.7|kes', 'https://x.com/a/status/3|1|5']);
+  });
+
   it('gerçek content/memes.txt hatasız okunur', () => {
     const r = parseMemesTxt(readFileSync('content/memes.txt', 'utf8'));
     expect(r.errors).toEqual([]);
