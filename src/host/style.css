@@ -134,25 +134,25 @@ select { font: inherit; font-size: .9rem; font-weight: 600; background: var(--yu
 .banner.dim { background: var(--zemin); }
 
 /* ---- Oyun tanıtımı ---- */
-.intro { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; background: var(--zemin); padding: 4rem 8rem; }
-.intro .num { font-size: 1.6rem; font-weight: 700; opacity: .75; }
+/* Ölçüler --b ile: içerik ekrana sığmazsa intro-fit.ts --boy'u küçültür, hepsi birlikte küçülür */
+.intro { --b: calc(1rem * var(--boy, 1)); position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; background: var(--zemin); padding: 3rem 8rem; }
+.intro .num { font-size: calc(1.6 * var(--b)); font-weight: 700; opacity: .75; }
 .intro .num b { color: var(--altin); font-weight: 800; opacity: 1; }
-.intro h1 { font-size: 5.6rem; line-height: 1.08; margin: .8rem 0 1.2rem; color: var(--oyun); overflow-wrap: anywhere; animation: belir .4s ease-out; }
-.intro .rule { font-size: 2.4rem; font-weight: 600; line-height: 1.35; max-width: 56rem; }
-.intro .ctrl { display: flex; flex-direction: column; gap: .7rem; margin-top: 2.2rem; padding-left: 1.4rem; border-left: .3rem solid var(--oyun); font-size: 2rem; font-weight: 600; }
-.intro .rule { text-wrap: pretty; }
-.intro:has(.hold) .rule { max-width: 44rem; }
-.intro:has(.hold) .ctrl { max-width: 46rem; }
-.hold { position: absolute; right: 6rem; top: 50%; translate: 0 -50%; width: 18rem; display: flex; flex-direction: column; align-items: center; gap: 1.6rem; font-size: 2.2rem; font-weight: 800; color: var(--altin); text-align: center; }
+.intro h1 { font-size: calc(5.6 * var(--b)); line-height: 1.08; margin: calc(.8 * var(--b)) 0 calc(1.2 * var(--b)); color: var(--oyun); overflow-wrap: anywhere; animation: belir .4s ease-out; }
+/* Solda anlatım, sağda telefonun nasıl tutulacağı: ayrı sütunlar, üst üste binmez */
+.intro .how { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: calc(3 * var(--b)); }
+.intro .rule { font-size: calc(2.4 * var(--b)); font-weight: 600; line-height: 1.35; max-width: calc(56 * var(--b)); text-wrap: pretty; }
+.intro .ctrl { display: flex; flex-direction: column; gap: calc(.7 * var(--b)); margin-top: calc(2.2 * var(--b)); padding-left: calc(1.4 * var(--b)); border-left: calc(.3 * var(--b)) solid var(--oyun); font-size: calc(2 * var(--b)); font-weight: 600; text-wrap: pretty; }
+.hold { width: calc(18 * var(--b)); display: flex; flex-direction: column; align-items: center; gap: calc(1.2 * var(--b)); font-size: calc(2.2 * var(--b)); font-weight: 800; color: var(--altin); text-align: center; }
 /* Telefon çizimi: dik durur, yan tutulacaksa döner */
-.hold i { width: 7.4rem; height: 13rem; margin: 1.6rem 0; border: .5rem solid currentColor; border-radius: 1.3rem; border-bottom-width: 1.5rem; }
+.hold i { width: calc(6.6 * var(--b)); height: calc(11.6 * var(--b)); border: calc(.5 * var(--b)) solid currentColor; border-radius: calc(1.2 * var(--b)); border-bottom-width: calc(1.4 * var(--b)); }
 .hold.landscape i { transform: rotate(-90deg); animation: yancevir 2.6s ease-in-out infinite; }
 @keyframes yancevir { 0%, 18% { transform: rotate(0); } 45%, 100% { transform: rotate(-90deg); } }
-.intro .ready-box { display: flex; flex-direction: column; gap: 1.2rem; margin-top: 3rem; min-height: 8rem; }
-.intro .chips { display: flex; gap: 1rem; }
-.intro .chip { font-size: 2.6rem; line-height: 1; opacity: .25; transition: opacity .3s; }
+.intro .ready-box { display: flex; flex-direction: column; gap: calc(1.2 * var(--b)); margin-top: calc(2.4 * var(--b)); }
+.intro .chips { display: flex; gap: calc(1 * var(--b)); }
+.intro .chip { font-size: calc(2.6 * var(--b)); line-height: 1; opacity: .25; transition: opacity .3s; }
 .intro .chip.ok { opacity: 1; }
-.intro .ready-box .wait, .intro .ready-box .go { font-size: 1.7rem; font-weight: 700; white-space: nowrap; }
+.intro .ready-box .wait, .intro .ready-box .go { font-size: calc(1.7 * var(--b)); font-weight: 700; white-space: nowrap; }
 .intro .ready-box .go { color: var(--altin); }
 
 /* ---- Sonuç ve puan tablosu ---- */

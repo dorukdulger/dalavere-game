@@ -252,6 +252,13 @@ input { font: inherit; -webkit-user-select: text; user-select: text; touch-actio
 .sug { text-align: left; padding: 12px 14px; border-radius: 10px; background: var(--kagit); color: var(--murekkep); font-size: 18px; font-weight: 700; }
 .sug small { display: block; font-size: 14px; opacity: .65; }
 .sug:active { background: var(--altin); }
+/* Yan telefon: kutu tek satır ve tam genişlik, öneriler altında yan yana (yanında dursa kutu liste kadar uzuyordu) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pad.col .answer-row, .pad.col .sugg { flex: 1 1 100%; }
+  .sugg { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .sug { padding: 8px 12px; font-size: 16px; }
+  .sug small { font-size: 13px; }
+}
 .swatches { display: flex; gap: 14px; justify-content: center; margin-bottom: 14px; }
 .swatches div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 16px; }
 .swatches i { width: 34vw; max-width: 150px; aspect-ratio: 1; border-radius: 14px; }
